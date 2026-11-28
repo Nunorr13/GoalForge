@@ -108,7 +108,9 @@ export function findFixture(world, clubId, round) {
   return { h: f[0], a: f[1], home: f[0] === clubId, opp: f[0] === clubId ? f[1] : f[0], leagueId: lid };
 }
 
-const isBTeam = (id) => /b$/.test(id) && CLUBS[id].name.endsWith(' B');
+// Equipas B (reservas) não podem subir de divisão. Usa o id interno para não depender do nome mostrado.
+const B_TEAMS = new Set(['benficab', 'portob', 'sportingb']);
+const isBTeam = (id) => B_TEAMS.has(id);
 
 // Fim de época: subidas/descidas entre Liga Lusa e Segunda Liga Lusa, variação de força dos clubes
 export function endSeasonWorld(world) {
