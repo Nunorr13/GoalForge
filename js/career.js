@@ -657,7 +657,7 @@ export function endSeason(state) {
   const changes = endSeasonWorld(world); // world.year++ e nova época
   const myClub = p.contract.clubId;
   if (changes.relegated.includes(myClub)) report.notes.push(`O ${CLUBS[myClub].name} desceu de divisão.`);
-  if (changes.promoted.includes(myClub)) report.notes.push(`O ${CLUBS[myClub].name} subiu à Liga Portugal!`);
+  if (changes.promoted.includes(myClub)) report.notes.push(`O ${CLUBS[myClub].name} subiu à Liga Lusa!`);
 
   const aging = ageSeason(p);
   if (Object.keys(aging).length) report.notes.push('A idade começa a pesar: perdeste alguns pontos físicos.');

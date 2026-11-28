@@ -261,7 +261,7 @@ function leagueTab(s) {
       <h3>${h(leagueById(lid).name)} ${seasonLabel(s.world.year)}</h3>
       <table><thead><tr><th>#</th><th>Clube</th><th class="num">J</th><th class="num">V</th><th class="num">E</th><th class="num">D</th><th class="num">GM</th><th class="num">GS</th><th class="num">DG</th><th class="num">Pts</th><th class="num">Força</th></tr></thead>
       <tbody>${st.map((r, i) => `<tr class="${r.id === myClub ? 'me' : ''}"><td class="${zone(i)}">${i + 1}</td><td>${badge(r.id, 18)} ${h(clubName(r.id))}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td><td class="num">${r.gf}</td><td class="num">${r.ga}</td><td class="num">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="num"><b>${r.pts}</b></td><td class="num muted">${Math.round(s.world.clubRating[r.id])}</td></tr>`).join('')}</tbody></table>
-      ${lid === 'pt1' ? '<p class="tiny muted">Os 2 últimos descem à Liga 2.</p>' : lid === 'pt2' ? '<p class="tiny muted">Os 2 primeiros (exceto equipas B) sobem à Liga Portugal.</p>' : ''}
+      ${lid === 'pt1' ? '<p class="tiny muted">Os 2 últimos descem à Segunda Liga Lusa.</p>' : lid === 'pt2' ? '<p class="tiny muted">Os 2 primeiros (exceto equipas B) sobem à Liga Lusa.</p>' : ''}
     </div>
     <div class="col">
       <div class="card"><h3>Próximos jogos</h3>

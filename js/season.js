@@ -110,7 +110,7 @@ export function findFixture(world, clubId, round) {
 
 const isBTeam = (id) => /b$/.test(id) && CLUBS[id].name.endsWith(' B');
 
-// Fim de época: subidas/descidas entre Liga Portugal e Liga 2, variação de força dos clubes
+// Fim de época: subidas/descidas entre Liga Lusa e Segunda Liga Lusa, variação de força dos clubes
 export function endSeasonWorld(world) {
   const changes = { promoted: [], relegated: [] };
   const pt1 = standings(world.leagues.pt1);

@@ -42,7 +42,7 @@ export function renderCreator() {
       <div class="card col">
         <h3>Identidade</h3>
         <label class="col" style="gap:4px"><span class="small muted">Nome do jogador</span>
-          <input id="cr-name" data-input="cr-name" maxlength="28" placeholder="Ex.: Rui Cardoso" value="${h(c.name)}" /></label>
+          <input id="cr-name" data-input="cr-name" maxlength="28" placeholder="Ex.: Joaquim Ferreira" value="${h(c.name)}" /></label>
         <label class="col" style="gap:4px"><span class="small muted">Nacionalidade</span>
           <select data-change="cr-nation">${NATIONS.map((n) => `<option value="${n.id}" ${n.id === c.nation ? 'selected' : ''}>${n.flag} ${h(n.name)}</option>`).join('')}</select></label>
         <div><span class="small muted">Posição</span>
@@ -80,11 +80,11 @@ function renderStartClub() {
   return `<div class="creator">
     <div class="hero">
       <h1>Escolhe o teu primeiro clube</h1>
-      <p class="muted">Três clubes da Liga 2 querem apostar em ti. O papel na equipa decide quanto vais jogar — e jogar faz-te evoluir.</p>
+      <p class="muted">Três clubes da Segunda Liga Lusa querem apostar em ti. O papel na equipa decide quanto vais jogar — e jogar faz-te evoluir.</p>
     </div>
     <div class="grid g3">
       ${c.offers.map((o) => `<div class="card col">
-        <div class="offer">${badge(o.clubId, 44)}<div><b>${h(clubName(o.clubId))}</b><div class="tiny muted">Liga 2 · Força ${Math.round(c.state.world.clubRating[o.clubId])}</div></div></div>
+        <div class="offer">${badge(o.clubId, 44)}<div><b>${h(clubName(o.clubId))}</b><div class="tiny muted">Segunda Liga Lusa · Força ${Math.round(c.state.world.clubRating[o.clubId])}</div></div></div>
         <div class="kv">
           <span>Papel</span><b>${ROLES[o.role].name}</b>
           <span>Salário</span><b>${money(o.wage)}/sem.</b>
