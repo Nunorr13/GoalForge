@@ -1,5 +1,6 @@
 // Jogador: atributos, overall, treino, envelhecimento, bens.
-import { POSITIONS, ATTR_KEYS, TRAININGS, INTENSITIES, SHOP } from './data/content.js';
+import { POSITIONS, ATTR_KEYS, TRAININGS, INTENSITIES } from './data/content.js';
+import { itemDef, SHOP_CATS } from './data/shop.js';
 import { clamp, rand, chance, pick, randInt } from './utils.js';
 
 export function overall(attrs, pos) {
@@ -41,12 +42,19 @@ function growthFactor(p, attrVal) {
 }
 
 // Efeitos agregados dos bens
+// Carro e casa: só o melhor conta (cada carro extra dá +1 de estilo, até +4). Itens avariados não contam.
 export function effects(p) {
   const e = { trainXp: 0, injury: 0, recovery: 0, style: 0, sponsor: 0, injuryHeal: 0 };
-  for (const id of p.owned) {
-    const item = SHOP.find((s) => s.id === id);
-    if (!item) continue;
-    for (const [k, v] of Object.entries(item.effects)) e[k] += v;
+  const active = (p.items || []).filter((x) => !x.broken).map((x) => itemDef(x.itemId)).filter(Boolean);
+  const add = (item) => { for (const [k, v] of Object.entries(item.effects)) e[k] += v; };
+  for (const [cat, info] of Object.entries(SHOP_CATS)) {
+    const list = active.filter((i) => i.cat === cat);
+    if (!list.length) continue;
+    if (info.slot) {
+      list.sort((a, b) => b.price - a.price);
+      add(list[0]);
+      if (cat === 'car') e.style += Math.min(4, list.length - 1);
+    } else list.forEach(add);
   }
   return e;
 }
@@ -56,12 +64,19 @@ export function style(p) {
 }
 
 export function weeklyUpkeep(p) {
-  let t = 80 + (p.contract ? p.contract.wage * 0.08 : 0); // custo de vida
-  for (const id of p.owned) {
-    const item = SHOP.find((s) => s.id === id);
-    if (item) t += item.upkeep;
-  }
-  return t;
+  return livingCost(p) + itemsCost(p);
+}
+
+export const livingCost = (p) => 80 + (p.contract ? p.contract.wage * 0.08 : 0);
+
+// Custo semanal dos bens: manutenção (comprados), renda (alugados) ou salário (staff)
+export function itemCost(x) {
+  if (x.mode === 'aluguer') return x.weekly;
+  if (x.mode === 'contrato') return x.upkeep ?? itemDef(x.itemId)?.upkeep ?? 0;
+  return x.upkeep ?? itemDef(x.itemId)?.upkeep ?? 0;
+}
+export function itemsCost(p) {
+  return (p.items || []).reduce((s, x) => s + itemCost(x), 0);
 }
 
 export function addXp(p, attr, amount) {
@@ -82,9 +97,14 @@ export function trainDay(p, plan) {
   const baseRecovery = 5 + fx.recovery;
 
   if (p.injury) {
-    // lesionado: só recupera
+    // lesionado: só recupera. A recuperação (fisioterapia) pode encurtar a lesão.
     p.energy = clamp(p.energy + (t.rest ? t.energy : 8) + baseRecovery, 0, 100);
     res.note = 'Lesionado — só recuperação.';
+    if (plan.type === 'recuperacao' && p.injury.weeks > 0 && chance(0.3 + (fx.injuryHeal ? 0.15 : 0))) {
+      p.injury.weeks -= 1;
+      res.note = 'Fisioterapia correu bem: menos uma semana de paragem.';
+      res.healed = true;
+    }
     res.energyAfter = p.energy;
     return res;
   }

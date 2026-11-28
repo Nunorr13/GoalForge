@@ -105,30 +105,7 @@ export const BRAND_CATS = {
   roupa: 'Moda', tecnologia: 'Tecnologia', banco: 'Banca', comida: 'Restauração',
 };
 
-// Loja: bens materiais. upkeep = custo semanal.
-export const SHOP = [
-  // Ginásio (bónus de treino)
-  { id: 'gym1', cat: 'Ginásio', name: 'Ginásio básico em casa', price: 6000, upkeep: 20, effects: { trainXp: 0.08 }, desc: '+8% XP de treino' },
-  { id: 'gym2', cat: 'Ginásio', name: 'Ginásio profissional', price: 45000, upkeep: 120, effects: { trainXp: 0.18 }, requires: 'gym1', desc: '+18% XP de treino' },
-  { id: 'gym3', cat: 'Ginásio', name: 'Centro de alto rendimento', price: 350000, upkeep: 700, effects: { trainXp: 0.3, injury: -0.15 }, requires: 'gym2', desc: '+30% XP de treino, -15% risco de lesão' },
-  // Carros (estilo)
-  { id: 'car1', cat: 'Carro', name: 'Utilitário usado', price: 7000, upkeep: 25, effects: { style: 3 }, desc: '+3 estilo' },
-  { id: 'car2', cat: 'Carro', name: 'Desportivo alemão', price: 65000, upkeep: 150, effects: { style: 10 }, desc: '+10 estilo' },
-  { id: 'car3', cat: 'Carro', name: 'Topo de gama italiano', price: 280000, upkeep: 600, effects: { style: 20 }, desc: '+20 estilo' },
-  { id: 'car4', cat: 'Carro', name: 'Hiperdesportivo', price: 1800000, upkeep: 3000, effects: { style: 32 }, desc: '+32 estilo' },
-  // Casa (recuperação + estilo)
-  { id: 'house1', cat: 'Casa', name: 'Apartamento T2', price: 150000, upkeep: 200, effects: { recovery: 2, style: 3 }, desc: '+2 energia/dia, +3 estilo' },
-  { id: 'house2', cat: 'Casa', name: 'Moradia com piscina', price: 800000, upkeep: 900, effects: { recovery: 4, style: 10 }, desc: '+4 energia/dia, +10 estilo' },
-  { id: 'house3', cat: 'Casa', name: 'Mansão à beira-mar', price: 5000000, upkeep: 4000, effects: { recovery: 6, style: 22 }, desc: '+6 energia/dia, +22 estilo' },
-  // Staff pessoal (sem compra, só custo semanal)
-  { id: 'chef', cat: 'Staff', name: 'Nutricionista e chef', price: 0, upkeep: 900, effects: { recovery: 3, trainXp: 0.04 }, desc: '+3 energia/dia, +4% XP' },
-  { id: 'physio', cat: 'Staff', name: 'Fisioterapeuta pessoal', price: 0, upkeep: 1400, effects: { injury: -0.35, injuryHeal: 1 }, desc: '-35% risco de lesão, recupera mais rápido' },
-  { id: 'pr', cat: 'Staff', name: 'Gestor de imagem', price: 0, upkeep: 1800, effects: { style: 8, sponsor: 0.15 }, desc: '+8 estilo, +15% propostas de patrocínio' },
-  // Estilo
-  { id: 'watch', cat: 'Estilo', name: 'Relógio de luxo', price: 25000, upkeep: 0, effects: { style: 5 }, desc: '+5 estilo' },
-  { id: 'wardrobe', cat: 'Estilo', name: 'Guarda-roupa de designer', price: 60000, upkeep: 0, effects: { style: 7 }, desc: '+7 estilo' },
-  { id: 'yacht', cat: 'Estilo', name: 'Iate', price: 9000000, upkeep: 8000, effects: { style: 25 }, desc: '+25 estilo' },
-];
+// A loja (bens materiais) está em js/data/shop.js
 
 export const NATIONS = [
   { id: 'PT', name: 'Portugal', flag: '🇵🇹', callup: 79 },

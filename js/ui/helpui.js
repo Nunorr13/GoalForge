@@ -1,0 +1,82 @@
+// Separador Ajuda: explica treinos e sistemas do jogo (gerado a partir dos dados, para estar sempre certo)
+import { TRAININGS, INTENSITIES, ATTRS } from '../data/content.js';
+import { RENT_RATE } from '../data/shop.js';
+
+const TRAINING_TEXT = {
+  descanso: 'Dia de folga total. É o que mais energia devolve, mas não fazes evoluir nada. Ideal antes de um jogo grande ou depois de uma semana pesada.',
+  recuperacao: 'Sessão leve com fisioterapia, gelo e alongamentos. Recupera menos energia que o descanso, mas mantém o ritmo físico (pequeno ganho de Físico). Se estiveres lesionado, cada sessão tem hipótese de encurtar a lesão numa semana — o descanso não.',
+  finalizacao: 'Remates à baliza e cabeceamentos na área. Melhora a precisão nos momentos de remate (o círculo amarelo fica mais pequeno).',
+  passe: 'Passes curtos, longos e de rutura. Aumenta as hipóteses de sucesso nos momentos de passe.',
+  drible: 'Condução de bola e fintas. Melhora o um contra um.',
+  velocidade: 'Sprints e arranques. A velocidade ajuda no drible, nos desarmes e conta muito para extremos e laterais.',
+  fisico: 'Força e resistência. Gastas menos energia nos jogos e ganhas duelos.',
+  defesa: 'Posicionamento, marcação e desarme. Ajuda nos carrinhos (a zona verde fica maior) e em manter a posição.',
+  aereo: 'Saltos e cabeceamentos. Útil para cortar cruzamentos e marcar de cabeça.',
+};
+
+function attrsOf(t) {
+  const list = Object.entries(t.attrs || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${ATTRS[k].name}${v < 0.5 ? ' (pouco)' : ''}`);
+  return list.length ? list.join(', ') : '—';
+}
+
+export function helpTab() {
+  const rows = Object.entries(TRAININGS).map(([id, t]) => {
+    const energy = t.rest ? `+${t.energy + 5}` : `${INTENSITIES.leve.energy + 5} a ${INTENSITIES.intensa.energy + 5}`;
+    return `<tr><td>${t.icon} <b>${t.name}</b></td><td>${attrsOf(t)}</td><td class="num">${energy}</td><td class="small">${TRAINING_TEXT[id] || ''}</td></tr>`;
+  }).join('');
+  const ints = Object.entries(INTENSITIES).map(([, it]) => `<tr><td><b>${it.name}</b></td><td class="num">${it.energy + 5}</td><td class="num">×${it.xp}</td><td>${it.injury === 0 ? 'Nenhum' : it.injury < 1 ? 'Baixo (só com pouca energia)' : 'Alto com pouca energia'}</td></tr>`).join('');
+
+  return `<div class="help">
+  <div class="card">
+    <h2>🏋️ Treinos</h2>
+    <p class="small muted">Cada semana tem 5 dias de treino antes do jogo de sábado. Os valores de energia já incluem a recuperação natural de cada dia (+5), sem contar bónus de casa, staff e ginásio.</p>
+    <div style="overflow:auto"><table>
+      <thead><tr><th>Treino</th><th>Melhora</th><th class="num">Energia/dia</th><th>O que faz</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="callout">
+      <b>Descanso ou Recuperação?</b>
+      <p class="small">O <b>Descanso</b> devolve mais energia (+${TRAININGS.descanso.energy + 5}) e não faz mais nada. A <b>Recuperação</b> devolve menos (+${TRAININGS.recuperacao.energy + 5}), mas dá um pouco de Físico e, se estiveres lesionado, pode encurtar a lesão. Usa Descanso para chegar fresco ao jogo e Recuperação quando estás lesionado ou queres manter a forma sem te cansares.</p>
+    </div>
+    <h3 style="margin-top:14px">Intensidade</h3>
+    <table><thead><tr><th>Intensidade</th><th class="num">Energia/dia</th><th class="num">Evolução</th><th>Risco de lesão</th></tr></thead><tbody>${ints}</tbody></table>
+    <p class="small" style="margin-top:8px">Treinar com <b>menos de 45% de energia</b> pode causar lesões, e abaixo de 40% evoluis menos. No dia do jogo, a energia afeta o teu rendimento, a precisão do remate e a decisão do treinador de te pôr a titular.</p>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h2>⚽ Jogos e momentos decisivos</h2>
+      <p class="small">Cada jogo tem 2 momentos decisivos, mais 1 contra equipas mais fortes e mais 1 contra muito mais fortes. Se entrares do banco, tens menos.</p>
+      <ul class="small">
+        <li><b>Remate e cabeceamento:</b> clica na baliza. O círculo amarelo é a tua margem de erro. O guarda-redes tenta adivinhar o lado: os cantos são difíceis de defender, mas é mais fácil falhar.</li>
+        <li><b>Passe:</b> o simples é seguro, o de rutura cria grandes ocasiões mas falha mais.</li>
+        <li><b>Defesa:</b> o carrinho depende do teu tempo de reação (zona verde) e pode dar falta, cartão ou penálti. Manter a posição é mais seguro.</li>
+        <li><b>Dérbis 🔥:</b> contam mais para a reputação e a dobrar para os adeptos.</li>
+      </ul>
+    </div>
+    <div class="card"><h2>📝 Carreira</h2>
+      <ul class="small">
+        <li><b>Papel na equipa:</b> decide a probabilidade de seres titular. O treinador revê-o de 6 em 6 jornadas e fala contigo antes de mudar.</li>
+        <li><b>Reputação:</b> sobe com boas notas, golos, assistências e (nos defesas) jogos sem sofrer. Ligas maiores valem mais.</li>
+        <li><b>Transferências:</b> há janela no inverno (a meio da época, sobretudo clubes do mesmo país) e no verão. O salto máximo depende da reputação, do teu nível e da tua época.</li>
+        <li><b>Rumores 🗣️:</b> se um clube aparece nos rumores, tem mais hipóteses de fazer uma proposta na janela seguinte.</li>
+      </ul>
+    </div>
+    <div class="card"><h2>🤝 Agente e patrocínios</h2>
+      <ul class="small">
+        <li>Um agente melhor cobra mais comissão (do salário e dos patrocínios), mas traz mais propostas, clubes melhores e salários mais altos. Só podes negociar propostas com um agente.</li>
+        <li>Patrocínios: semanal (seguro), mensal (+3%), anual (+12%, recebes no fim da época) ou entrada + mensal (35% já, total 8% menor). A marca rescinde se a tua reputação cair abaixo do mínimo.</li>
+        <li>O <b>estilo</b> (carros, casa, luxo, gestor de imagem) aumenta as propostas e o valor dos patrocínios.</li>
+      </ul>
+    </div>
+    <div class="card"><h2>🏠 Bens</h2>
+      <ul class="small">
+        <li>A <b>montra muda todos os meses</b> (4 jornadas) e no início da época, com promoções que aparecem nas Notícias.</li>
+        <li><b>Comprar:</b> pagas tudo, depois só manutenção. Podes revender a 60% (40% se estiver avariado).</li>
+        <li><b>Alugar:</b> pagas ${Math.round(RENT_RATE * 100)}% do preço por semana (~${Math.round(1 / RENT_RATE)} semanas = preço de compra). Ideal enquanto não tens poupanças, e as avarias são por conta da empresa.</li>
+        <li><b>Avarias 🔧:</b> carros, iates e jatos comprados podem avariar. Enquanto não os reparares, não contam para o estilo.</li>
+        <li>Só o melhor carro e a melhor casa contam para os efeitos principais. Cada carro extra dá +1 de estilo.</li>
+      </ul>
+    </div>
+  </div>
+  </div>`;
+}
