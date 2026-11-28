@@ -5,11 +5,14 @@ import { initCreator, renderCreator } from './ui/creator.js';
 import { renderMain, renderRetired, checkBlocking } from './ui/screens.js';
 import { renderMatchScreen, mountMatch } from './ui/matchui.js';
 import { ensureShop } from './shop.js';
+import { ensureSquads } from './squads.js';
+import { applyTheme } from './ui/theme.js';
 
 const root = document.getElementById('app');
 
 function render() {
   const s = app.state;
+  applyTheme(s);
   if (!s) {
     if (!app.creator) initCreator();
     root.innerHTML = renderCreator();
@@ -47,6 +50,6 @@ document.addEventListener('input', (e) => {
 });
 
 app.state = load();
-if (app.state) ensureShop(app.state);
+if (app.state) { ensureShop(app.state); ensureSquads(app.state.world); }
 render();
 checkBlocking();

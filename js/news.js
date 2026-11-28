@@ -1,6 +1,7 @@
 // Notícias: transferências do mundo, rumores sobre ti, dérbis, resultados, promoções da loja.
 import { CLUBS, LEAGUES, leagueById } from './data/leagues.js';
-import { TEAMMATE_NAMES } from './data/content.js';
+import { TEAMMATE_NAMES, BRANDS } from './data/content.js';
+import { moveSquadPlayer } from './squads.js';
 import { standings, findFixture, seasonLabel } from './season.js';
 import { uid, pick, chance, rand, money } from './utils.js';
 
@@ -11,12 +12,14 @@ export const NEWS_TYPES = {
   rivalidade: { icon: '🔥', label: 'Rivalidades' },
   resultado: { icon: '📊', label: 'Resultados' },
   promocao: { icon: '🏷️', label: 'Promoções' },
+  anuncio: { icon: '📢', label: 'Publicidade' },
 };
 
 const FIRST = ['João', 'Tiago', 'Diogo', 'André', 'Bruno', 'Rafael', 'Lucas', 'Gonçalo', 'Pedro', 'Martim', 'Mateus', 'Rodrigo',
   'Leo', 'Marco', 'Kevin', 'Luca', 'Jonas', 'Erik', 'Hugo', 'Iván', 'Pablo', 'Samuel', 'Noah', 'Victor', 'Yuri', 'Adama', 'Kofi', 'Mehdi'];
 const POS = ['avançado', 'extremo', 'médio', 'médio defensivo', 'defesa central', 'lateral', 'guarda-redes'];
 const fakeName = () => `${pick(FIRST)} ${pick(TEAMMATE_NAMES)}`;
+const POS_NAME = { GR: 'guarda-redes', PL: 'avançado', EXT: 'extremo', MO: 'médio ofensivo', MC: 'médio', DC: 'defesa central', LAT: 'lateral' };
 
 // Pares de rivais (ids internos)
 export const DERBIES = [
@@ -44,7 +47,9 @@ function aiTransfer(state, big = false) {
   if (!sellers.length) return;
   const seller = pick(sellers);
   const fee = Math.round((1e5 * Math.exp((rating(state, buyer) - 55) / 5.5) * rand(0.6, 1.4)) / 1e4) * 1e4;
-  const who = `${pick(POS)} ${fakeName()}`;
+  // usa um jogador real do plantel do vendedor (leva os golos com ele)
+  const moved = moveSquadPlayer(state.world, seller, buyer);
+  const who = moved ? `${POS_NAME[moved.pos] || 'jogador'} ${moved.name}` : `${pick(POS)} ${fakeName()}`;
   addNews(state, 'transferencia', `${cn(buyer)} contrata ao ${cn(seller)}`,
     `O **${cn(buyer)}** chegou a acordo com o ${cn(seller)} pela transferência do ${who}, por **${money(fee)}**.`);
 }
@@ -77,6 +82,9 @@ export function weeklyNews(state, match, reach) {
         `Segundo a imprensa desportiva, observadores do **${cn(club)}** estiveram na bancada no último jogo. ${state.window ? 'Com o mercado aberto, uma proposta não está fora de questão.' : 'O clube poderá avançar na próxima janela de mercado.'}`);
     }
   }
+
+  // Publicidade de um patrocinador ativo, de vez em quando
+  if (p.sponsors.length && chance(0.1)) sponsorAd(state, pick(p.sponsors).brandId);
 
   // Transferências no mundo
   const n = state.window ? 2 + (chance(0.5) ? 1 : 0) : chance(0.3) ? 1 : 0;
@@ -122,6 +130,27 @@ export function weeklyNews(state, match, reach) {
       }
     }
   }
+}
+
+// Anúncios dos patrocinadores (aparecem ao assinar e, de vez em quando, durante o contrato)
+const AD_SLOGANS = {
+  bebidas: (b, p) => (/água/i.test(b) ? `A melhor água é a **${b}**. Experimenta já!` : `**${b}**: a energia de ${p} em cada lata. Experimenta já!`),
+  chuteiras: (b, p) => `${p} só joga com **${b}**. Sente cada toque na bola.`,
+  relogios: (b, p) => `**${b}**. O tempo dos campeões — no pulso de ${p}.`,
+  automoveis: (b, p) => `${p} já conduz um **${b}**. Marca hoje o teu test drive!`,
+  roupa: (b, p) => `Veste-te como ${p}. Nova coleção **${b}** já nas lojas.`,
+  tecnologia: (b, p) => `Os golos de ${p}, no ecrã do teu **${b}**. Tecnologia de campeão.`,
+  banco: (b, p) => `**${b}**: o banco que acredita no talento. Como ${p}.`,
+  comida: (b, p) => `O hambúrguer preferido de ${p} depois do treino? **${b}**. Pede já!`,
+};
+
+export function sponsorAd(state, brandId, isNew = false) {
+  const b = BRANDS.find((x) => x.id === brandId);
+  if (!b) return;
+  const p = state.player;
+  const slogan = (AD_SLOGANS[b.cat] || ((bn) => `**${bn}**. Escolha de campeões.`))(b.name, p.name);
+  addNews(state, 'anuncio', isNew ? `${b.name} × ${p.name}` : b.name,
+    `${slogan}${isNew ? `\n\n${p.name} é o novo rosto da ${b.name}.` : ''}`);
 }
 
 export function seasonEndNews(state) {

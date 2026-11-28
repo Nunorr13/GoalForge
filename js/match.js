@@ -4,6 +4,10 @@ import { CLUBS } from './data/leagues.js';
 import { expectedGoals, findFixture, recordResult } from './season.js';
 import { overall, effects, matchXp, injure } from './player.js';
 import { clamp, rand, randInt, chance, pick, gauss, poisson, weightedPick, avg } from './utils.js';
+import { pickScorer, findPlayer, creditGoal, keeper } from './squads.js';
+
+// Nome de um jogador do plantel (para o relato e para os melhores marcadores)
+const nameFor = (world, clubId) => pickScorer(world, clubId)?.name || pick(TEAMMATE_NAMES);
 
 export const GOAL_W = 7.32;
 export const GOAL_H = 2.44;
@@ -102,10 +106,10 @@ export function createMatch(state) {
     const minute = randInt(1, 90);
     const onPitch = plays && minute > lineup.minIn && minute <= lineup.minOut;
     const assist = onPitch && chance(assistP * clamp(eff / teamRating, 0.6, 1.4));
-    events.push({ minute, kind: 'goal', team: 'us', scorer: pick(TEAMMATE_NAMES), assistByPlayer: assist });
+    events.push({ minute, kind: 'goal', team: 'us', scorer: nameFor(world, p.contract.clubId), assistByPlayer: assist });
   }
   for (let i = 0; i < themBg; i++) {
-    events.push({ minute: randInt(1, 90), kind: 'goal', team: 'them', scorer: pick(TEAMMATE_NAMES) });
+    events.push({ minute: randInt(1, 90), kind: 'goal', team: 'them', scorer: nameFor(world, fx.opp) });
   }
 
   return {
@@ -197,16 +201,16 @@ export function resolvePass(state, match, choice, goalBoost = 0) {
   if (choice === 'seguro') {
     if (ok) {
       match.stats.ratingDelta += 0.15;
-      if (chance(0.12 + goalBoost)) { out.goal = true; match.stats.assists++; addGoal(match, 'us', pick(TEAMMATE_NAMES), true); }
+      if (chance(0.12 + goalBoost)) { out.goal = true; match.stats.assists++; addGoal(match, 'us', nameFor(state.world, match.clubId), true); }
     } else match.stats.ratingDelta -= 0.3;
   } else {
     if (ok) {
       match.stats.ratingDelta += 0.4;
       match.stats.keyPasses++;
-      if (chance(0.55)) { out.goal = true; match.stats.assists++; addGoal(match, 'us', pick(TEAMMATE_NAMES), true); }
+      if (chance(0.55)) { out.goal = true; match.stats.assists++; addGoal(match, 'us', nameFor(state.world, match.clubId), true); }
     } else {
       match.stats.ratingDelta -= 0.4;
-      if (chance(0.1)) { out.conceded = true; addGoal(match, 'them', pick(TEAMMATE_NAMES)); match.stats.mistakes++; }
+      if (chance(0.1)) { out.conceded = true; addGoal(match, 'them', nameFor(state.world, match.oppId)); match.stats.mistakes++; }
     }
   }
   return out;
@@ -250,16 +254,16 @@ export function resolveTackle(state, match, choice, q) {
       }
       if (chance(0.2)) {
         out.penalty = true;
-        if (chance(0.75)) { out.conceded = true; addGoal(match, 'them', pick(TEAMMATE_NAMES) + ' (g.p.)'); }
+        if (chance(0.75)) { out.conceded = true; addGoal(match, 'them', nameFor(state.world, match.oppId) + ' (g.p.)'); }
       }
       match.stats.ratingDelta -= 0.3;
     } else {
       match.stats.ratingDelta -= 0.4;
-      if (chance(0.45)) { out.conceded = true; addGoal(match, 'them', pick(TEAMMATE_NAMES)); }
+      if (chance(0.45)) { out.conceded = true; addGoal(match, 'them', nameFor(state.world, match.oppId)); }
     }
   } else {
     match.stats.ratingDelta -= 0.3;
-    if (chance(0.3)) { out.conceded = true; addGoal(match, 'them', pick(TEAMMATE_NAMES)); }
+    if (chance(0.3)) { out.conceded = true; addGoal(match, 'them', nameFor(state.world, match.oppId)); }
   }
   if (out.conceded) { match.stats.mistakes++; match.stats.ratingDelta -= 0.3; }
   return out;
@@ -278,17 +282,18 @@ export function resolveAerial(state, match, choice) {
   if (ok) {
     match.stats.aerials++;
     match.stats.ratingDelta += choice === 'afastar' ? 0.2 : 0.45;
-    if (choice === 'amortecer' && chance(0.1)) { out.counterGoal = true; addGoal(match, 'us', pick(TEAMMATE_NAMES)); }
+    if (choice === 'amortecer' && chance(0.1)) { out.counterGoal = true; addGoal(match, 'us', nameFor(state.world, match.clubId)); }
   } else {
     const pGoal = choice === 'afastar' ? 0.35 : 0.5;
     match.stats.ratingDelta -= choice === 'afastar' ? 0.4 : 0.6;
-    if (chance(pGoal)) { out.conceded = true; match.stats.mistakes++; addGoal(match, 'them', pick(TEAMMATE_NAMES)); }
+    if (chance(pGoal)) { out.conceded = true; match.stats.mistakes++; addGoal(match, 'them', nameFor(state.world, match.oppId)); }
   }
   return out;
 }
 
 export function addGoal(match, team, scorer, assistByPlayer = false, byPlayer = false) {
   match.score[team]++;
+  (match.goalLog = match.goalLog || []).push({ team, scorer, assistByPlayer, byPlayer });
   const club = team === 'us' ? CLUBS[match.clubId] : CLUBS[match.oppId];
   let text = `⚽ GOLO ${club.name}! ${scorer}`;
   if (byPlayer) text = `⚽ GOLO! ${scorer} marca para o ${club.name}!`;
@@ -335,6 +340,14 @@ export function finalizeMatch(state, match) {
   const ga = match.home ? match.score.them : match.score.us;
   recordResult(league, match.fx.h, match.fx.a, gh, ga);
   league.results.push({ round: match.round, h: match.fx.h, a: match.fx.a, gh, ga });
+  // estatísticas dos plantéis (melhores marcadores, assistências, jogos sem sofrer)
+  for (const g of match.goalLog || []) {
+    const club = g.team === 'us' ? match.clubId : match.oppId;
+    if (g.byPlayer) creditGoal(world, club, null, { assistChance: 0.6 });
+    else creditGoal(world, club, findPlayer(world, club, g.scorer), { assistByUser: g.team === 'us' && g.assistByPlayer });
+  }
+  if (match.score.them === 0) { const k = keeper(world, match.clubId); if (k) k.cs++; }
+  if (match.score.us === 0) { const k = keeper(world, match.oppId); if (k) k.cs++; }
 
   let rating = null;
   if (plays) {

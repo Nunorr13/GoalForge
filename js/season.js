@@ -1,6 +1,7 @@
 // Mundo: calendários, simulação de jornadas, classificações, subidas/descidas.
 import { LEAGUES, CLUBS } from './data/leagues.js';
 import { shuffle, poisson, clamp, rand } from './utils.js';
+import { ensureSquads, resetSquadStats, creditSimMatch } from './squads.js';
 
 export function createWorld(year) {
   const world = { year, week: 0, clubRating: {}, clubLeague: {}, leagues: {} };
@@ -8,12 +9,14 @@ export function createWorld(year) {
     world.clubRating[c.id] = c.baseRating;
     world.clubLeague[c.id] = c.league;
   }
+  ensureSquads(world);
   setupSeason(world);
   return world;
 }
 
 export function setupSeason(world) {
   world.week = 0;
+  resetSquadStats(world);
   world.leagues = {};
   for (const l of LEAGUES) {
     const clubs = Object.keys(world.clubLeague).filter((id) => world.clubLeague[id] === l.id);
@@ -75,6 +78,7 @@ export function simulateRound(world, round, skip) {
       if (skip && skip.h === h && skip.a === a) continue;
       const [gh, ga] = simScore(world.clubRating[h], world.clubRating[a]);
       recordResult(league, h, a, gh, ga);
+      creditSimMatch(world, h, a, gh, ga);
       league.results.push({ round, h, a, gh, ga });
     }
     league.played = round + 1;
@@ -87,6 +91,7 @@ export function finishRemainingRounds(world) {
       for (const [h, a] of league.fixtures[r]) {
         const [gh, ga] = simScore(world.clubRating[h], world.clubRating[a]);
         recordResult(league, h, a, gh, ga);
+        creditSimMatch(world, h, a, gh, ga);
       }
     }
     league.played = league.fixtures.length;
