@@ -42,7 +42,7 @@ export function renderCreator() {
       <div class="card col">
         <h3>Identidade</h3>
         <label class="col" style="gap:4px"><span class="small muted">Nome do jogador</span>
-          <input id="cr-name" data-input="cr-name" maxlength="28" placeholder="Ex.: Rui Cardoso" value="${h(c.name)}" /></label>
+          <input id="cr-name" data-input="cr-name" maxlength="28" placeholder="Ex.: Joaquim Ferreira" value="${h(c.name)}" /></label>
         <label class="col" style="gap:4px"><span class="small muted">Nacionalidade</span>
           <select data-change="cr-nation">${NATIONS.map((n) => `<option value="${n.id}" ${n.id === c.nation ? 'selected' : ''}>${n.flag} ${h(n.name)}</option>`).join('')}</select></label>
         <div><span class="small muted">Posição</span>
