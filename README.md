@@ -1,52 +1,24 @@
-# ⚽ GoalForge
+# Carreira de Futebolista
 
-Jogo web de **carreira de futebolista**. Cria o teu jogador, evolui com treinos,
-decide os momentos importantes de cada jogo e constrói o teu caminho até ao topo.
+Jogo web de carreira: cria o teu jogador (17 anos, overall 50) e leva-o de uma equipa da Liga 2 até ao topo.
 
-> 🚧 Projeto em desenvolvimento – as funcionalidades e o equilíbrio do jogo vão mudando.
+## Como abrir
 
-## 🎮 Funcionalidades
+O jogo usa módulos JavaScript, por isso precisa de um servidor local (abrir o `index.html` com duplo clique não funciona):
 
-- **Criação do jogador** – escolhe cara, olhos, sobrancelhas, cabelo e barba. Começas com overall 50 e podes chegar ao 99.
-- **Treinos** – treina nos dias antes do jogo, mas gere o cansaço. Se não treinares, perdes overall.
-- **Jogos com momentos decisivos** – 2 a 3 momentos por jogo (mais ou menos consoante a força do adversário):
-  - remata clicando no sítio da baliza onde queres marcar (o guarda-redes pode defender);
-  - passe simples ou arriscado, carrinho ou manter a posição.
-- **Transferências e contratos** – objetivos realistas por posição (golos e assistências para atacantes, cabeceamentos para defesas, etc.) e um sistema de reputação baseado nas tuas exibições.
-- **Agente** – fica com uma comissão do contrato; mais comissão significa melhores equipas.
-- **Patrocínios** – pagamentos semanais, mensais ou anuais, ou entrada + pagamentos periódicos.
-- **Bens materiais** – ginásio em casa (bónus de treino) e carro (mais estilo e mais hipóteses de patrocínios).
+```
+python -m http.server 8765
+```
 
-## 🚀 Como jogar
+Depois abre http://localhost:8765 no browser. O progresso grava automaticamente no browser (e pode ser exportado/importado em ⚙️).
 
-1. Faz download ou clona o repositório:
-   ```bash
-   git clone https://github.com/Nunorr13/GoalForge.git
-   ```
-2. Abre o ficheiro `index.html` no browser.
+## Estrutura
 
-Ou joga online: https://Nunorr13.github.io/GoalForge/
+- `js/data/` — ligas e clubes reais, agentes, marcas, loja, posições
+- `js/player.js` — atributos, overall, treino, cansaço, lesões, idade
+- `js/match.js` — motor de jogo e momentos decisivos
+- `js/career.js` — reputação, contratos, transferências, agente, patrocínios, treinador, eventos, fim de época
+- `js/season.js` — calendários, simulação das ligas, subidas/descidas
+- `js/ui/` — ecrãs (criação, semana, jogo, separadores)
 
-## 🛠️ Tecnologias
-
-- HTML, CSS e JavaScript
-
-## 🗺️ Roadmap
-
-- [ ] Protótipo jogável (criação de jogador, treino e jogos)
-- [ ] Sistema de contratos e reputação
-- [ ] Agente e patrocínios
-- [ ] Bens materiais
-- [ ] Balanceamento geral
-
-## 🤝 Contribuir
-
-Sugestões e ideias são bem-vindas! Abre uma *issue* ou um *pull request*.
-
-## 📄 Licença
-
-Distribuído sob a licença MIT. Vê o ficheiro [LICENSE](LICENSE).
-
-## 👤 Autor
-
-[nunorr](https://github.com/nunorr13)
+Escala de força: 99 = Messi/Ronaldo no auge, ~88 = melhores equipas do mundo, Liga 2 ≈ 52–59.

@@ -1,0 +1,179 @@
+// Jogador: atributos, overall, treino, envelhecimento, bens.
+import { POSITIONS, ATTR_KEYS, TRAININGS, INTENSITIES, SHOP } from './data/content.js';
+import { clamp, rand, chance, pick, randInt } from './utils.js';
+
+export function overall(attrs, pos) {
+  const w = POSITIONS[pos].weights;
+  let s = 0;
+  for (const k of ATTR_KEYS) s += (w[k] || 0) * attrs[k];
+  return s;
+}
+export const ovr = (p) => Math.round(overall(p.attrs, p.position));
+
+// Atributos iniciais coerentes com a posição e overall alvo
+export function initialAttrs(pos, target = 50) {
+  const w = POSITIONS[pos].weights;
+  const maxW = Math.max(...Object.values(w));
+  const attrs = {};
+  for (const k of ATTR_KEYS) {
+    const rel = (w[k] || 0) / maxW; // 0..1
+    attrs[k] = 36 + rel * 22 + rand(-3, 3);
+  }
+  // normalizar para atingir o overall alvo
+  const cur = overall(attrs, pos);
+  for (const k of ATTR_KEYS) attrs[k] = clamp(attrs[k] + (target - cur), 25, 99);
+  return attrs;
+}
+
+export function ageFactor(age) {
+  if (age <= 20) return 1;
+  if (age <= 23) return 0.85;
+  if (age <= 26) return 0.62;
+  if (age <= 29) return 0.38;
+  if (age <= 31) return 0.2;
+  return 0.1;
+}
+
+function growthFactor(p, attrVal) {
+  const capOvr = clamp((p.potential + 3 - overall(p.attrs, p.position)) / 22, 0.03, 1.1);
+  const attrF = clamp((102 - attrVal) / 35, 0.04, 1);
+  return capOvr * attrF;
+}
+
+// Efeitos agregados dos bens
+export function effects(p) {
+  const e = { trainXp: 0, injury: 0, recovery: 0, style: 0, sponsor: 0, injuryHeal: 0 };
+  for (const id of p.owned) {
+    const item = SHOP.find((s) => s.id === id);
+    if (!item) continue;
+    for (const [k, v] of Object.entries(item.effects)) e[k] += v;
+  }
+  return e;
+}
+
+export function style(p) {
+  return clamp(Math.round(effects(p).style + p.reputation * 0.1), 0, 100);
+}
+
+export function weeklyUpkeep(p) {
+  let t = 80 + (p.contract ? p.contract.wage * 0.08 : 0); // custo de vida
+  for (const id of p.owned) {
+    const item = SHOP.find((s) => s.id === id);
+    if (item) t += item.upkeep;
+  }
+  return t;
+}
+
+export function addXp(p, attr, amount) {
+  if (amount <= 0) return 0;
+  const before = p.attrs[attr];
+  const gain = amount * growthFactor(p, before);
+  p.attrs[attr] = clamp(before + gain, 1, 99);
+  return p.attrs[attr] - before;
+}
+
+const BASE_XP = 0.1;
+
+// Um dia de treino. Devolve resumo.
+export function trainDay(p, plan) {
+  const t = TRAININGS[plan.type];
+  const fx = effects(p);
+  const res = { type: plan.type, intensity: plan.intensity, gains: {}, energyBefore: p.energy, injury: null };
+  const baseRecovery = 5 + fx.recovery;
+
+  if (p.injury) {
+    // lesionado: só recupera
+    p.energy = clamp(p.energy + (t.rest ? t.energy : 8) + baseRecovery, 0, 100);
+    res.note = 'Lesionado — só recuperação.';
+    res.energyAfter = p.energy;
+    return res;
+  }
+
+  if (t.rest) {
+    p.energy = clamp(p.energy + t.energy + baseRecovery, 0, 100);
+    if (t.xpMult) {
+      for (const [a, share] of Object.entries(t.attrs)) {
+        const g = addXp(p, a, BASE_XP * t.xpMult * share * ageFactor(p.age));
+        res.gains[a] = (res.gains[a] || 0) + g;
+      }
+    }
+    res.energyAfter = p.energy;
+    return res;
+  }
+
+  const it = INTENSITIES[plan.intensity];
+  const tiredMult = p.energy < 25 ? 0.5 : p.energy < 40 ? 0.75 : 1;
+  const xp = BASE_XP * it.xp * (1 + fx.trainXp) * ageFactor(p.age) * tiredMult;
+  for (const [a, share] of Object.entries(t.attrs)) {
+    const g = addXp(p, a, xp * share);
+    res.gains[a] = (res.gains[a] || 0) + g;
+  }
+
+  // risco de lesão quando cansado
+  let risk = 0;
+  if (p.energy < 45) risk = ((45 - p.energy) / 300) * it.injury;
+  risk *= Math.max(0.2, 1 + fx.injury);
+  if (risk > 0 && chance(risk)) {
+    res.injury = injure(p, 'treino');
+  }
+
+  p.energy = clamp(p.energy + it.energy + baseRecovery, 0, 100);
+  res.energyAfter = p.energy;
+  return res;
+}
+
+const INJURIES = [
+  { name: 'Contratura muscular', weeks: [1, 2] },
+  { name: 'Entorse no tornozelo', weeks: [2, 4] },
+  { name: 'Distensão na coxa', weeks: [2, 5] },
+  { name: 'Lesão no joelho', weeks: [4, 8] },
+  { name: 'Rotura muscular', weeks: [5, 9] },
+];
+
+export function injure(p, where) {
+  const fx = effects(p);
+  const inj = pick(INJURIES.slice(0, chance(0.75) ? 3 : 5));
+  let weeks = randInt(inj.weeks[0], inj.weeks[1]);
+  if (fx.injuryHeal) weeks = Math.max(1, weeks - 1);
+  p.injury = { name: inj.name, weeks, where };
+  return p.injury;
+}
+
+// XP de jogo: minutos jogados fazem evoluir atributos-chave da posição
+export function matchXp(p, minutes, rating) {
+  const w = POSITIONS[p.position].weights;
+  const amount = 0.4 * (minutes / 90) * clamp(rating / 6.5, 0.6, 1.5) * ageFactor(p.age);
+  for (const k of ATTR_KEYS) addXp(p, k, amount * (w[k] || 0) * 1.6);
+  // grandes exibições aumentam o teto do jogador (sobretudo em jovem)
+  const af = ageFactor(p.age);
+  const cap = Math.min(99, (p.potentialBase || p.potential) + 7);
+  if (rating >= 9) p.potential = Math.min(cap, p.potential + 0.3 * af);
+  else if (rating >= 8) p.potential = Math.min(cap, p.potential + 0.12 * af);
+  else if (rating >= 7.5) p.potential = Math.min(cap, p.potential + 0.04 * af);
+}
+
+// Envelhecimento no fim da época
+export function ageSeason(p) {
+  p.age += 1;
+  const changes = {};
+  if (p.age >= 30) {
+    const base = p.age >= 34 ? 4 : p.age >= 33 ? 3 : p.age >= 32 ? 2 : p.age >= 31 ? 1.5 : 1;
+    for (const k of ATTR_KEYS) {
+      const mult = k === 'vel' || k === 'fis' ? 1.3 : k === 'pas' || k === 'cab' ? 0.4 : 0.7;
+      const loss = base * mult * rand(0.6, 1.3);
+      p.attrs[k] = clamp(p.attrs[k] - loss, 20, 99);
+      changes[k] = -loss;
+    }
+  }
+  return changes;
+}
+
+export function potentialLabel(p) {
+  const gap = p.potential - overall(p.attrs, p.position);
+  if (p.age >= 30) return 'No auge / em declínio';
+  if (gap > 30) return 'Enorme';
+  if (gap > 20) return 'Muito alto';
+  if (gap > 12) return 'Alto';
+  if (gap > 6) return 'Moderado';
+  return 'Perto do limite';
+}

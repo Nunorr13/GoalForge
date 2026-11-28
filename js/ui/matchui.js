@@ -1,0 +1,513 @@
+// Ecrã de jogo e momentos decisivos interativos
+import { app, register, h, badge, clubName, ratingTag, toast } from './app.js';
+import { CLUBS } from '../data/leagues.js';
+import { ROLES } from '../data/content.js';
+import {
+  GOAL_W, GOAL_H, advanceTo, finalizeMatch, resolveShot, shotSigma, resolvePass, passOdds,
+  resolveDribble, dribbleOdds, resolveTackle, tackleOdds, resolveAerial, aerialOdds,
+} from '../match.js';
+import { afterMatch, seasonRounds } from '../career.js';
+import { checkBlocking } from './screens.js';
+import { clamp, rand } from '../utils.js';
+
+const TICK_MS = 80;
+let timer = null;
+let timing = null; // estado do minijogo do carrinho
+
+// Conversão metros -> coordenadas SVG da baliza
+const X0 = 60, X1 = 792, TOP = 70, GROUND = 314, PPM = 100;
+const sx = (x) => X0 + x * PPM;
+const sy = (y) => GROUND - y * PPM;
+
+function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+
+function pendingMoments(m) {
+  const redAt = m.stats.red ? m.stats.redMinute : 999;
+  return m.moments.filter((x) => !x.done && x.minute <= redAt);
+}
+
+function startTimer() {
+  stopTimer();
+  timer = setInterval(tick, TICK_MS);
+}
+
+function tick() {
+  const s = app.state;
+  const m = s && s.match;
+  if (!m || s.phase !== 'match' || m.active) { stopTimer(); return; }
+  const next = pendingMoments(m)[0];
+  const nextMinute = m.minute + 1;
+  if (next && nextMinute >= next.minute) {
+    advanceTo(s, m, next.minute);
+    openMoment(m, next);
+    stopTimer();
+    app.save(); app.render();
+    return;
+  }
+  if (nextMinute === 46 && !m.htShown) { m.htShown = true; m.feed.push({ minute: 45, text: '⏸️ Intervalo', team: 'info' }); }
+  advanceTo(s, m, nextMinute);
+  if (nextMinute >= 90) { endMatch(); return; }
+  updateLive(m);
+}
+
+function updateLive(m) {
+  const sb = document.getElementById('sb-score');
+  if (!sb) { app.render(); return; }
+  sb.textContent = `${m.home ? m.score.us : m.score.them} - ${m.home ? m.score.them : m.score.us}`;
+  document.getElementById('sb-min').textContent = `${m.minute}'`;
+  document.getElementById('feed').innerHTML = feedHtml(m);
+}
+
+function endMatch() {
+  stopTimer();
+  const s = app.state;
+  finalizeMatch(s, s.match);
+  s.phase = 'postmatch';
+  app.save(); app.render();
+}
+
+function openMoment(m, mo) {
+  const opp = clubName(m.oppId);
+  const intro = {
+    remate: 'Recebes a bola à entrada da área, com espaço. Clica na baliza para escolher onde rematar!',
+    cabeca: 'Canto para a tua equipa! Ganhas a posição na área... Clica para onde queres cabecear!',
+    drible: `Arrancas com a bola e tens um defesa do ${opp} pela frente. O que fazes?`,
+    passe: 'Tens a bola no meio-campo. Um colega está livre perto de ti e o avançado desmarca-se nas costas da defesa.',
+    defesa: `Contra-ataque do ${opp}! O avançado vem lançado na tua direção.`,
+    corte: `Cruzamento perigoso do ${opp} para a tua área!`,
+  }[mo.type];
+  const stage = mo.type === 'remate' || mo.type === 'cabeca' ? 'shoot' : 'choose';
+  m.active = { type: mo.type, stage, kind: mo.type === 'cabeca' ? 'cabeca' : 'remate', intro, minute: mo.minute, fresh: true };
+  m.feed.push({ minute: mo.minute, text: `⚡ MOMENTO DECISIVO — ${{ remate: 'oportunidade de remate', cabeca: 'cabeceamento', drible: 'um contra um', passe: 'decisão de passe', defesa: 'lance defensivo', corte: 'bola aérea na área' }[mo.type]}`, team: 'moment' });
+}
+
+function closeMoment(m, text, good) {
+  const a = m.active;
+  a.stage = 'result';
+  a.outcome = text;
+  a.good = good;
+  const mo = m.moments.find((x) => !x.done && x.minute === a.minute);
+  if (mo) { mo.done = true; mo.result = text; mo.good = good; }
+  m.feed.push({ minute: a.minute, text: `${good ? '✅' : '❌'} ${text}`, team: good ? 'us' : 'them-soft' });
+}
+
+// ---------- Render ----------
+
+function feedHtml(m) {
+  return [...m.feed].reverse().map((f) => `<div class="${f.big ? 'big' : ''} ${f.team === 'them' ? 'them' : ''} ${f.team === 'moment' ? 'moment' : ''}"><span class="m">${f.minute}'</span>${h(f.text)}</div>`).join('') || '<div class="muted">O jogo vai começar...</div>';
+}
+
+function scoreboard(m) {
+  const homeId = m.home ? m.clubId : m.oppId, awayId = m.home ? m.oppId : m.clubId;
+  return `<div class="scoreboard">
+    <div class="team">${badge(homeId, 40)} ${h(clubName(homeId))}</div>
+    <div><div class="score" id="sb-score">${m.home ? m.score.us : m.score.them} - ${m.home ? m.score.them : m.score.us}</div><div class="minute" id="sb-min">${m.minute}'</div></div>
+    <div class="team away">${h(clubName(awayId))} ${badge(awayId, 40)}</div>
+  </div>`;
+}
+
+export function renderMatchScreen() {
+  const s = app.state;
+  const m = s.match;
+  if (s.phase === 'prematch') return prematch(s, m);
+  if (s.phase === 'postmatch') return postmatch(s, m);
+  const moment = m.active ? momentHtml(s, m) : '';
+  return `<div class="shell">
+    ${scoreboard(m)}
+    <div class="grid side-grid" style="margin-top:14px">
+      <div>${moment || `<div class="card center"><p class="muted">${m.lineup.minIn !== null && m.minute < m.lineup.minIn ? `Estás no banco. Entras aos ${m.lineup.minIn}'.` : m.lineup.minIn === null ? 'Não estás em campo neste jogo.' : 'O jogo decorre...'}</p>
+        <button class="btn" data-action="m-skip">⏩ Avançar</button></div>`}</div>
+      <div class="card"><h3>Relato</h3><div class="feed" id="feed">${feedHtml(m)}</div></div>
+    </div>
+  </div>`;
+}
+
+function prematch(s, m) {
+  const p = s.player;
+  const L = m.lineup;
+  const msg = {
+    titular: `<p class="green"><b>Estás no onze inicial!</b>${L.minOut < 90 ? ' O treinador pode tirar-te na segunda parte se estiveres cansado.' : ''}</p>`,
+    suplente: `<p class="yellow"><b>Começas no banco.</b> O treinador vai lançar-te por volta dos ${L.minIn}'.</p>`,
+    banco: '<p class="red"><b>Ficas no banco</b> e não deves entrar hoje.</p>',
+    lesionado: '<p class="red"><b>Estás lesionado</b> e vês o jogo da bancada.</p>',
+    castigado: '<p class="red"><b>Estás castigado</b> por expulsão.</p>',
+  }[L.status];
+  const injured = s.lastWeek && s.lastWeek.find((d) => d.injury);
+  const lw = s.lastWeek || [];
+  const gains = {};
+  for (const d of lw) for (const [k, v] of Object.entries(d.gains || {})) gains[k] = (gains[k] || 0) + v;
+  return `<div class="shell">
+    ${scoreboard(m)}
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card">
+        <h3>Antes do jogo · Jornada ${m.round + 1}/${seasonRounds(s)}</h3>
+        ${injured ? `<p class="red">🚑 Lesionaste-te no treino de ${injured.day}: ${h(injured.injury.name)}.</p>` : ''}
+        ${msg}
+        <div class="kv">
+          <span>Energia</span><b class="${p.energy >= 65 ? 'green' : p.energy >= 45 ? 'yellow' : 'red'}">${Math.round(p.energy)}%</b>
+          <span>Força das equipas</span><b>${Math.round(m.teamRating)} vs ${Math.round(m.oppRating)}</b>
+          <span>Momentos decisivos</span><b>${m.moments.length}</b>
+          <span>O teu papel</span><b>${ROLES[p.contract.role].name}</b>
+        </div>
+        <button class="btn primary big" style="margin-top:14px" data-action="m-start">⚽ Começar jogo</button>
+      </div>
+      <div class="card"><h3>Resumo dos treinos</h3>
+        ${lw.map((d) => `<div class="row between small" style="margin-bottom:4px"><span>${d.day}</span><span class="muted">${Math.round(d.energyBefore)}% → ${Math.round(d.energyAfter)}%</span></div>`).join('')}
+        <div class="row" style="margin-top:8px">${Object.entries(gains).filter(([, v]) => v > 0.005).map(([k, v]) => `<span class="pill g">${k.toUpperCase()} +${v.toFixed(2)}</span>`).join('')}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function postmatch(s, m) {
+  const p = s.player;
+  const st = m.stats;
+  const res = m.result === 'V' ? '<span class="green">Vitória</span>' : m.result === 'D' ? '<span class="red">Derrota</span>' : '<span class="yellow">Empate</span>';
+  const played = m.rating !== null;
+  return `<div class="shell">
+    ${scoreboard(m)}
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card center">
+        <h2>${res}</h2>
+        ${played ? `<p class="muted">A tua nota</p><div class="big-rating ${ratingTag(m.rating).match(/r-\w+/)[0]}">${m.rating.toFixed(1)}</div>
+          <p class="small muted" style="margin-top:8px">${m.minutesPlayed} minutos jogados</p>` : '<p class="muted">Não jogaste.</p>'}
+        ${m.injury ? `<p class="red">🚑 Lesão: ${h(m.injury.name)} (${m.injury.weeks} sem.)</p>` : ''}
+        ${st.red ? '<p class="red">🟥 Foste expulso — falhas o próximo jogo.</p>' : ''}
+        <button class="btn primary big" style="margin-top:12px" data-action="m-continue">Continuar →</button>
+      </div>
+      <div class="card"><h3>Estatísticas</h3>
+        <div class="kv">
+          <span>Golos</span><b>${st.goals}</b><span>Assistências</span><b>${st.assists}</b>
+          <span>Remates (à baliza)</span><b>${st.shots} (${st.shotsOn})</b><span>Passes-chave</span><b>${st.keyPasses}</b>
+          <span>Desarmes</span><b>${st.tackles}</b><span>Duelos aéreos ganhos</span><b>${st.aerials}</b>
+          <span>Cartões</span><b>${st.yellow ? '🟨'.repeat(st.yellow) : ''}${st.red ? '🟥' : ''}${!st.yellow && !st.red ? '–' : ''}</b>
+          <span>Energia no fim</span><b>${Math.round(p.energy)}%</b>
+        </div>
+        <h3 style="margin-top:12px">Momentos decisivos</h3>
+        ${m.moments.map((x) => `<p class="small">${x.good ? '✅' : x.done ? '❌' : '⏭️'} ${x.minute}' — ${h(x.result || 'Não aconteceu')}</p>`).join('') || '<p class="small muted">Nenhum.</p>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+function momentHtml(s, m) {
+  const a = m.active;
+  let inner = '';
+  if (a.stage === 'shoot' || (a.stage === 'result' && a.shot)) inner = shotHtml(s, m, a);
+  else if (a.stage === 'choose') inner = chooseHtml(s, m, a);
+  else if (a.stage === 'timing') inner = timingHtml(s, m, a);
+  const res = a.stage === 'result' ? `<div class="outcome ${a.good ? 'green' : 'red'}" style="${a.shot ? 'animation: pop .3s .55s both' : ''}">${h(a.outcome)}</div>
+    <button class="btn primary" data-action="m-resume" style="${a.shot ? 'animation: pop .3s .6s both' : ''}">Continuar jogo →</button>` : '';
+  return `<div class="moment-box" style="${a.fresh ? '' : 'animation:none'}">
+    <div class="row between"><h2>⚡ Momento decisivo · ${a.minute}'</h2><span class="pill y">${{ remate: 'Remate', cabeca: 'Cabeceamento', drible: 'Um contra um', passe: 'Passe', defesa: 'Defesa', corte: 'Bola aérea' }[a.type]}</span></div>
+    <p>${h(a.intro)}</p>
+    ${inner}
+    ${res}
+  </div>`;
+}
+
+function goalSvg(a) {
+  // rede
+  let net = '';
+  for (let x = X0 + 30; x < X1; x += 30) net += `<line x1="${x}" y1="${TOP}" x2="${x}" y2="${GROUND}" />`;
+  for (let y = TOP + 30; y < GROUND; y += 30) net += `<line x1="${X0}" y1="${y}" x2="${X1}" y2="${y}" />`;
+  const shot = a.shot;
+  return `<svg class="goal-svg" id="goal-svg" viewBox="0 0 852 400" xmlns="http://www.w3.org/2000/svg" aria-label="Baliza: clica para rematar">
+    <rect x="0" y="0" width="852" height="${GROUND}" fill="#16261d"/>
+    <rect x="0" y="${GROUND}" width="852" height="${400 - GROUND}" fill="#2f7a3f"/>
+    <rect x="0" y="${GROUND + 30}" width="852" height="30" fill="#2a6e39"/>
+    <g stroke="#ffffff22" stroke-width="1.5">${net}</g>
+    <rect x="${X0 - 8}" y="${TOP - 8}" width="8" height="${GROUND - TOP + 8}" fill="#f4f4f4"/>
+    <rect x="${X1}" y="${TOP - 8}" width="8" height="${GROUND - TOP + 8}" fill="#f4f4f4"/>
+    <rect x="${X0 - 8}" y="${TOP - 8}" width="${X1 - X0 + 16}" height="8" fill="#f4f4f4"/>
+    <g class="gk" id="gk" style="transform: translate(426px, 228px) rotate(0deg)">
+      <circle cx="0" cy="-70" r="15" fill="#d9a27a"/>
+      <rect x="-22" y="-54" width="44" height="66" rx="10" fill="#f5c542"/>
+      <path d="M-20,-48 L-48,-20 M20,-48 L48,-20" stroke="#f5c542" stroke-width="11" stroke-linecap="round"/>
+      <circle cx="-50" cy="-18" r="8" fill="#fff"/><circle cx="50" cy="-18" r="8" fill="#fff"/>
+      <path d="M-10,10 L-16,84 M10,10 L16,84" stroke="#222" stroke-width="13" stroke-linecap="round"/>
+    </g>
+    <g id="aim" style="display:none" pointer-events="none">
+      <circle id="aim-sigma" r="40" fill="#f5c54222" stroke="#f5c542" stroke-dasharray="6 5" stroke-width="2"/>
+      <circle r="5" fill="#f5c542"/>
+    </g>
+    <g class="ball" id="ball" style="transform: translate(426px, 372px) scale(1)">
+      <circle r="15" fill="#fff" stroke="#111" stroke-width="2"/>
+      <path d="M0,-6 L6,-2 L4,5 L-4,5 L-6,-2 Z" fill="#111"/>
+    </g>
+    ${shot ? `<circle cx="${sx(shot.target.x)}" cy="${sy(shot.target.y)}" r="6" fill="none" stroke="#f5c542" stroke-width="2" opacity=".7"/>` : ''}
+  </svg>`;
+}
+
+function shotHtml(s, m, a) {
+  const sigma = shotSigma(s, m, a.kind);
+  const tip = sigma < 0.45 ? 'Tens boa precisão: podes arriscar os cantos.' : sigma < 0.7 ? 'Precisão média: os cantos são arriscados.' : 'Pouca precisão: aponta mais para dentro da baliza.';
+  return `${goalSvg(a)}
+    ${a.stage === 'shoot' ? `<p class="tiny muted center">O círculo amarelo mostra a tua margem de erro (depende do remate/cabeceamento, cansaço e pressão). ${tip} O guarda-redes tenta adivinhar o lado.</p>` : ''}`;
+}
+
+function oddsTxt(p) { return `~${Math.round(p * 100)}%`; }
+
+function chooseHtml(s, m, a) {
+  const pitch = pitchSvg(s, m, a.type);
+  let choices = '';
+  switch (a.type) {
+    case 'drible':
+      choices = `<button class="btn" data-action="m-choice" data-c="driblar">🪄 Tentar o drible<small>Sucesso ${oddsTxt(dribbleOdds(s, m))} · se passares, ficas na cara do golo</small></button>
+        <button class="btn" data-action="m-choice" data-c="passar">🧭 Soltar no colega<small>Passe seguro ${oddsTxt(passOdds(s, m, 'seguro'))}</small></button>
+        <button class="btn" data-action="m-choice" data-c="longe">🚀 Rematar de longe<small>Muito menos preciso</small></button>`;
+      break;
+    case 'passe':
+      choices = `<button class="btn" data-action="m-choice" data-c="seguro">🟢 Passe simples<small>Sucesso ${oddsTxt(passOdds(s, m, 'seguro'))} · pouco perigo criado</small></button>
+        <button class="btn" data-action="m-choice" data-c="arriscado">🔴 Passe de rutura<small>Sucesso ${oddsTxt(passOdds(s, m, 'arriscado'))} · grande ocasião de golo</small></button>`;
+      break;
+    case 'defesa':
+      choices = `<button class="btn" data-action="m-choice" data-c="carrinho">🦵 Carrinho<small>Depende do timing · risco de falta, cartão ou penálti</small></button>
+        <button class="btn" data-action="m-choice" data-c="posicao">🛡️ Manter posição e marcar<small>Sucesso ${oddsTxt(tackleOdds(s, m, 'posicao'))} · mais seguro, menos brilho</small></button>`;
+      break;
+    case 'corte':
+      choices = `<button class="btn" data-action="m-choice" data-c="afastar">💥 Afastar de cabeça<small>Sucesso ${oddsTxt(aerialOdds(s, m, 'afastar'))} · seguro</small></button>
+        <button class="btn" data-action="m-choice" data-c="amortecer">🎯 Amortecer e sair a jogar<small>Sucesso ${oddsTxt(aerialOdds(s, m, 'amortecer'))} · arriscado, pode lançar contra-ataque</small></button>`;
+      break;
+  }
+  return `${pitch}${a.stage === 'choose' ? `<div class="choices">${choices}</div>` : ''}`;
+}
+
+function pitchSvg(s, m, type) {
+  const us = CLUBS[m.clubId], them = CLUBS[m.oppId];
+  const dot = (x, y, c, c2, label = '') => `<g><circle cx="${x}" cy="${y}" r="12" fill="${c}" stroke="${c2}" stroke-width="3"/>${label ? `<text x="${x}" y="${y - 18}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${label}</text>` : ''}</g>`;
+  const me = (x, y) => `<g><circle cx="${x}" cy="${y}" r="14" fill="#f5c542" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#111">TU</text></g>`;
+  const arrow = (x1, y1, x2, y2, c) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ah)"/>`;
+  let content = '';
+  if (type === 'passe') {
+    content = me(140, 170) + dot(230, 120, us.c1, us.c2, 'colega') + dot(430, 70, us.c1, us.c2, 'avançado') + dot(300, 150, them.c1, them.c2) + dot(360, 95, them.c1, them.c2) + dot(400, 130, them.c1, them.c2)
+      + arrow(155, 162, 215, 128, '#3ddc84') + arrow(158, 160, 415, 78, '#ff5d5d');
+  } else if (type === 'drible') {
+    content = me(160, 140) + dot(260, 140, them.c1, them.c2) + dot(380, 90, them.c1, them.c2) + dot(250, 220, us.c1, us.c2, 'colega') + arrow(175, 140, 330, 120, '#f5c542');
+  } else if (type === 'defesa') {
+    content = me(330, 130) + dot(180, 130, them.c1, them.c2, 'avançado') + dot(120, 200, them.c1, them.c2) + dot(420, 60, us.c1, us.c2) + arrow(195, 130, 300, 130, '#ff5d5d');
+  } else {
+    content = me(400, 120) + dot(380, 90, them.c1, them.c2) + dot(430, 150, them.c1, them.c2) + dot(350, 160, us.c1, us.c2) + arrow(80, 30, 385, 110, '#ffffff');
+  }
+  const goalRight = type === 'corte' || type === 'defesa' ? '' : '';
+  return `<svg class="pitch-svg" viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#fff"/></marker></defs>
+    <rect width="560" height="250" rx="12" fill="#2f7a3f"/>
+    ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="${i * 80}" y="0" width="40" height="250" fill="#2a6e39"/>`).join('')}
+    <g stroke="#ffffffaa" stroke-width="2" fill="none">
+      ${type === 'corte' || type === 'defesa' ? '<rect x="440" y="45" width="120" height="160"/><rect x="510" y="90" width="50" height="70"/>' : '<rect x="440" y="45" width="120" height="160"/><rect x="510" y="90" width="50" height="70"/>'}
+      <line x1="0" y1="0" x2="0" y2="250"/>
+    </g>
+    ${content}${goalRight}
+  </svg>`;
+}
+
+function timingHtml(s, m, a) {
+  return `${pitchSvg(s, m, 'defesa')}
+    <p class="center"><b>Carrinho!</b> Carrega no botão (ou Espaço) quando o marcador estiver na zona verde — o centro é perfeito.</p>
+    <div class="timing" id="timing"><div class="zone" style="left:${a.zone.left}%;width:${a.zone.width}%"></div><div class="perfect" style="left:calc(${a.zone.left + a.zone.width / 2}% - 2px)"></div><div class="marker" id="timing-marker" style="left:0%"></div></div>
+    <p class="center"><button class="btn primary big" data-action="m-tackle-now">AGORA!</button></p>`;
+}
+
+// ---------- Montagem pós-render (eventos do SVG, animações) ----------
+
+export function mountMatch() {
+  const s = app.state;
+  if (!s || !s.match) return;
+  const m = s.match;
+  if (s.phase === 'match' && !m.active && !timer) startTimer();
+  const a = m.active;
+  if (!a) return;
+  a.fresh = false;
+  if (a.stage === 'shoot') mountShot(s, m, a);
+  if (a.stage === 'result' && a.shot) animateShot(a.shot);
+  if (a.stage === 'timing') mountTiming(s, m, a);
+}
+
+function svgPoint(svg, evt) {
+  const pt = svg.createSVGPoint();
+  pt.x = evt.clientX; pt.y = evt.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function mountShot(s, m, a) {
+  const svg = document.getElementById('goal-svg');
+  if (!svg) return;
+  const aim = document.getElementById('aim');
+  const sig = document.getElementById('aim-sigma');
+  sig.setAttribute('r', String(shotSigma(s, m, a.kind) * PPM));
+  svg.addEventListener('pointermove', (e) => {
+    const p = svgPoint(svg, e);
+    aim.style.display = '';
+    aim.setAttribute('transform', `translate(${p.x},${p.y})`);
+  });
+  svg.addEventListener('pointerleave', () => { aim.style.display = 'none'; });
+  svg.addEventListener('click', (e) => {
+    if (a.stage !== 'shoot') return;
+    const p = svgPoint(svg, e);
+    if (p.y > GROUND + 40) return; // clique na relva, ignora
+    const target = { x: (p.x - X0) / PPM, y: clamp((GROUND - p.y) / PPM, 0.05, 4) };
+    const r = resolveShot(s, m, target, a.kind);
+    a.shot = { target, actual: r.actual, gkPoint: r.gkPoint, result: r.result };
+    const text = {
+      golo: a.kind === 'cabeca' ? 'GOLOOO de cabeça! Imparável!' : 'GOLOOOO! Bola no fundo das redes!',
+      defesa: 'Grande defesa do guarda-redes!',
+      fora: 'Ao lado! Por pouco...',
+      porcima: 'Por cima da barra!',
+      poste: 'Ao poste!! Tão perto...',
+      barra: 'Na barra!! Que azar!',
+    }[r.result];
+    closeMoment(m, text, r.result === 'golo');
+    app.save(); app.render();
+  });
+}
+
+function animateShot(shot) {
+  const ball = document.getElementById('ball');
+  const gk = document.getElementById('gk');
+  if (!ball || !gk) return;
+  if (shot.animated) {
+    ball.style.transition = 'none'; gk.style.transition = 'none';
+  }
+  const bx = sx(shot.actual.x), by = sy(shot.actual.y);
+  // posição visual do GR: coerente com o resultado
+  let gp = { ...shot.gkPoint };
+  const dBall = Math.hypot(shot.actual.x - gp.x, shot.actual.y - gp.y);
+  if (shot.result === 'golo' && dBall < 1.3) {
+    // não chegou: fica a ~1.3 m da bola, do lado do centro da baliza
+    const vx = gp.x - shot.actual.x, vy = gp.y - shot.actual.y;
+    const n = Math.hypot(vx, vy) || 1;
+    const dirx = n > 0.05 ? vx / n : (shot.actual.x > GOAL_W / 2 ? -1 : 1);
+    const diry = n > 0.05 ? vy / n : 0;
+    gp = { x: clamp(shot.actual.x + dirx * 1.3, 0.4, GOAL_W - 0.4), y: clamp(shot.actual.y + diry * 1.3, 0.4, 2) };
+  } else if (shot.result === 'defesa') {
+    gp = { x: shot.actual.x + (shot.actual.x > GOAL_W / 2 ? -0.45 : 0.45), y: Math.max(0.5, shot.actual.y - 0.2) };
+  }
+  const gx = sx(gp.x), gy = sy(gp.y);
+  const dx = gp.x - GOAL_W / 2;
+  const angle = clamp((dx / 2.6) * 75, -80, 80);
+  const gkY = Math.min(gy + 10, 228 + Math.abs(dx) * 8);
+  const apply = () => {
+    ball.style.transform = `translate(${bx}px, ${by}px) scale(0.62)`;
+    gk.style.transform = `translate(${gx}px, ${gkY}px) rotate(${angle}deg)`;
+  };
+  if (shot.animated) apply();
+  else requestAnimationFrame(() => requestAnimationFrame(apply));
+  shot.animated = true;
+}
+
+function mountTiming(s, m, a) {
+  const marker = document.getElementById('timing-marker');
+  if (!marker) return;
+  if (timing) cancelAnimationFrame(timing.raf);
+  const speed = 0.9 + Math.max(0, m.oppRating - 60) / 40; // ciclos por segundo
+  const t0 = performance.now();
+  timing = { pos: 0, raf: 0 };
+  const loop = (t) => {
+    const phase = ((t - t0) / 1000) * speed;
+    const tri = phase % 2 < 1 ? phase % 1 : 1 - (phase % 1);
+    timing.pos = tri * 100;
+    marker.style.left = `calc(${timing.pos}% - 3px)`;
+    timing.raf = requestAnimationFrame(loop);
+  };
+  timing.raf = requestAnimationFrame(loop);
+}
+
+function tackleNow() {
+  const s = app.state;
+  const m = s.match;
+  const a = m && m.active;
+  if (!a || a.stage !== 'timing' || !timing) return;
+  cancelAnimationFrame(timing.raf);
+  const center = a.zone.left + a.zone.width / 2;
+  const dist = Math.abs(timing.pos - center);
+  const q = clamp(1 - dist / (a.zone.width / 2), 0, 1);
+  timing = null;
+  const r = resolveTackle(s, m, 'carrinho', q);
+  let text;
+  if (r.ok) text = q > 0.8 ? 'Carrinho perfeito! Bola limpa recuperada.' : 'Carrinho certeiro! Bola recuperada.';
+  else if (r.foul) {
+    text = `Falta${r.card === 'vermelho' ? ' — CARTÃO VERMELHO! Estás expulso.' : r.card === 'amarelo' ? ' — cartão amarelo.' : '.'}`;
+    if (r.penalty) text += r.conceded ? ' Penálti... e golo do adversário.' : ' Penálti! Mas o guarda-redes defendeu!';
+  } else text = r.conceded ? 'Falhaste o carrinho e o avançado marcou.' : 'Falhaste o carrinho, mas o remate saiu ao lado.';
+  closeMoment(m, text, r.ok);
+  app.save(); app.render();
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && app.state && app.state.match && app.state.match.active && app.state.match.active.stage === 'timing') {
+    e.preventDefault();
+    tackleNow();
+  }
+});
+
+// ---------- Ações ----------
+
+register({
+  'm-start': () => { const s = app.state; s.phase = 'match'; s.match.feed.push({ minute: 0, text: '🟢 Começa o jogo!', team: 'info' }); app.save(); app.render(); },
+  'm-skip': () => {
+    const s = app.state;
+    const m = s.match;
+    const next = pendingMoments(m)[0];
+    stopTimer();
+    if (next) { advanceTo(s, m, next.minute); openMoment(m, next); app.save(); app.render(); }
+    else endMatch();
+  },
+  'm-resume': () => {
+    const s = app.state;
+    s.match.active = null;
+    app.save(); app.render();
+  },
+  'm-choice': (d) => {
+    const s = app.state;
+    const m = s.match;
+    const a = m.active;
+    if (!a || a.stage !== 'choose') return;
+    const c = d.c;
+    if (a.type === 'drible') {
+      if (c === 'driblar') {
+        const r = resolveDribble(s, m);
+        if (r.ok) { a.stage = 'shoot'; a.kind = 'perto'; a.intro = 'Passaste pelo defesa! Estás na cara do guarda-redes — escolhe o sítio!'; }
+        else closeMoment(m, 'O defesa leu o lance e tirou-te a bola.', false);
+      } else if (c === 'passar') {
+        const r = resolvePass(s, m, 'seguro', 0.08);
+        closeMoment(m, r.ok ? (r.goal ? 'Soltaste no colega... e ele marca! Assistência tua!' : 'Passe certo, a equipa mantém a posse.') : 'Passe intercetado.', r.ok);
+      } else { a.stage = 'shoot'; a.kind = 'longe'; a.intro = 'Arriscas o remate de fora da área... escolhe o sítio!'; }
+    } else if (a.type === 'passe') {
+      const r = resolvePass(s, m, c);
+      let text;
+      if (c === 'seguro') text = r.ok ? (r.goal ? 'Passe simples... e o colega faz golo! Assistência tua!' : 'Passe certo, a equipa mantém a posse.') : 'Passe intercetado.';
+      else text = r.ok ? (r.goal ? 'Passe de rutura genial! GOLO — assistência tua!' : 'Grande passe, mas o colega não conseguiu finalizar.') : (r.conceded ? 'Perdeste a bola e o adversário marcou no contra-ataque!' : 'Passe intercetado.');
+      closeMoment(m, text, r.ok);
+    } else if (a.type === 'defesa') {
+      if (c === 'carrinho') {
+        const p = s.player;
+        const width = clamp(10 + (p.attrs.def - 40) * 0.35, 8, 32);
+        a.zone = { left: rand(12, 88 - width), width };
+        a.stage = 'timing';
+      } else {
+        const r = resolveTackle(s, m, 'posicao');
+        closeMoment(m, r.ok ? 'Fechaste bem o espaço e recuperaste a bola.' : r.conceded ? 'O avançado passou por ti e marcou.' : 'Foste ultrapassado, mas o remate saiu ao lado.', r.ok);
+      }
+    } else if (a.type === 'corte') {
+      const r = resolveAerial(s, m, c);
+      let text;
+      if (r.ok) text = c === 'afastar' ? 'Afastaste o perigo de cabeça.' : `Dominaste de cabeça e saíste a jogar!${r.counterGoal ? ' ...e a equipa marcou no contra-ataque!' : ''}`;
+      else text = r.conceded ? 'Perdeste o lance e a bola acabou na baliza.' : 'Perdeste o duelo, mas o perigo passou.';
+      closeMoment(m, text, r.ok);
+    }
+    app.save(); app.render();
+  },
+  'm-tackle-now': () => tackleNow(),
+  'm-continue': () => {
+    const s = app.state;
+    const m = s.match;
+    afterMatch(s, m);
+    s.match = null;
+    app.tab = 'semana';
+    app.save(); app.render();
+    window.scrollTo(0, 0);
+    checkBlocking();
+    if (s.phase === 'offseason') toast('Fim da época!');
+  },
+});

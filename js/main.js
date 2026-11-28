@@ -1,0 +1,50 @@
+// Arranque da aplicação: render e delegação de eventos.
+import { app, runAction } from './ui/app.js';
+import { load } from './storage.js';
+import { initCreator, renderCreator } from './ui/creator.js';
+import { renderMain, renderRetired, checkBlocking } from './ui/screens.js';
+import { renderMatchScreen, mountMatch } from './ui/matchui.js';
+
+const root = document.getElementById('app');
+
+function render() {
+  const s = app.state;
+  if (!s) {
+    if (!app.creator) initCreator();
+    root.innerHTML = renderCreator();
+    return;
+  }
+  if (s.phase === 'retired') { root.innerHTML = renderRetired(s); return; }
+  if (['prematch', 'match', 'postmatch'].includes(s.phase) && s.match) {
+    root.innerHTML = renderMatchScreen();
+    mountMatch();
+    return;
+  }
+  if (['prematch', 'match', 'postmatch'].includes(s.phase) && !s.match) s.phase = 'week';
+  root.innerHTML = renderMain();
+  // marcar mensagens como lidas ao abrir o separador
+  if (app.tab === 'mensagens') {
+    let changed = false;
+    for (const m of s.inbox) if (!m.read && m.resolved) { m.read = true; changed = true; }
+    if (changed) app.save();
+  }
+}
+app.render = render;
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el || el.disabled) return;
+  runAction(el.dataset.action, el, e);
+});
+document.addEventListener('change', (e) => {
+  const el = e.target.closest('[data-change]');
+  if (el) runAction(el.dataset.change, el, e);
+});
+document.addEventListener('input', (e) => {
+  const el = e.target.closest('[data-input]');
+  if (el) runAction(el.dataset.input, el, e);
+});
+
+app.state = load();
+render();
+checkBlocking();

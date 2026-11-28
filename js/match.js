@@ -1,0 +1,395 @@
+// Motor de jogo: convocatória, momentos decisivos, resolução, nota final.
+import { POSITIONS, ROLES, TEAMMATE_NAMES } from './data/content.js';
+import { CLUBS } from './data/leagues.js';
+import { expectedGoals, findFixture, recordResult } from './season.js';
+import { overall, effects, matchXp, injure } from './player.js';
+import { clamp, rand, randInt, chance, pick, gauss, poisson, weightedPick, avg } from './utils.js';
+
+export const GOAL_W = 7.32;
+export const GOAL_H = 2.44;
+
+export function effectiveOvr(p) {
+  return overall(p.attrs, p.position) * (0.8 + 0.2 * (p.energy / 100));
+}
+
+export function form(p) {
+  const last = p.recentRatings.slice(-5);
+  return last.length ? avg(last) : 6.5;
+}
+
+export function startChance(p, energy) {
+  if (p.trialGames > 0) return 1;
+  const role = ROLES[p.contract.role];
+  const formMod = clamp(1 + (form(p) - 6.5) * 0.15, 0.7, 1.3);
+  const energyMod = energy < 40 ? 0.45 : energy < 55 ? 0.8 : 1;
+  const relMod = 1 + (p.coachRelation - 50) / 200;
+  return clamp(role.start * formMod * energyMod * relMod, 0, 0.99);
+}
+
+// Decide se o jogador é titular, entra do banco ou não joga.
+function decideLineup(state) {
+  const p = state.player;
+  if (p.injury) return { status: 'lesionado', minIn: null, minOut: null };
+  if (p.suspended) return { status: 'castigado', minIn: null, minOut: null };
+  const role = ROLES[p.contract.role];
+  const formMod = clamp(1 + (form(p) - 6.5) * 0.15, 0.7, 1.3);
+  const pStart = startChance(p, p.energy);
+  if (chance(pStart)) {
+    let minOut = 90;
+    if (p.energy < 60 && chance(0.5)) minOut = randInt(58, 80);
+    else if (chance(0.15)) minOut = randInt(65, 85);
+    return { status: 'titular', minIn: 0, minOut };
+  }
+  if (chance(role.bench * clamp(formMod, 0.8, 1.2))) {
+    return { status: 'suplente', minIn: randInt(55, 80), minOut: 90 };
+  }
+  return { status: 'banco', minIn: null, minOut: null };
+}
+
+function momentTypes(p, diff) {
+  const mix = { ...POSITIONS[p.position].moments };
+  for (const k of Object.keys(mix)) {
+    const def = k === 'defesa' || k === 'corte';
+    if (diff > 0 && def) mix[k] *= 1 + diff / 10;
+    if (diff < 0 && !def) mix[k] *= 1 + -diff / 12;
+  }
+  return mix;
+}
+
+export function createMatch(state) {
+  const { world, player: p } = state;
+  const fx = findFixture(world, p.contract.clubId, world.week);
+  if (!fx) return null;
+  const teamRating = world.clubRating[p.contract.clubId];
+  const oppRating = world.clubRating[fx.opp];
+  const lineup = decideLineup(state);
+  const plays = lineup.minIn !== null;
+  const minutes = plays ? lineup.minOut - lineup.minIn : 0;
+  const diff = oppRating - teamRating;
+
+  // nº de momentos: 2, +1 contra equipas mais fortes, +1 contra muito mais fortes
+  let nMoments = 0;
+  if (plays) {
+    if (minutes >= 45) nMoments = 2 + (diff >= 3 ? 1 : 0) + (diff >= 8 ? 1 : 0);
+    else nMoments = 1 + (diff >= 8 ? 1 : 0);
+  }
+  const mix = momentTypes(p, diff);
+  const moments = [];
+  const usedMinutes = new Set();
+  for (let i = 0; i < nMoments; i++) {
+    let m;
+    let tries = 0;
+    do { m = randInt(lineup.minIn + 3, lineup.minOut - 2); tries++; } while ((usedMinutes.has(m) || usedMinutes.has(m - 1) || usedMinutes.has(m + 1)) && tries < 30);
+    usedMinutes.add(m);
+    moments.push({ minute: m, type: weightedPick(mix), done: false });
+  }
+  moments.sort((a, b) => a.minute - b.minute);
+
+  // força da equipa com o contributo do jogador
+  const eff = effectiveOvr(p);
+  const teamAdj = teamRating + (plays ? (eff - teamRating) * 0.09 * (minutes / 90) : 0);
+  const xg = fx.home ? expectedGoals(teamAdj, oppRating) : expectedGoals(oppRating, teamAdj);
+  const lUs = fx.home ? xg.home : xg.away;
+  const lThem = fx.home ? xg.away : xg.home;
+  const attackM = moments.filter((m) => ['remate', 'cabeca', 'drible', 'passe'].includes(m.type)).length;
+  const defM = moments.length - attackM;
+  const usBg = poisson(Math.max(0.15, lUs - 0.3 * attackM));
+  const themBg = poisson(Math.max(0.1, lThem - 0.25 * defM));
+
+  const events = [];
+  const assistP = { MO: 0.1, EXT: 0.09, PL: 0.07, MC: 0.05, LAT: 0.05, DC: 0.02 }[p.position];
+  for (let i = 0; i < usBg; i++) {
+    const minute = randInt(1, 90);
+    const onPitch = plays && minute > lineup.minIn && minute <= lineup.minOut;
+    const assist = onPitch && chance(assistP * clamp(eff / teamRating, 0.6, 1.4));
+    events.push({ minute, kind: 'goal', team: 'us', scorer: pick(TEAMMATE_NAMES), assistByPlayer: assist });
+  }
+  for (let i = 0; i < themBg; i++) {
+    events.push({ minute: randInt(1, 90), kind: 'goal', team: 'them', scorer: pick(TEAMMATE_NAMES) });
+  }
+
+  return {
+    round: world.week, fx, clubId: p.contract.clubId, oppId: fx.opp, home: fx.home,
+    teamRating, oppRating, diff, lineup, minutes, moments, events,
+    score: { us: 0, them: 0 }, feed: [], minute: 0, finished: false,
+    stats: { goals: 0, assists: 0, shots: 0, shotsOn: 0, tackles: 0, keyPasses: 0, aerials: 0, yellow: 0, red: false, ratingDelta: 0, mistakes: 0 },
+  };
+}
+
+// ---------- Resolução de momentos ----------
+
+const energyNoise = (p) => 1 + Math.max(0, 70 - p.energy) / 120;
+
+// target: {x,y} em metros (x: 0..7.32 da esquerda, y: 0..2.44 do chão)
+const shotAttr = (p, kind) => (kind === 'cabeca' ? p.attrs.cab * 0.8 + p.attrs.fis * 0.2 : p.attrs.rem);
+
+export function shotSigma(state, match, kind) {
+  const p = state.player;
+  const attr = shotAttr(p, kind);
+  const kindMult = { remate: 1, perto: 0.8, longe: 1.5, cabeca: 1.3 }[kind];
+  // pressão: quanto mais fraco fores face ao adversário, mais difícil é acertar
+  const pressure = clamp(1 + (match.oppRating - effectiveOvr(p)) / 35, 0.85, 1.8);
+  return (1.15 - (attr / 100) * 0.85) * kindMult * pressure * energyNoise(p);
+}
+
+export function resolveShot(state, match, target, kind = 'remate') {
+  const sigma = shotSigma(state, match, kind);
+  const actual = { x: target.x + gauss() * sigma, y: target.y + gauss() * sigma * 0.7 };
+  if (actual.y < 0.08) actual.y = 0.08;
+  match.stats.shots++;
+
+  const gk = clamp(match.oppRating + rand(-3, 3), 45, 92);
+  let result;
+  let gkPoint;
+  const postHit = (Math.abs(actual.x) < 0.07 || Math.abs(actual.x - GOAL_W) < 0.07) && actual.y < GOAL_H + 0.05;
+  const barHit = Math.abs(actual.y - GOAL_H) < 0.07 && actual.x > 0 && actual.x < GOAL_W;
+  if (postHit || barHit) result = postHit ? 'poste' : 'barra';
+  else if (actual.x < 0 || actual.x > GOAL_W) result = 'fora';
+  else if (actual.y > GOAL_H) result = 'porcima';
+
+  // guarda-redes escolhe para onde se atira (melhores GR adivinham mais vezes)
+  const gkF = clamp((gk - 40) / 45, 0, 1.15);
+  const pRead = 0.2 + 0.3 * gkF;
+  if (chance(pRead)) {
+    gkPoint = { x: clamp(actual.x + gauss() * 0.5, 0.4, GOAL_W - 0.4), y: clamp(actual.y + gauss() * 0.35, 0.3, 2.0) };
+  } else {
+    const side = weightedPick({ centro: 40, esq: 30, dir: 30 });
+    if (side === 'centro') gkPoint = { x: GOAL_W / 2 + gauss() * 0.3, y: rand(0.6, 1.4) };
+    else gkPoint = { x: side === 'esq' ? rand(0.9, 2.4) : rand(GOAL_W - 2.4, GOAL_W - 0.9), y: rand(0.3, 1.8) };
+  }
+
+  if (!result) {
+    match.stats.shotsOn++;
+    const power = shotAttr(state.player, kind) / 100;
+    const reach = (0.85 + 0.5 * gkF) * (1.12 - power * 0.25);
+    const dist = Math.hypot(actual.x - gkPoint.x, (actual.y - gkPoint.y) * 1.2);
+    let diveSave = dist < reach ? 0.82 : dist < reach + 0.4 ? 0.35 : 0;
+    // reflexos: remates perto do centro são mais fáceis de defender, cantos quase impossíveis
+    const distCenter = Math.hypot(actual.x - GOAL_W / 2, (actual.y - 0.9) * 1.2);
+    let reflex = clamp(0.75 - distCenter * 0.2, 0.02, 0.7) * (0.55 + 0.55 * gkF) * (1.15 - power * 0.3);
+    if (dist > 2.5) reflex *= 0.3; // atirou-se para o lado errado
+    const saveP = Math.max(diveSave, reflex);
+    result = chance(saveP) ? 'defesa' : 'golo';
+  }
+
+  let delta = 0;
+  if (result === 'golo') { match.stats.goals++; delta = 0; }
+  else if (result === 'defesa') delta = 0.15;
+  else if (result === 'poste' || result === 'barra') delta = 0.05;
+  else delta = -0.3;
+  match.stats.ratingDelta += delta;
+  if (result === 'golo') addGoal(match, 'us', state.player.name, false, true);
+  return { actual, gkPoint, result };
+}
+
+export function passOdds(state, match, choice) {
+  const p = state.player;
+  const pas = p.attrs.pas * energyFactor(p);
+  if (choice === 'seguro') return clamp(0.8 + (pas - match.oppRating) / 150, 0.6, 0.97);
+  return clamp(0.35 + (pas - match.oppRating) / 80, 0.15, 0.8);
+}
+
+const energyFactor = (p) => 0.85 + 0.15 * (p.energy / 100);
+
+export function resolvePass(state, match, choice, goalBoost = 0) {
+  const ok = chance(passOdds(state, match, choice));
+  const out = { ok, choice, goal: false, conceded: false };
+  if (choice === 'seguro') {
+    if (ok) {
+      match.stats.ratingDelta += 0.15;
+      if (chance(0.12 + goalBoost)) { out.goal = true; match.stats.assists++; addGoal(match, 'us', pick(TEAMMATE_NAMES), true); }
+    } else match.stats.ratingDelta -= 0.3;
+  } else {
+    if (ok) {
+      match.stats.ratingDelta += 0.4;
+      match.stats.keyPasses++;
+      if (chance(0.55)) { out.goal = true; match.stats.assists++; addGoal(match, 'us', pick(TEAMMATE_NAMES), true); }
+    } else {
+      match.stats.ratingDelta -= 0.4;
+      if (chance(0.1)) { out.conceded = true; addGoal(match, 'them', pick(TEAMMATE_NAMES)); match.stats.mistakes++; }
+    }
+  }
+  return out;
+}
+
+export function dribbleOdds(state, match) {
+  const p = state.player;
+  const skill = (p.attrs.dri * 0.6 + p.attrs.vel * 0.4) * energyFactor(p);
+  return clamp(0.45 + (skill - match.oppRating) / 70, 0.15, 0.85);
+}
+
+export function resolveDribble(state, match) {
+  const ok = chance(dribbleOdds(state, match));
+  if (ok) match.stats.ratingDelta += 0.25;
+  else match.stats.ratingDelta -= 0.3;
+  return { ok };
+}
+
+// q: qualidade do timing (0..1) para o carrinho
+export function tackleOdds(state, match, choice, q = 0.5) {
+  const p = state.player;
+  const skill = (p.attrs.def * 0.7 + p.attrs.vel * 0.3) * energyFactor(p);
+  if (choice === 'carrinho') return clamp(0.2 + q * 0.6 + (skill - match.oppRating) / 80, 0.05, 0.93);
+  return clamp(0.6 + (skill - match.oppRating) / 90, 0.35, 0.88);
+}
+
+export function resolveTackle(state, match, choice, q) {
+  const ok = chance(tackleOdds(state, match, choice, q));
+  const out = { ok, choice, foul: false, card: null, penalty: false, conceded: false };
+  if (ok) {
+    match.stats.tackles++;
+    match.stats.ratingDelta += choice === 'carrinho' ? 0.5 : 0.2;
+    return out;
+  }
+  if (choice === 'carrinho') {
+    if (chance(0.5)) {
+      out.foul = true;
+      if (chance(0.6)) {
+        if (match.stats.yellow >= 1 || chance(0.08)) { out.card = 'vermelho'; match.stats.red = true; match.stats.redMinute = match.minute; match.stats.ratingDelta -= 1.2; }
+        else { out.card = 'amarelo'; match.stats.yellow++; match.stats.ratingDelta -= 0.2; }
+      }
+      if (chance(0.2)) {
+        out.penalty = true;
+        if (chance(0.75)) { out.conceded = true; addGoal(match, 'them', pick(TEAMMATE_NAMES) + ' (g.p.)'); }
+      }
+      match.stats.ratingDelta -= 0.3;
+    } else {
+      match.stats.ratingDelta -= 0.4;
+      if (chance(0.45)) { out.conceded = true; addGoal(match, 'them', pick(TEAMMATE_NAMES)); }
+    }
+  } else {
+    match.stats.ratingDelta -= 0.3;
+    if (chance(0.3)) { out.conceded = true; addGoal(match, 'them', pick(TEAMMATE_NAMES)); }
+  }
+  if (out.conceded) { match.stats.mistakes++; match.stats.ratingDelta -= 0.3; }
+  return out;
+}
+
+export function aerialOdds(state, match, choice) {
+  const p = state.player;
+  const ef = energyFactor(p);
+  if (choice === 'afastar') return clamp(0.7 + ((p.attrs.cab * 0.7 + p.attrs.fis * 0.3) * ef - match.oppRating) / 80, 0.4, 0.95);
+  return clamp(0.45 + ((p.attrs.cab * 0.4 + p.attrs.pas * 0.6) * ef - match.oppRating) / 70, 0.2, 0.85);
+}
+
+export function resolveAerial(state, match, choice) {
+  const ok = chance(aerialOdds(state, match, choice));
+  const out = { ok, choice, conceded: false, counterGoal: false };
+  if (ok) {
+    match.stats.aerials++;
+    match.stats.ratingDelta += choice === 'afastar' ? 0.2 : 0.45;
+    if (choice === 'amortecer' && chance(0.1)) { out.counterGoal = true; addGoal(match, 'us', pick(TEAMMATE_NAMES)); }
+  } else {
+    const pGoal = choice === 'afastar' ? 0.35 : 0.5;
+    match.stats.ratingDelta -= choice === 'afastar' ? 0.4 : 0.6;
+    if (chance(pGoal)) { out.conceded = true; match.stats.mistakes++; addGoal(match, 'them', pick(TEAMMATE_NAMES)); }
+  }
+  return out;
+}
+
+export function addGoal(match, team, scorer, assistByPlayer = false, byPlayer = false) {
+  match.score[team]++;
+  const club = team === 'us' ? CLUBS[match.clubId] : CLUBS[match.oppId];
+  let text = `⚽ GOLO ${club.name}! ${scorer}`;
+  if (byPlayer) text = `⚽ GOLO! ${scorer} marca para o ${club.name}!`;
+  if (assistByPlayer) text += ' (assistência tua)';
+  match.feed.push({ minute: match.minute, text, team, big: true });
+}
+
+// Processa eventos de fundo até ao minuto indicado
+export function advanceTo(state, match, minute) {
+  const due = match.events.filter((e) => !e.done && e.minute <= minute).sort((a, b) => a.minute - b.minute);
+  for (const e of due) {
+    e.done = true;
+    match.minute = e.minute;
+    if (e.kind === 'goal') {
+      if (e.assistByPlayer) match.stats.assists++;
+      addGoal(match, e.team, e.scorer, e.assistByPlayer);
+    }
+  }
+  match.minute = minute;
+}
+
+// ---------- Fim do jogo ----------
+
+const POS_BG = {
+  tackles: { DC: 2.2, LAT: 1.8, MC: 1.8, MO: 0.6, EXT: 0.5, PL: 0.3 },
+  aerials: { DC: 3, PL: 2.5, MC: 1, LAT: 0.8, MO: 0.4, EXT: 0.4 },
+  keyPasses: { MO: 2, MC: 1.5, EXT: 1.5, LAT: 0.8, PL: 0.7, DC: 0.3 },
+};
+
+export function finalizeMatch(state, match) {
+  const p = state.player;
+  const world = state.world;
+  advanceTo(state, match, 90);
+  match.finished = true;
+  const s = match.stats;
+  const plays = match.lineup.minIn !== null;
+  const minOut = s.red ? Math.min(match.lineup.minOut, s.redMinute || 90) : match.lineup.minOut;
+  const minutes = plays ? Math.max(1, minOut - match.lineup.minIn) : 0;
+  const result = match.score.us > match.score.them ? 'V' : match.score.us < match.score.them ? 'D' : 'E';
+
+  // registar na liga
+  const league = world.leagues[match.fx.leagueId];
+  const gh = match.home ? match.score.us : match.score.them;
+  const ga = match.home ? match.score.them : match.score.us;
+  recordResult(league, match.fx.h, match.fx.a, gh, ga);
+  league.results.push({ round: match.round, h: match.fx.h, a: match.fx.a, gh, ga });
+
+  let rating = null;
+  if (plays) {
+    const f = minutes / 90;
+    const bg = {};
+    for (const k of ['tackles', 'aerials', 'keyPasses']) {
+      const attr = k === 'tackles' ? p.attrs.def : k === 'aerials' ? p.attrs.cab : p.attrs.pas;
+      const exp = (attr / 60) * f * POS_BG[k][p.position];
+      bg[k] = poisson(exp);
+      s[k] += bg[k];
+      s.ratingDelta += (bg[k] - exp) * 0.06;
+    }
+    const eff = effectiveOvr(p);
+    let r = 6.0 + (eff - match.teamRating) * 0.03 + gauss() * 0.3 + s.ratingDelta;
+    r += s.goals * 1.1 + s.assists * 0.7;
+    r += result === 'V' ? 0.3 : result === 'D' ? -0.25 : 0;
+    if (POSITIONS[p.position].group === 'DEF' && minutes >= 60) {
+      if (match.score.them === 0) r += 0.4;
+      r -= match.score.them * 0.12;
+    }
+    if (minutes < 30) r = 6 + (r - 6) * 0.7;
+    rating = Math.round(clamp(r, 3, 10) * 10) / 10;
+
+    // energia e lesões
+    const cost = (minutes / 90) * 32 * (1 - (p.attrs.fis - 50) / 250);
+    const fx = effects(p);
+    const injRisk = f * (0.008 + Math.max(0, 45 - p.energy) / 300) * Math.max(0.2, 1 + fx.injury);
+    p.energy = clamp(p.energy - cost, 0, 100);
+    if (chance(injRisk)) match.injury = injure(p, 'jogo');
+    matchXp(p, minutes, rating);
+    p.recentRatings.push(rating);
+    if (p.recentRatings.length > 10) p.recentRatings.shift();
+  }
+
+  if (p.trialGames > 0 && plays) p.trialGames--;
+  if (match.lineup.status === 'castigado') p.suspended = 0;
+  if (s.red) p.suspended = 1;
+
+  const ss = p.season;
+  if (plays) {
+    ss.apps++;
+    if (match.lineup.status === 'titular') ss.starts++;
+    ss.minutes += minutes;
+    ss.goals += s.goals;
+    ss.assists += s.assists;
+    ss.tackles += s.tackles;
+    ss.aerials += s.aerials;
+    ss.keyPasses += s.keyPasses;
+    ss.ratings.push(rating);
+    if (match.score.them === 0 && minutes >= 60) ss.cleanSheets++;
+    ss.yellows += s.yellow;
+    if (s.red) ss.reds++;
+  }
+  match.rating = rating;
+  match.minutesPlayed = minutes;
+  match.result = result;
+  return match;
+}
