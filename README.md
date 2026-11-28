@@ -49,4 +49,4 @@ Distribuído sob a licença MIT. Vê o ficheiro [LICENSE](LICENSE).
 
 ## 👤 Autor
 
-Nunorr13
+[nunorr](https://github.com/nunorr13)
