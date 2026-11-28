@@ -49,4 +49,4 @@ Distribuído sob a licença MIT. Vê o ficheiro [LICENSE](LICENSE).
 
 ## 👤 Autor
 
-Nuno Loureiro Aguiar
+Nunorr13
