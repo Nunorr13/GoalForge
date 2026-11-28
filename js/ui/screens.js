@@ -1,5 +1,5 @@
 // Ecrãs principais da carreira
-import { app, register, h, badge, clubName, ratingTag, bar, energyCls, toast, openModal, closeModal } from './app.js';
+import { app, register, runAction, h, badge, clubName, ratingTag, bar, energyCls, toast, openModal, closeModal } from './app.js';
 import { avatarSvg } from '../avatar.js';
 import { ATTRS, ATTR_KEYS, POSITIONS, TRAININGS, INTENSITIES, WEEK_DAYS, ROLES, AGENTS, BRANDS, BRAND_CATS, NATIONS } from '../data/content.js';
 import { CLUBS, LEAGUES, leagueById } from '../data/leagues.js';
@@ -20,6 +20,8 @@ import { helpTab } from './helpui.js';
 import { inboxTab, sponsorPlansHtml, richText } from './inboxui.js';
 import { isDerby } from '../news.js';
 import { ensureShop } from '../shop.js';
+import { leagueLeaders, ensureSquads } from '../squads.js';
+import { loadPrefs, savePrefs } from './theme.js';
 
 const TABS = [
   ['semana', '📅 Semana'], ['jogador', '🧍 Jogador'], ['liga', '🏆 Liga'], ['contrato', '📝 Contrato'],
@@ -290,6 +292,27 @@ function leagueTab(s) {
         ${myResults.map((r) => { const home = r.h === myClub; const us = home ? r.gh : r.ga, them = home ? r.ga : r.gh; const c = us > them ? 'green' : us < them ? 'red' : 'yellow'; return `<div class="row between small" style="margin-bottom:6px"><span>${home ? '🏟️' : '✈️'} ${h(clubName(home ? r.a : r.h))}</span><b class="${c}">${us}-${them}</b></div>`; }).join('') || '<p class="muted small">—</p>'}
       </div>
     </div>
+  </div>
+  ${leadersHtml(s, lid)}`;
+}
+
+const POS_SHORT = { GR: 'GR', PL: 'PL', EXT: 'EXT', MO: 'MO', MC: 'MC', DC: 'DC', LAT: 'LAT' };
+
+function leaderTable(title, icon, rows, key, label) {
+  return `<div class="card"><h3>${icon} ${title}</h3>
+    ${rows.length ? `<table class="leaders"><tbody>${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}">
+      <td class="num muted">${i + 1}</td>
+      <td><span class="ellipsis"><b>${h(r.name)}</b>${r.me ? ' <span class="pill g tiny">Tu</span>' : ''}</span><span class="tiny muted">${POS_SHORT[r.pos] || r.pos} · ${badge(r.clubId, 12)} ${h(clubName(r.clubId))}</span></td>
+      <td class="num"><b>${r[key]}</b></td></tr>`).join('')}</tbody></table>` : `<p class="muted small">Ainda sem ${label}.</p>`}
+  </div>`;
+}
+
+function leadersHtml(s, lid) {
+  const L = leagueLeaders(s, lid, 10);
+  return `<div class="grid g3" style="margin-top:14px">
+    ${leaderTable('Melhores marcadores', '⚽', L.goals, 'g', 'golos')}
+    ${leaderTable('Assistências', '🎯', L.assists, 'a', 'assistências')}
+    ${leaderTable('Jogos sem sofrer', '🧤', L.cleanSheets, 'cs', 'jogos sem sofrer')}
   </div>`;
 }
 
@@ -602,18 +625,30 @@ register({
   'retire-confirm': () => { closeModal(); retire(app.state); app.save(); app.render(); },
   'new-career': () => { app.state = null; clearSave(); initCreator(); app.render(); },
   settings: () => {
-    openModal(`<h2>Opções</h2><div class="opts">
+    const pr = loadPrefs();
+    openModal(`<h2>Opções</h2>
+      <h3>Aspeto</h3>
+      <div class="theme-opts">
+        <button class="btn ${pr.mode === 'dark' ? 'sel' : ''}" data-action="theme-mode" data-mode="dark">🌙 Modo escuro</button>
+        <button class="btn ${pr.mode === 'light' ? 'sel' : ''}" data-action="theme-mode" data-mode="light">☀️ Modo claro</button>
+      </div>
+      <label class="row" style="margin-top:10px;cursor:pointer"><input type="checkbox" data-change="theme-team" ${pr.teamColor ? 'checked' : ''}> <span class="small">Detalhes com as cores do meu clube</span></label>
+      <p class="tiny muted">As cores do clube só aparecem nos detalhes (botões, bordas, barras e destaques). Os fundos ficam neutros.</p>
+      <h3 style="margin-top:14px">Gravação</h3>
+      <div class="opts">
       <button class="btn" data-action="export">💾 Exportar gravação (ficheiro)</button>
       <label class="btn">📂 Importar gravação<input type="file" accept="application/json" data-change="import" hidden></label>
       <button class="btn danger" data-action="reset-ask">🗑️ Começar nova carreira</button>
       <button class="btn" data-action="close-modal">Fechar</button></div>
       <p class="tiny muted" style="margin-top:10px">O jogo grava automaticamente no browser depois de cada ação.</p>`);
   },
+  'theme-mode': (d) => { savePrefs({ ...loadPrefs(), mode: d.mode }); app.render(); runAction('settings', document.body); },
+  'theme-team': (d, el) => { savePrefs({ ...loadPrefs(), teamColor: el.checked }); app.render(); },
   export: () => exportSave(app.state),
   import: async (d, el) => {
     const f = el.files[0];
     if (!f) return;
-    try { app.state = await importSave(f); ensureShop(app.state); app.save(); closeModal(); app.render(); toast('Gravação importada.'); }
+    try { app.state = await importSave(f); ensureShop(app.state); ensureSquads(app.state.world); app.save(); closeModal(); app.render(); toast('Gravação importada.'); }
     catch { toast('Ficheiro inválido.'); }
   },
   'reset-ask': () => {

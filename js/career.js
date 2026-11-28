@@ -7,7 +7,7 @@ import { form } from './match.js';
 import { clamp, rand, randInt, chance, pick, poisson, uid, money, avg, shuffle } from './utils.js';
 import { inbox, blockingMessage } from './inbox.js';
 import { ensureShop, shopWeekly, refreshShop } from './shop.js';
-import { weeklyNews, seasonEndNews, windowNews, isDerby } from './news.js';
+import { weeklyNews, seasonEndNews, windowNews, isDerby, sponsorAd } from './news.js';
 
 export { inbox, blockingMessage };
 
@@ -476,6 +476,7 @@ export function acceptSponsor(state, msg, planId) {
     p.money += net; p.careerEarnings += net;
   }
   p.sponsors.push(sp);
+  sponsorAd(state, d.brandId, true);
   msg.resolved = true;
   msg.answer = `Contrato assinado (${plan.label}).`;
 }
