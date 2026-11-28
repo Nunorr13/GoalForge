@@ -21,11 +21,11 @@ decide os momentos importantes de cada jogo e constrói o teu caminho até ao to
 
 1. Faz download ou clona o repositório:
    ```bash
-   git clone https://github.com/Nunorr13/goalforge.git
+   git clone https://github.com/Nunorr13/GoalForge.git
    ```
 2. Abre o ficheiro `index.html` no browser.
 
-Ou joga online: https://Nunorr13.github.io/goalforge/
+Ou joga online: https://Nunorr13.github.io/GoalForge/
 
 ## 🛠️ Tecnologias
 
