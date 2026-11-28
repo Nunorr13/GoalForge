@@ -28,8 +28,8 @@ export function toast(text, ms = 2600) {
   setTimeout(() => d.remove(), ms);
 }
 
-export function openModal(html) {
-  document.getElementById('modal-root').innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`;
+export function openModal(html, cls = '') {
+  document.getElementById('modal-root').innerHTML = `<div class="modal-bg"><div class="modal ${cls}">${html}</div></div>`;
 }
 export function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
 

@@ -1,10 +1,15 @@
 // Carreira: reputação, papéis, salários, propostas, agente, patrocínios, treinador, eventos, fim de época.
 import { CLUBS, LEAGUES, leagueById } from './data/leagues.js';
-import { AGENTS, BRANDS, BRAND_CATS, ROLES, ROLE_ORDER, NATIONS, POSITIONS, SHOP, WEEK_DAYS } from './data/content.js';
+import { AGENTS, BRANDS, BRAND_CATS, ROLES, ROLE_ORDER, NATIONS, POSITIONS, WEEK_DAYS } from './data/content.js';
 import { createWorld, simulateRound, finishRemainingRounds, standings, endSeasonWorld, seasonLabel } from './season.js';
 import { ovr, initialAttrs, effects, style, weeklyUpkeep, ageSeason, addXp } from './player.js';
 import { form } from './match.js';
 import { clamp, rand, randInt, chance, pick, poisson, uid, money, avg, shuffle } from './utils.js';
+import { inbox, blockingMessage } from './inbox.js';
+import { ensureShop, shopWeekly, refreshShop } from './shop.js';
+import { weeklyNews, seasonEndNews, windowNews, isDerby } from './news.js';
+
+export { inbox, blockingMessage };
 
 export const agentOf = (p) => AGENTS.find((a) => a.id === p.agentId) || AGENTS[0];
 export const clubRating = (state, id) => state.world.clubRating[id];
@@ -25,7 +30,7 @@ export function newGame(form) {
     age: 17, attrs: initialAttrs(form.position, 50),
     potential: 0,
     energy: 100, injury: null, suspended: 0, reputation: 4, money: 2500,
-    owned: [], agentId: 'none', contract: null, sponsors: [],
+    items: [], agentId: 'none', contract: null, sponsors: [], rumors: [],
     coachRelation: 55, fans: 50, recentRatings: [], trialGames: 0, transferRequest: false,
     season: newSeasonStats(), history: [], trophies: [], awards: [], caps: 0, intGoals: 0,
     careerEarnings: 0, retired: false,
@@ -50,6 +55,8 @@ export function newGame(form) {
   state.plan[1].type = attrToTraining[key[0]];
   state.plan[2].type = attrToTraining[key[1]];
   state.plan[3].type = attrToTraining[key[2]];
+  state.news = [];
+  ensureShop(state);
   return state;
 }
 
@@ -139,7 +146,9 @@ export function generateOffers(state, kind) {
   if (freeAgent) n = Math.max(n, 2);
 
   const offers = [];
-  const weights = pool.map((id) => Math.exp((clubRating(state, id) - cur) / 5));
+  // clubes que já apareceram em rumores têm mais hipóteses de avançar
+  const rumored = new Set((p.rumors || []).map((r) => r.clubId));
+  const weights = pool.map((id) => Math.exp((clubRating(state, id) - cur) / 5) * (rumored.has(id) ? 2.5 : 1));
   while (offers.length < n && pool.length) {
     const total = weights.reduce((s, w) => s + w, 0);
     let r = Math.random() * total, i = 0;
@@ -216,8 +225,9 @@ export function acceptOffer(state, offer) {
   const club = CLUBS[offer.clubId];
   inbox(state, sameClub ? 'Renovação assinada' : `Bem-vindo ao ${club.name}!`,
     sameClub
-      ? `Renovaste com o ${club.name} até ${seasonLabel(p.contract.endYear)}. Salário: ${money(offer.wage)}/semana.`
-      : `Assinaste pelo ${club.name} até ${seasonLabel(p.contract.endYear)}. Papel: ${ROLES[offer.role].name}. Salário: ${money(offer.wage)}/semana. Prémio de assinatura: ${money(bonusNet)} (já descontada a comissão).${offer.fee ? ` Transferência de ${money(offer.fee)}.` : ''}`);
+      ? `É com satisfação que confirmamos a renovação do teu contrato com o ${club.name} até **${seasonLabel(p.contract.endYear)}**. Novo salário: **${money(offer.wage)}/semana**.`
+      : `Bem-vindo à família do **${club.name}**! O teu contrato é válido até **${seasonLabel(p.contract.endYear)}**, com o papel de **${ROLES[offer.role].name}** e um salário de **${money(offer.wage)}/semana**. O prémio de assinatura de **${money(bonusNet)}** (já descontada a comissão do agente) foi transferido para a tua conta.${offer.fee ? ` O valor da transferência foi de ${money(offer.fee)}.` : ''}\n\nApresenta-te no centro de treinos na segunda-feira às 9h.`,
+    'info', null, `Direção Desportiva · ${club.name}`);
 }
 
 // ---------- Reputação ----------
@@ -234,9 +244,11 @@ export function updateReputation(state, match) {
   const group = POSITIONS[p.position].group;
   if (group === 'DEF' && match.score.them === 0 && match.minutesPlayed >= 60) target += 6;
   if (group !== 'ATA') target += match.stats.tackles * 0.8 + match.stats.keyPasses * 1.5 + match.stats.aerials * 0.5;
-  const w = 0.06 * clamp(match.minutesPlayed / 90, 0.3, 1);
+  // dérbis contam mais para a reputação e a dobrar para os adeptos
+  const derby = isDerby(match.fx.h, match.fx.a);
+  const w = 0.06 * clamp(match.minutesPlayed / 90, 0.3, 1) * (derby ? 1.5 : 1);
   p.reputation = clamp(p.reputation + (target - p.reputation) * w, 0, 100);
-  p.fans = clamp(p.fans + (match.rating - 6.5) * 1.5 + match.stats.goals, 0, 100);
+  p.fans = clamp(p.fans + ((match.rating - 6.5) * 1.5 + match.stats.goals) * (derby ? 2 : 1), 0, 100);
   return p.reputation - before;
 }
 
@@ -253,14 +265,6 @@ export function repLabel(r) {
 
 // ---------- Mensagens ----------
 
-export function inbox(state, title, body, kind = 'info', data = null) {
-  const msg = { id: uid(), title, body, kind, data, year: state.world.year, week: state.world.week, read: false, resolved: kind === 'info' };
-  state.inbox.unshift(msg);
-  if (state.inbox.length > 80) state.inbox.length = 80;
-  return msg;
-}
-
-export const blockingMessage = (state) => state.inbox.find((m) => !m.resolved && (m.kind === 'coach' || m.kind === 'event'));
 
 // ---------- Treinador ----------
 
@@ -500,7 +504,7 @@ function checkSponsorReputation(state) {
   const lost = p.sponsors.filter((s) => p.reputation < s.minRep);
   for (const s of lost) {
     const b = BRANDS.find((x) => x.id === s.brandId);
-    inbox(state, `${b.name} rescindiu o patrocínio`, `A tua reputação caiu abaixo de ${s.minRep} e a marca terminou o contrato.`);
+    inbox(state, `${b.name} rescindiu o patrocínio`, `Lamentamos informar que, como a tua reputação caiu abaixo de **${s.minRep}**, a ${b.name} decidiu **terminar o contrato de patrocínio** com efeito imediato.`, 'info', null, `${b.name} · Marketing`);
   }
   p.sponsors = p.sponsors.filter((s) => p.reputation >= s.minRep);
 }
@@ -519,7 +523,7 @@ function nationalBreak(state) {
   p.reputation = clamp(p.reputation + 1.2 + goals, 0, 100);
   p.energy = clamp(p.energy - 12, 0, 100);
   inbox(state, `${nation.flag} Convocado pela seleção!`,
-    `Foste chamado à seleção de ${nation.name} e jogaste 2 jogos${goals ? `, marcando ${goals} golo(s)` : ''}. Internacionalizações: ${p.caps}.`);
+    `Foste convocado para a **seleção de ${nation.name}** e jogaste 2 jogos${goals ? `, marcando **${goals} golo(s)**` : ''}. Contas agora com **${p.caps} internacionalizações**. Parabéns pela chamada!`, 'info', null, `Federação · ${nation.name}`);
 }
 
 // ---------- Fluxo semanal ----------
@@ -547,9 +551,9 @@ export function afterMatch(state, match) {
   // lesões
   if (p.injury && !match.injury) {
     p.injury.weeks--;
-    if (p.injury.weeks <= 0) { inbox(state, 'Recuperado!', `Estás recuperado de: ${p.injury.name}.`); p.injury = null; }
+    if (p.injury.weeks <= 0) { inbox(state, 'Recuperado!', `Boas notícias: estás **totalmente recuperado** (${p.injury.name}) e podes voltar a treinar normalmente.`, 'info', null, 'Departamento Médico'); p.injury = null; }
   }
-  if (match.injury) inbox(state, '🚑 Lesão', `Lesionaste-te no jogo: ${match.injury.name}. Tempo de paragem: ${match.injury.weeks} semana(s).`);
+  if (match.injury) inbox(state, '🚑 Lesão', `Os exames confirmam: **${match.injury.name}**. Tempo previsto de paragem: **${match.injury.weeks} semana(s)**. Faz sessões de Recuperação para tentar voltar mais cedo.`, 'info', null, 'Departamento Médico');
 
   // domingo de folga
   p.energy = clamp(p.energy + 15 + effects(p).recovery, 0, 100);
@@ -569,6 +573,8 @@ export function afterMatch(state, match) {
 
   world.week++;
   const rounds = seasonRounds(state);
+  shopWeekly(state);
+  weeklyNews(state, match, reachInfo(state));
 
   // janela de inverno
   const half = Math.floor(rounds / 2);
@@ -577,11 +583,12 @@ export function afterMatch(state, match) {
     state.windowEnd = half + 2;
     state.offers = generateOffers(state, 'inverno');
     inbox(state, '❄️ Janela de inverno aberta',
-      state.offers.length ? `Tens ${state.offers.length} proposta(s) de clubes interessados. Vê no separador Contrato.` : 'Nenhum clube fez proposta por ti... por agora. A janela fecha em 2 semanas.');
+      state.offers.length ? `A janela de inverno abriu e já tenho **${state.offers.length} proposta(s)** em cima da mesa. Vê os detalhes no separador Contrato & Agente — a janela fecha em **2 semanas**.` : 'A janela de inverno abriu, mas para já nenhum clube avançou. Continua a jogar bem: a janela fecha em **2 semanas**.', 'info', null, 'O teu agente');
+    windowNews(state);
   }
   if (state.window === 'inverno' && world.week >= state.windowEnd) {
     state.window = null; state.offers = [];
-    inbox(state, 'Janela de inverno fechada', 'O mercado fechou até ao verão.');
+    inbox(state, 'Janela de inverno fechada', 'O mercado de transferências **fechou até ao verão**.', 'info', null, 'O teu agente');
   }
 
   state.lastMatch = summarizeMatch(match, summary);
@@ -654,6 +661,7 @@ export function endSeason(state) {
   for (const sp of expired) report.notes.push(`Terminou o patrocínio da ${BRANDS.find((b) => b.id === sp.brandId).name}.`);
   p.sponsors = p.sponsors.filter((sp) => sp.endYear > world.year);
 
+  seasonEndNews(state);
   const changes = endSeasonWorld(world); // world.year++ e nova época
   const myClub = p.contract.clubId;
   if (changes.relegated.includes(myClub)) report.notes.push(`O ${CLUBS[myClub].name} desceu de divisão.`);
@@ -683,7 +691,8 @@ export function endSeason(state) {
   state.phase = 'offseason';
   state.seasonReport = report;
   inbox(state, `Fim da época ${seasonLabel(world.year - 1)}`,
-    `Terminaste em ${pos}.º lugar na ${league.name}. ${report.trophies.concat(report.awards).join(' · ') || ''}`);
+    `A época terminou com o ${CLUBS[p.contract.clubId].name} em **${pos}.º lugar** na ${league.name}. ${report.trophies.concat(report.awards).map((t) => `**${t}**`).join(' · ')}\n\nO mercado de verão está aberto.`, 'info', null, league.name);
+  windowNews(state);
 }
 
 export function canStartSeason(state) {
@@ -696,37 +705,13 @@ export function startNewSeason(state) {
   state.offers = [];
   state.phase = 'week';
   state.seasonReport = null;
-  inbox(state, `Nova época ${seasonLabel(state.world.year)}`, `Começa a época no ${CLUBS[state.player.contract.clubId].name}. Boa sorte!`);
+  refreshShop(state);
+  inbox(state, `Nova época ${seasonLabel(state.world.year)}`, `Começa a época **${seasonLabel(state.world.year)}** no ${CLUBS[state.player.contract.clubId].name}. A pré-época acabou — agora é a doer. Boa sorte!`, 'info', null, `Direção Desportiva · ${CLUBS[state.player.contract.clubId].name}`);
 }
 
 export function retire(state) {
   state.player.retired = true;
   state.phase = 'retired';
-}
-
-// ---------- Loja ----------
-
-export function buyItem(state, itemId) {
-  const p = state.player;
-  const item = SHOP.find((s) => s.id === itemId);
-  if (!item || p.owned.includes(itemId)) return 'Já tens isto.';
-  if (item.requires && !p.owned.includes(item.requires)) return 'Precisas primeiro do nível anterior.';
-  if (p.money < item.price) return 'Dinheiro insuficiente.';
-  p.money -= item.price;
-  // substituir itens da mesma categoria de "nível" (carro/casa/ginásio ficam todos, só o melhor conta? -> mantemos simples: casa e ginásio substituem)
-  if (item.cat === 'Casa' || item.cat === 'Ginásio') {
-    p.owned = p.owned.filter((id) => SHOP.find((s) => s.id === id).cat !== item.cat || id === itemId);
-  }
-  p.owned.push(itemId);
-  return null;
-}
-
-export function sellItem(state, itemId) {
-  const p = state.player;
-  const item = SHOP.find((s) => s.id === itemId);
-  if (!item || !p.owned.includes(itemId)) return;
-  p.owned = p.owned.filter((id) => id !== itemId);
-  p.money += Math.round(item.price * 0.6);
 }
 
 export function changeAgent(state, agentId) {

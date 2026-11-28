@@ -1,7 +1,7 @@
 // Ecrãs principais da carreira
 import { app, register, h, badge, clubName, ratingTag, bar, energyCls, toast, openModal, closeModal } from './app.js';
 import { avatarSvg } from '../avatar.js';
-import { ATTRS, ATTR_KEYS, POSITIONS, TRAININGS, INTENSITIES, WEEK_DAYS, ROLES, AGENTS, BRANDS, BRAND_CATS, SHOP, NATIONS } from '../data/content.js';
+import { ATTRS, ATTR_KEYS, POSITIONS, TRAININGS, INTENSITIES, WEEK_DAYS, ROLES, AGENTS, BRANDS, BRAND_CATS, NATIONS } from '../data/content.js';
 import { CLUBS, LEAGUES, leagueById } from '../data/leagues.js';
 import { ovr, overall, effects, style, weeklyUpkeep, potentialLabel, trainDay } from '../player.js';
 import { standings, findFixture, seasonLabel } from '../season.js';
@@ -9,41 +9,58 @@ import { createMatch, startChance, form } from '../match.js';
 import {
   agentOf, seasonRounds, playerLeague, marketValue, repLabel, reachInfo, negotiate, acceptOffer,
   blockingMessage, COACH_OPTIONS, resolveCoach, eventOptions, resolveEvent, acceptSponsor, rejectMessage,
-  buyItem, sellItem, changeAgent, requestTransfer, canStartSeason, startNewSeason, retire, sponsorAnnualValue,
+  changeAgent, requestTransfer, canStartSeason, startNewSeason, retire, sponsorAnnualValue,
 } from '../career.js';
 import { money, avg, sum, clamp } from '../utils.js';
 import { exportSave, importSave, clearSave } from '../storage.js';
 import { initCreator } from './creator.js';
+import { shopTab } from './shopui.js';
+import { newsTab } from './newsui.js';
+import { helpTab } from './helpui.js';
+import { inboxTab, sponsorPlansHtml, richText } from './inboxui.js';
+import { isDerby } from '../news.js';
+import { ensureShop } from '../shop.js';
 
 const TABS = [
-  ['semana', '📅 Semana'], ['jogador', '🧍 Jogador'], ['liga', '🏆 Liga'], ['contrato', '📝 Contrato & Agente'],
-  ['patrocinios', '💼 Patrocínios'], ['bens', '🏠 Bens'], ['carreira', '📈 Carreira'], ['mensagens', '✉️ Mensagens'],
+  ['semana', '📅 Semana'], ['jogador', '🧍 Jogador'], ['liga', '🏆 Liga'], ['contrato', '📝 Contrato'],
+  ['patrocinios', '💼 Patrocínios'], ['bens', '🏠 Bens'], ['noticias', '📰 Notícias'], ['mensagens', '✉️ Mensagens'], ['ajuda', '❓ Ajuda'],
 ];
 
-// ---------- Barra superior ----------
+// ---------- Painel lateral + separadores ----------
 
-function topbar(s) {
+function sidebar(s) {
   const p = s.player;
   const club = CLUBS[p.contract.clubId];
   const lg = leagueById(playerLeague(s));
-  const unread = s.inbox.filter((m) => !m.read).length;
-  return `<div class="topbar">
-    <div class="avatar-mini">${avatarSvg(p.avatar, { size: 54, shirt: club.c1, shirt2: club.c2 })}</div>
-    <div class="ovr-badge">${ovr(p)}<small>${p.position}</small></div>
-    <div class="col" style="gap:2px">
-      <b>${h(p.name)}</b>
-      <span class="small muted">${badge(club.id, 16)} ${h(club.name)} · ${lg.flag} ${h(lg.name)}</span>
+  return `<aside class="sidebar card">
+    <button class="avatar-btn" data-action="career" title="Ver estatísticas da carreira">
+      ${avatarSvg(p.avatar, { size: 150, shirt: club.c1, shirt2: club.c2 })}
+      <span class="avatar-hint">📈 Ver carreira</span>
+    </button>
+    <div class="row side-id">
+      <div class="ovr-badge">${ovr(p)}<small>${p.position}</small></div>
+      <div class="col" style="gap:2px;min-width:0"><b class="ellipsis">${h(p.name)}</b>
+        <span class="small muted ellipsis">${badge(club.id, 16)} ${h(club.name)}</span>
+        <span class="tiny muted ellipsis">${lg.flag} ${h(lg.name)}</span></div>
     </div>
-    <div class="grow"></div>
-    <div class="stat-chip"><b>${seasonLabel(s.world.year)}</b><span>${s.phase === 'offseason' ? 'Defeso' : `Jornada ${Math.min(s.world.week + 1, seasonRounds(s))}/${seasonRounds(s)}`}</span></div>
-    <div class="stat-chip"><b>${p.age} anos</b><span>Idade</span></div>
-    <div class="stat-chip"><b class="${p.money < 0 ? 'red' : ''}">${money(p.money)}</b><span>Dinheiro</span></div>
-    <div class="stat-chip" style="min-width:110px"><b>${Math.round(p.energy)}%</b>${bar(p.energy, 100, energyCls(p.energy))}<span>Energia</span></div>
-    <div class="stat-chip" style="min-width:110px"><b>${Math.round(p.reputation)}</b>${bar(p.reputation, 100, 'b')}<span>Reputação</span></div>
-    <button class="btn sm" data-action="settings" title="Opções">⚙️</button>
-  </div>
-  <nav class="tabs">${TABS.map(([id, label]) => {
-    const dot = id === 'mensagens' && unread ? `<span class="dot">${unread}</span>` : id === 'contrato' && s.offers.length ? `<span class="dot">${s.offers.length}</span>` : '';
+    <div class="side-stats">
+      <div class="side-row"><span>Época</span><b>${seasonLabel(s.world.year)}</b></div>
+      <div class="side-row"><span>${s.phase === 'offseason' ? 'Fase' : 'Jornada'}</span><b>${s.phase === 'offseason' ? 'Defeso' : `${Math.min(s.world.week + 1, seasonRounds(s))}/${seasonRounds(s)}`}</b></div>
+      <div class="side-row"><span>Idade</span><b>${p.age} anos</b></div>
+      <div class="side-row"><span>Dinheiro</span><b class="${p.money < 0 ? 'red' : ''}">${money(p.money)}</b></div>
+      <div class="side-bar"><div class="side-row"><span>Energia</span><b>${Math.round(p.energy)}%</b></div>${bar(p.energy, 100, energyCls(p.energy))}</div>
+      <div class="side-bar"><div class="side-row"><span>Reputação</span><b>${Math.round(p.reputation)}</b></div>${bar(p.reputation, 100, 'b')}<span class="tiny muted">${repLabel(p.reputation)}</span></div>
+    </div>
+    <button class="btn sm" data-action="settings">⚙️ Opções</button>
+  </aside>`;
+}
+
+function tabsNav(s) {
+  const unread = s.inbox.filter((m) => !m.read).length;
+  const newsUnread = (s.news || []).filter((n) => !n.read).length;
+  return `<nav class="tabs">${TABS.map(([id, label]) => {
+    const n = id === 'mensagens' ? unread : id === 'contrato' ? s.offers.length : id === 'noticias' ? newsUnread : 0;
+    const dot = n ? `<span class="dot ${id === 'noticias' ? 'blue' : ''}">${n > 9 ? '9+' : n}</span>` : '';
     return `<button class="tab ${app.tab === id ? 'active' : ''}" data-action="tab" data-tab="${id}">${label}${dot}</button>`;
   }).join('')}</nav>`;
 }
@@ -57,11 +74,12 @@ export function renderMain() {
     case 'contrato': body = contractTab(s); break;
     case 'patrocinios': body = sponsorsTab(s); break;
     case 'bens': body = shopTab(s); break;
-    case 'carreira': body = careerTab(s); break;
+    case 'noticias': body = newsTab(s); break;
     case 'mensagens': body = inboxTab(s); break;
+    case 'ajuda': body = helpTab(s); break;
     default: body = s.phase === 'offseason' ? offseasonTab(s) : weekTab(s);
   }
-  return `<div class="shell">${topbar(s)}${body}</div>`;
+  return `<div class="shell layout">${sidebar(s)}<main class="main-col">${tabsNav(s)}${body}</main></div>`;
 }
 
 // ---------- Semana ----------
@@ -100,7 +118,8 @@ function weekTab(s) {
     const diff = or - tr;
     const nM = 2 + (diff >= 3 ? 1 : 0) + (diff >= 8 ? 1 : 0);
     const sc = p.injury ? 0 : startChance(p, matchEnergy);
-    const tag = diff >= 8 ? '<span class="pill r">Jogo muito difícil</span>' : diff >= 3 ? '<span class="pill y">Jogo grande</span>' : diff <= -5 ? '<span class="pill g">Favoritos</span>' : '<span class="pill">Equilibrado</span>';
+    const derbyTag = isDerby(fx.h, fx.a) ? '<span class="pill r">🔥 Dérbi</span>' : '';
+    const tag = derbyTag + (diff >= 8 ? '<span class="pill r">Jogo muito difícil</span>' : diff >= 3 ? '<span class="pill y">Jogo grande</span>' : diff <= -5 ? '<span class="pill g">Favoritos</span>' : '<span class="pill">Equilibrado</span>');
     nextMatch = `
       <div class="row between">
         <div class="row">${badge(fx.h, 36)}<b>${h(clubName(fx.h))}</b></div>
@@ -388,65 +407,50 @@ function sponsorsTab(s) {
 }
 
 function sponsorOfferHtml(s, m) {
-  const d = m.data;
-  return `<div class="msg unread"><b>${h(m.title)}</b><p class="small">${h(m.body)}</p>
-    <div class="plans">${d.plans.map((pl) => `<button class="btn" data-action="sponsor-accept" data-id="${m.id}" data-plan="${pl.id}">${h(pl.label)}<small>${money(pl.total)}/época${pl.upfront ? ` · entrada ${money(pl.total * d.years * pl.upfront)}` : ''}</small></button>`).join('')}
-    <button class="btn danger" data-action="msg-reject" data-id="${m.id}">Recusar</button></div>
-    <p class="tiny muted" style="margin-top:6px">Expira na jornada ${d.expires + 1}.</p></div>`;
+  return `<div class="msg unread"><b>${h(m.title)}</b><p class="small">${richText(m.body)}</p>${sponsorPlansHtml(m)}</div>`;
 }
 
-// ---------- Bens ----------
+// ---------- Carreira (abre ao clicar na foto) ----------
 
-function shopTab(s) {
+export function careerModalHtml(s) {
   const p = s.player;
-  const cats = [...new Set(SHOP.map((i) => i.cat))];
-  return `<div class="card row between" style="margin-bottom:14px">
-    <div class="kv"><span>Dinheiro</span><b>${money(p.money)}</b><span>Despesas semanais (vida + bens + staff)</span><b>${money(weeklyUpkeep(p))}</b><span>Estilo</span><b>${style(p)}/100</b></div>
-    <div class="kv"><span>Bónus de treino</span><b>+${Math.round(effects(p).trainXp * 100)}%</b><span>Recuperação extra/dia</span><b>+${effects(p).recovery}</b><span>Risco de lesão</span><b>${Math.round(effects(p).injury * 100)}%</b></div>
-  </div>
-  <div class="grid g2">${cats.map((cat) => `<div class="card"><h3>${cat}</h3>${SHOP.filter((i) => i.cat === cat).map((i) => {
-    const owned = p.owned.includes(i.id);
-    const locked = i.requires && !p.owned.includes(i.requires) && !owned;
-    const replaced = (cat === 'Casa' || cat === 'Ginásio') && !owned && SHOP.some((x) => x.cat === cat && p.owned.includes(x.id) && x.price > i.price);
-    return `<div class="shop-item ${owned ? 'owned' : ''}"><div><b>${h(i.name)}</b><div class="tiny muted">${h(i.desc)} · ${i.price ? money(i.price) : 'sem custo inicial'}${i.upkeep ? ` · ${money(i.upkeep)}/sem.` : ''}</div></div>
-      ${owned ? `<button class="btn sm danger" data-action="sell" data-id="${i.id}">${i.price ? `Vender (${money(i.price * 0.6)})` : 'Dispensar'}</button>`
-        : replaced ? '<span class="tiny muted">Já tens melhor</span>'
-        : `<button class="btn sm primary" data-action="buy" data-id="${i.id}" ${locked || p.money < i.price ? 'disabled' : ''}>${locked ? '🔒' : i.price ? 'Comprar' : 'Contratar'}</button>`}</div>`;
-  }).join('')}</div>`).join('')}</div>`;
-}
-
-// ---------- Carreira ----------
-
-function careerTab(s) {
-  const p = s.player;
+  const club = CLUBS[p.contract.clubId];
+  const nation = NATIONS.find((n) => n.id === p.nation);
   const all = [...p.history];
   const cur = p.season;
   if (cur.apps) all.push({ year: s.world.year, clubId: p.contract.clubId, leagueId: playerLeague(s), apps: cur.apps, goals: cur.goals, assists: cur.assists, tackles: cur.tackles, aerials: cur.aerials, cleanSheets: cur.cleanSheets, avgRating: cur.ratings.length ? avg(cur.ratings) : null, ovr: ovr(p), current: true });
-  const tot = { apps: sum(all.map((x) => x.apps)), goals: sum(all.map((x) => x.goals)), assists: sum(all.map((x) => x.assists)) };
-  return `<div class="grid g3">
-    <div class="card"><h3>Totais</h3><div class="kv">
-      <span>Jogos</span><b>${tot.apps}</b><span>Golos</span><b>${tot.goals}</b><span>Assistências</span><b>${tot.assists}</b>
-      <span>Internacionalizações</span><b>${p.caps}</b><span>Ganhos na carreira</span><b>${money(p.careerEarnings)}</b></div></div>
-    <div class="card"><h3>Troféus</h3>${p.trophies.map((t) => `<span class="trophy">🏆 ${h(t.name)} ${seasonLabel(t.year)}</span>`).join('') || '<p class="muted small">Ainda nenhum.</p>'}</div>
-    <div class="card"><h3>Prémios individuais</h3>${p.awards.map((t) => `<span class="trophy">🏅 ${h(t.name)} ${seasonLabel(t.year)}</span>`).join('') || '<p class="muted small">Ainda nenhum.</p>'}</div>
+  const tot = { apps: sum(all.map((x) => x.apps)), goals: sum(all.map((x) => x.goals)), assists: sum(all.map((x) => x.assists)), clean: sum(all.map((x) => x.cleanSheets || 0)) };
+  const rated = all.filter((x) => x.avgRating);
+  const best = rated.length ? rated.reduce((a, b) => (b.avgRating > a.avgRating ? b : a)) : null;
+  return `<div class="row between"><h2>📈 Carreira de ${h(p.name)}</h2><button class="btn sm" data-action="close-modal">✕</button></div>
+  <div class="career-head">
+    <div class="avatar-stage">${avatarSvg(p.avatar, { size: 130, shirt: club.c1, shirt2: club.c2 })}</div>
+    <div class="col grow">
+      <div class="row"><span class="ovr-badge">${ovr(p)}<small>OVERALL</small></span>
+        <div class="col" style="gap:2px"><b>${POSITIONS[p.position].name}</b><span class="small muted">${nation.flag} ${h(nation.name)} · Pé ${p.foot.toLowerCase()} · ${p.age} anos</span></div></div>
+      <div class="kv">
+        <span>Clube atual</span><b>${badge(club.id, 16)} ${h(club.name)}</b>
+        <span>Valor de mercado</span><b>${money(marketValue(p))}</b>
+        <span>Reputação</span><b>${Math.round(p.reputation)} · ${repLabel(p.reputation)}</b>
+        <span>Potencial</span><b>${potentialLabel(p)}</b>
+        <span>Estilo</span><b>${style(p)}/100</b>
+      </div>
+    </div>
   </div>
-  <div class="card" style="margin-top:14px;overflow:auto"><h3>Histórico</h3>
-    <table><thead><tr><th>Época</th><th>Clube</th><th>Liga</th><th class="num">OVR</th><th class="num">Jogos</th><th class="num">Golos</th><th class="num">Assist.</th><th class="num">Desarmes</th><th class="num">Aéreos</th><th class="num">Nota</th></tr></thead>
-    <tbody>${all.map((x) => `<tr class="${x.current ? 'me' : ''}"><td>${seasonLabel(x.year)}${x.partial ? ' <span class="tiny muted">(até inverno)</span>' : ''}${x.current ? ' <span class="tiny muted">(atual)</span>' : ''}</td><td>${badge(x.clubId, 16)} ${h(clubName(x.clubId))}</td><td>${h(leagueById(x.leagueId).name)}</td><td class="num">${x.ovr}</td><td class="num">${x.apps}</td><td class="num">${x.goals}</td><td class="num">${x.assists}</td><td class="num">${x.tackles}</td><td class="num">${x.aerials}</td><td class="num">${x.avgRating ? ratingTag(x.avgRating) : '–'}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">Sem jogos ainda.</td></tr>'}</tbody></table>
-  </div>`;
-}
-
-// ---------- Mensagens ----------
-
-function inboxTab(s) {
-  return `<div class="card"><div class="row between"><h3>Mensagens</h3><button class="btn sm" data-action="mark-read">Marcar todas como lidas</button></div>
-    ${s.inbox.map((m) => {
-      let actions = '';
-      if (!m.resolved && m.kind === 'sponsor') return sponsorOfferHtml(s, m);
-      if (!m.resolved && (m.kind === 'coach' || m.kind === 'event')) actions = `<div class="row" style="margin-top:6px"><button class="btn sm primary" data-action="open-decision" data-id="${m.id}">Responder</button></div>`;
-      return `<div class="msg ${m.read ? '' : 'unread'}"><div class="meta">${seasonLabel(m.year)} · Jornada ${m.week + 1}</div><b>${h(m.title)}</b><p class="small">${h(m.body)}</p>${m.answer ? `<p class="small green">${h(m.answer)}</p>` : ''}${actions}</div>`;
-    }).join('') || '<p class="muted">Sem mensagens.</p>'}
-  </div>`;
+  <div class="grid g4" style="margin-top:12px">
+    <div class="stat-box"><b>${tot.apps}</b><span>Jogos</span></div>
+    <div class="stat-box"><b>${tot.goals}</b><span>Golos</span></div>
+    <div class="stat-box"><b>${tot.assists}</b><span>Assistências</span></div>
+    <div class="stat-box"><b>${p.caps}</b><span>Internacionalizações</span></div>
+    <div class="stat-box"><b>${tot.clean}</b><span>Jogos sem sofrer</span></div>
+    <div class="stat-box"><b>${p.trophies.length}</b><span>Troféus</span></div>
+    <div class="stat-box"><b>${best ? best.avgRating.toFixed(2) : '–'}</b><span>Melhor nota média${best ? ` (${seasonLabel(best.year)})` : ''}</span></div>
+    <div class="stat-box"><b>${money(p.careerEarnings)}</b><span>Ganhos na carreira</span></div>
+  </div>
+  ${p.trophies.length || p.awards.length ? `<div style="margin-top:12px">${p.trophies.map((t) => `<span class="trophy">🏆 ${h(t.name)} ${seasonLabel(t.year)}</span>`).join('')}${p.awards.map((t) => `<span class="trophy">🏅 ${h(t.name)} ${seasonLabel(t.year)}</span>`).join('')}</div>` : ''}
+  <h3 style="margin-top:14px">Por temporada</h3>
+  <div style="overflow:auto"><table><thead><tr><th>Época</th><th>Clube</th><th>Liga</th><th class="num">OVR</th><th class="num">Jogos</th><th class="num">Golos</th><th class="num">Assist.</th><th class="num">Desarmes</th><th class="num">Aéreos</th><th class="num">S/ sofrer</th><th class="num">Nota</th></tr></thead>
+  <tbody>${all.map((x) => `<tr class="${x.current ? 'me' : ''}"><td>${seasonLabel(x.year)}${x.partial ? ' <span class="tiny muted">(até inverno)</span>' : ''}${x.current ? ' <span class="tiny muted">(atual)</span>' : ''}</td><td>${badge(x.clubId, 16)} ${h(clubName(x.clubId))}</td><td>${h(leagueById(x.leagueId).name)}</td><td class="num">${x.ovr}</td><td class="num">${x.apps}</td><td class="num">${x.goals}</td><td class="num">${x.assists}</td><td class="num">${x.tackles}</td><td class="num">${x.aerials}</td><td class="num">${x.cleanSheets || 0}</td><td class="num">${x.avgRating ? ratingTag(x.avgRating) : '–'}</td></tr>`).join('') || '<tr><td colspan="11" class="muted">Sem jogos ainda.</td></tr>'}</tbody></table></div>`;
 }
 
 // ---------- Defeso ----------
@@ -577,9 +581,7 @@ register({
     app.save(); app.render(); toast('Patrocínio assinado!');
   },
   'msg-reject': (d) => { const m = app.state.inbox.find((x) => x.id === d.id); if (m) rejectMessage(m); app.save(); app.render(); },
-  buy: (d) => { const err = buyItem(app.state, d.id); if (err) toast(err); else { app.save(); app.render(); toast('Compra feita!'); } },
-  sell: (d) => { sellItem(app.state, d.id); app.save(); app.render(); },
-  'mark-read': () => { app.state.inbox.forEach((m) => { m.read = true; }); app.save(); app.render(); },
+  career: () => openModal(careerModalHtml(app.state), 'wide'),
   'open-decision': (d) => { const m = app.state.inbox.find((x) => x.id === d.id); if (m) showDecision(m); },
   decide: (d) => {
     const s = app.state;
@@ -611,7 +613,7 @@ register({
   import: async (d, el) => {
     const f = el.files[0];
     if (!f) return;
-    try { app.state = await importSave(f); app.save(); closeModal(); app.render(); toast('Gravação importada.'); }
+    try { app.state = await importSave(f); ensureShop(app.state); app.save(); closeModal(); app.render(); toast('Gravação importada.'); }
     catch { toast('Ficheiro inválido.'); }
   },
   'reset-ask': () => {

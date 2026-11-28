@@ -4,6 +4,7 @@ import { load } from './storage.js';
 import { initCreator, renderCreator } from './ui/creator.js';
 import { renderMain, renderRetired, checkBlocking } from './ui/screens.js';
 import { renderMatchScreen, mountMatch } from './ui/matchui.js';
+import { ensureShop } from './shop.js';
 
 const root = document.getElementById('app');
 
@@ -46,5 +47,6 @@ document.addEventListener('input', (e) => {
 });
 
 app.state = load();
+if (app.state) ensureShop(app.state);
 render();
 checkBlocking();
