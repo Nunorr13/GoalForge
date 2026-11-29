@@ -10,6 +10,7 @@ import { ensureSquads } from './squads.js';
 import { ensureComps } from './season.js';
 import { simulateCompsWeek } from './comps.js';
 import { applyTheme } from './ui/theme.js';
+import { checkCelebrations } from './ui/fx.js';
 
 const root = document.getElementById('app');
 
@@ -29,6 +30,7 @@ function render() {
   }
   if (['prematch', 'match', 'postmatch'].includes(s.phase) && !s.match) s.phase = 'week';
   root.innerHTML = renderMain();
+  setTimeout(checkCelebrations, 200);
   // marcar mensagens como lidas ao abrir o separador
   if (app.tab === 'mensagens') {
     let changed = false;
@@ -41,6 +43,14 @@ app.render = render;
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (!el || el.disabled) return;
+  runAction(el.dataset.action, el, e);
+});
+// teclado: Enter/Espaço em elementos "botão" que não são <button> (ex.: países do mapa)
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const el = e.target.closest && e.target.closest('[role="button"][data-action]');
+  if (!el || el.tagName === 'BUTTON') return;
+  e.preventDefault();
   runAction(el.dataset.action, el, e);
 });
 document.addEventListener('change', (e) => {

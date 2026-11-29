@@ -26,6 +26,19 @@ export function initialAttrs(pos, target = 50) {
   return attrs;
 }
 
+// Fases da carreira: formação (16-19) mais difícil, auge (20-27) e declínio a partir dos 28.
+// O fator afeta a frieza na finalização, a vantagem dos guarda-redes e o nº de oportunidades.
+export const CAREER_PHASES = [
+  { max: 17, name: 'Formação', icon: '🌱', f: 0.55, desc: 'Ainda a aprender: poucas oportunidades e pouca frieza à frente da baliza.' },
+  { max: 19, name: 'Afirmação', icon: '📈', f: 0.72, desc: 'A ganhar espaço: cada época rende mais do que a anterior.' },
+  { max: 21, name: 'Explosão', icon: '🚀', f: 0.9, desc: 'Quase no auge: os golos começam a aparecer com regularidade.' },
+  { max: 27, name: 'Auge', icon: '👑', f: 1, desc: 'O melhor momento da carreira: mais oportunidades, mais golos, mais tudo.' },
+  { max: 30, name: 'Maturidade', icon: '🧠', f: 0.94, desc: 'Ainda a alto nível, com a experiência a compensar.' },
+  { max: 33, name: 'Veterano', icon: '🕰️', f: 0.8, desc: 'O físico começa a pesar: menos oportunidades.' },
+  { max: 99, name: 'Final de carreira', icon: '🌅', f: 0.68, desc: 'Os últimos anos: cada golo vale ouro.' },
+];
+export const careerPhase = (age) => CAREER_PHASES.find((ph) => age <= ph.max);
+
 export function ageFactor(age) {
   if (age <= 20) return 1;
   if (age <= 23) return 0.85;

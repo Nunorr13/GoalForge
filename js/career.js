@@ -16,6 +16,11 @@ import { getTeam } from './data/nations.js';
 export { inbox, blockingMessage };
 
 // A comissão pode ter sido negociada na proposta do agente (p.agentDeal)
+// Ecrã de festejo (troféu grande) — mostrado pela interface
+export function celebrate(state, c) {
+  (state.celebrations = state.celebrations || []).push(c);
+}
+
 export const agentOf = (p) => {
   const a = AGENTS.find((x) => x.id === p.agentId) || AGENTS[0];
   return p.agentDeal && p.agentId !== 'none' ? { ...a, commission: p.agentDeal.commission } : a;
@@ -826,6 +831,7 @@ export function endSeason(state) {
     const t = `Campeão ${league.name} ${seasonLabel(world.year)}`;
     p.trophies.push({ name: `${league.name}`, year: world.year, clubId: p.contract.clubId });
     report.trophies.push(t);
+    celebrate(state, { title: `Campeão da ${league.name}!`, sub: `${CLUBS[p.contract.clubId].name} · ${seasonLabel(world.year)}`, icon: '🏆' });
     p.reputation = clamp(p.reputation + 3, 0, 100);
   }
   if (s.apps >= 20 && avgR >= 7.5) {
@@ -850,6 +856,7 @@ export function endSeason(state) {
     if (c.champion === p.contract.clubId && p.season.apps > 0) {
       p.trophies.push({ name: c.name, year: world.year, clubId: p.contract.clubId });
       report.trophies.push(`Vencedor da ${c.name}`);
+      celebrate(state, { title: `Vencedor da ${c.name}!`, sub: `${CLUBS[p.contract.clubId].name} · ${seasonLabel(world.year)}`, icon: c.type === 'euro' ? '⭐' : '🏆' });
       p.reputation = clamp(p.reputation + (c.type === 'euro' ? 5 : 2), 0, 100);
     }
   }
@@ -961,6 +968,7 @@ export function afterSummerGame(state) {
     addNews(state, 'resultado', `${getTeam(comp.champion).name} vence o ${comp.name}`, `A **${getTeam(comp.champion).name}** conquistou o **${comp.name}**.`);
     if (comp.champion === nationOf(state)) {
       state.player.trophies.push({ name: comp.name, year: world.year, clubId: comp.champion });
+      celebrate(state, { title: `Campeão: ${comp.name}!`, sub: `Seleção de ${getTeam(comp.champion).name}`, icon: '🏆' });
       state.player.reputation = clamp(state.player.reputation + 6, 0, 100);
       inbox(state, `🏆 Campeão: ${comp.name}!`, `A **${getTeam(comp.champion).name}** é campeã e tu fizeste parte da história.`, 'info', null, 'Federação');
     }

@@ -9,6 +9,7 @@ import {
 } from '../match.js';
 import { afterGame, endWeek, afterSummerGame, seasonRounds } from '../career.js';
 import { createMatch as newMatch } from '../match.js';
+import { goalFlash, playWhistle } from './fx.js';
 import { checkBlocking } from './screens.js';
 import { clamp, rand, randInt, chance } from '../utils.js';
 
@@ -52,7 +53,18 @@ function tick() {
   updateLive(m);
 }
 
+// Deteta golos novos (ambas as equipas) e festeja
+function checkGoals(m) {
+  if (!m._seen) m._seen = { us: 0, them: 0 };
+  const lastOf = (team) => [...m.feed].reverse().find((f) => f.team === team && f.big);
+  const clean = (t) => (t || '').replace(/^⚽\s*/, '').replace(/^GOLO!?\s*/i, '');
+  if (m.score.us > m._seen.us) goalFlash(true, clean(lastOf('us')?.text));
+  else if (m.score.them > m._seen.them) goalFlash(false, clean(lastOf('them')?.text));
+  m._seen = { us: m.score.us, them: m.score.them };
+}
+
 function updateLive(m) {
+  checkGoals(m);
   const sb = document.getElementById('sb-score');
   if (!sb) { app.render(); return; }
   sb.textContent = `${m.home ? m.score.us : m.score.them} - ${m.home ? m.score.them : m.score.us}`;
@@ -62,6 +74,7 @@ function updateLive(m) {
 
 function endMatch() {
   stopTimer();
+  playWhistle();
   const s = app.state;
   finalizeMatch(s, s.match);
   s.phase = 'postmatch';
@@ -362,6 +375,7 @@ export function mountMatch() {
   const s = app.state;
   if (!s || !s.match) return;
   const m = s.match;
+  if (s.phase === 'match') checkGoals(m);
   if (s.phase === 'match' && !m.active && !timer) startTimer();
   const a = m.active;
   if (!a) return;
@@ -517,7 +531,7 @@ document.addEventListener('keydown', (e) => {
 // ---------- Ações ----------
 
 register({
-  'm-start': () => { const s = app.state; s.phase = 'match'; s.match.feed.push({ minute: 0, text: '🟢 Começa o jogo!', team: 'info' }); app.save(); app.render(); },
+  'm-start': () => { playWhistle(); const s = app.state; s.match._seen = { ...s.match.score }; s.phase = 'match'; s.match.feed.push({ minute: 0, text: '🟢 Começa o jogo!', team: 'info' }); app.save(); app.render(); },
   'm-skip': () => {
     const s = app.state;
     const m = s.match;

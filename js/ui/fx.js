@@ -1,0 +1,144 @@
+// Efeitos: sons sintetizados (Web Audio, sem ficheiros), festejo de golo e ecrã de troféu.
+import { loadPrefs } from './theme.js';
+import { h, app, register } from './app.js';
+
+let ctx = null;
+const soundOn = () => loadPrefs().sound !== false;
+
+function audio() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
+// Ruído branco filtrado = som de multidão
+function crowd(ac, { dur = 2.2, freq = 900, q = 0.6, peak = 0.5, attack = 0.12 } = {}) {
+  const len = Math.floor(ac.sampleRate * dur);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i / 900));
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const f = ac.createBiquadFilter();
+  f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  const g = ac.createGain();
+  const t = ac.currentTime;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f).connect(g).connect(ac.destination);
+  src.start(t);
+  src.stop(t + dur);
+}
+
+function tone(ac, freq, start, dur, { type = 'triangle', vol = 0.18, to = null } = {}) {
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = type;
+  const t = ac.currentTime + start;
+  o.frequency.setValueAtTime(freq, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
+export function playGoal() {
+  if (!soundOn()) return;
+  const ac = audio(); if (!ac) return;
+  crowd(ac, { dur: 2.6, freq: 1100, peak: 0.55 });
+  [523, 659, 784, 1047].forEach((f, i) => tone(ac, f, 0.05 + i * 0.09, 0.5, { type: 'square', vol: 0.06 }));
+}
+
+export function playConceded() {
+  if (!soundOn()) return;
+  const ac = audio(); if (!ac) return;
+  crowd(ac, { dur: 1.6, freq: 320, q: 0.9, peak: 0.35, attack: 0.3 });
+  tone(ac, 330, 0, 0.9, { type: 'sawtooth', vol: 0.05, to: 140 });
+}
+
+export function playWhistle() {
+  if (!soundOn()) return;
+  const ac = audio(); if (!ac) return;
+  tone(ac, 2900, 0, 0.18, { type: 'sine', vol: 0.08 });
+  tone(ac, 2900, 0.24, 0.45, { type: 'sine', vol: 0.08 });
+}
+
+export function playFanfare() {
+  if (!soundOn()) return;
+  const ac = audio(); if (!ac) return;
+  crowd(ac, { dur: 3.2, freq: 1000, peak: 0.4, attack: 0.4 });
+  const notes = [[392, 0], [523, 0.18], [659, 0.36], [784, 0.54], [659, 0.8], [784, 0.95], [1047, 1.15]];
+  notes.forEach(([f, t]) => { tone(ac, f, t, t >= 1.1 ? 1.2 : 0.3, { type: 'sawtooth', vol: 0.05 }); tone(ac, f / 2, t, t >= 1.1 ? 1.2 : 0.3, { type: 'triangle', vol: 0.06 }); });
+}
+
+// ---------- Visuais ----------
+
+function confetti(container, n = 70) {
+  const colors = ['#f5c542', '#3ddc84', '#5aa9ff', '#ff5d5d', '#ffffff', 'var(--accent)'];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i');
+    c.className = 'confetti';
+    c.style.left = `${Math.random() * 100}%`;
+    c.style.background = colors[i % colors.length];
+    c.style.animationDelay = `${Math.random() * 0.6}s`;
+    c.style.animationDuration = `${1.8 + Math.random() * 1.6}s`;
+    c.style.transform = `rotate(${Math.random() * 360}deg)`;
+    container.appendChild(c);
+  }
+}
+
+// Flash grande no ecrã de jogo quando há golo
+export function goalFlash(ours, scorer = '') {
+  const el = document.createElement('div');
+  el.className = `goal-flash ${ours ? 'ours' : 'theirs'}`;
+  el.innerHTML = `<div class="goal-flash-text">${ours ? 'GOLO!' : 'Golo sofrido'}</div>${scorer ? `<div class="goal-flash-sub">${h(scorer)}</div>` : ''}`;
+  if (ours) confetti(el, 40);
+  document.body.appendChild(el);
+  const life = ours ? 2200 : 1500;
+  setTimeout(() => el.classList.add('out'), life - 350);
+  setTimeout(() => el.remove(), life);
+  if (ours) playGoal(); else playConceded();
+}
+
+// Ecrã de troféu (fila de celebrações em state.celebrations)
+export function showCelebration(c) {
+  if (document.querySelector('.celebration')) return;
+  const el = document.createElement('div');
+  el.className = 'celebration';
+  el.innerHTML = `<div class="celebration-box">
+      <div class="trophy-big">${c.icon || '🏆'}</div>
+      <div class="celebration-kicker">${h(c.kicker || 'Parabéns, campeão!')}</div>
+      <h1>${h(c.title)}</h1>
+      ${c.sub ? `<p>${h(c.sub)}</p>` : ''}
+      <button class="btn primary big" data-action="celebration-next">Continuar</button>
+    </div>`;
+  confetti(el, 110);
+  document.body.appendChild(el);
+  playFanfare();
+}
+
+export function closeCelebration() {
+  document.querySelector('.celebration')?.remove();
+}
+
+// Mostra a próxima celebração pendente (chamado depois de cada render)
+export function checkCelebrations() {
+  const list = app.state?.celebrations;
+  if (list && list.length && !document.querySelector('.celebration')) showCelebration(list[0]);
+}
+
+register({
+  'celebration-next': () => {
+    closeCelebration();
+    if (app.state?.celebrations) { app.state.celebrations.shift(); app.save(); }
+    setTimeout(checkCelebrations, 150);
+  },
+});
