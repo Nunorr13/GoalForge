@@ -95,7 +95,7 @@ export function createMatch(state) {
   const xg = fx.home ? expectedGoals(teamAdj, oppRating) : expectedGoals(oppRating, teamAdj);
   const lUs = fx.home ? xg.home : xg.away;
   const lThem = fx.home ? xg.away : xg.home;
-  const attackM = moments.filter((m) => ['remate', 'cabeca', 'drible', 'passe'].includes(m.type)).length;
+  const attackM = moments.filter((m) => ['remate', 'cabeca', 'drible', 'passe', 'cruzamento'].includes(m.type)).length;
   const defM = moments.length - attackM;
   const usBg = poisson(Math.max(0.15, lUs - 0.3 * attackM));
   const themBg = poisson(Math.max(0.1, lThem - 0.25 * defM));
@@ -125,12 +125,13 @@ export function createMatch(state) {
 const energyNoise = (p) => 1 + Math.max(0, 70 - p.energy) / 120;
 
 // target: {x,y} em metros (x: 0..7.32 da esquerda, y: 0..2.44 do chão)
+const GK_BASE = 0.45;
 const shotAttr = (p, kind) => (kind === 'cabeca' ? p.attrs.cab * 0.8 + p.attrs.fis * 0.2 : p.attrs.rem);
 
 export function shotSigma(state, match, kind) {
   const p = state.player;
   const attr = shotAttr(p, kind);
-  const kindMult = { remate: 1, perto: 0.8, longe: 1.5, cabeca: 1.3 }[kind];
+  const kindMult = { remate: 1, perto: 0.8, longe: 1.7, cabeca: 1.3 }[kind];
   // pressão: quanto mais fraco fores face ao adversário, mais difícil é acertar
   const pressure = clamp(1 + (match.oppRating - effectiveOvr(p)) / 35, 0.85, 1.8);
   return (1.15 - (attr / 100) * 0.85) * kindMult * pressure * energyNoise(p);
@@ -151,9 +152,11 @@ export function resolveShot(state, match, target, kind = 'remate') {
   else if (actual.x < 0 || actual.x > GOAL_W) result = 'fora';
   else if (actual.y > GOAL_H) result = 'porcima';
 
-  // guarda-redes escolhe para onde se atira (melhores GR adivinham mais vezes)
-  const gkF = clamp((gk - 40) / 45, 0, 1.15);
-  const pRead = 0.2 + 0.3 * gkF;
+  // guarda-redes: a força conta em relação à qualidade de quem remata.
+  // Um avançado de topo contra um bom GR continua a ter boas hipóteses; de longe é muito mais difícil.
+  const q = shotAttr(state.player, kind) * 0.5 + effectiveOvr(state.player) * 0.5;
+  const gkF = clamp(GK_BASE + (gk - q) / 45 + (gk - 70) / 150 + (kind === 'longe' ? 0.35 : 0), 0.05, 1.3);
+  const pRead = 0.15 + 0.3 * gkF;
   if (chance(pRead)) {
     gkPoint = { x: clamp(actual.x + gauss() * 0.5, 0.4, GOAL_W - 0.4), y: clamp(actual.y + gauss() * 0.35, 0.3, 2.0) };
   } else {
@@ -164,15 +167,17 @@ export function resolveShot(state, match, target, kind = 'remate') {
 
   if (!result) {
     match.stats.shotsOn++;
-    const power = shotAttr(state.player, kind) / 100;
-    const reach = (0.85 + 0.5 * gkF) * (1.12 - power * 0.25);
+    const kindReach = { remate: 1, perto: 0.85, longe: 1.6, cabeca: 1 }[kind];
+    const kindReflex = { remate: 1, perto: 0.75, longe: 2.6, cabeca: 0.95 }[kind];
+    const reach = (0.75 + 0.55 * gkF) * kindReach;
     const dist = Math.hypot(actual.x - gkPoint.x, (actual.y - gkPoint.y) * 1.2);
-    let diveSave = dist < reach ? 0.82 : dist < reach + 0.4 ? 0.35 : 0;
+    const diveSave = dist < reach ? 0.82 : dist < reach + 0.4 ? 0.35 : 0;
     // reflexos: remates perto do centro são mais fáceis de defender, cantos quase impossíveis
     const distCenter = Math.hypot(actual.x - GOAL_W / 2, (actual.y - 0.9) * 1.2);
-    let reflex = clamp(0.75 - distCenter * 0.2, 0.02, 0.7) * (0.55 + 0.55 * gkF) * (1.15 - power * 0.3);
-    if (dist > 2.5) reflex *= 0.3; // atirou-se para o lado errado
-    const saveP = Math.max(diveSave, reflex);
+    let reflex = clamp(0.75 - distCenter * 0.2, 0.02, 0.7) * (0.45 + 0.6 * gkF) * kindReflex;
+    if (kind === 'longe') reflex = Math.max(reflex, 0.72 - (q - gk) / 150);
+    if (dist > 2.5 && kind !== 'longe') reflex *= 0.3; // atirou-se para o lado errado (de longe tem tempo de reagir)
+    const saveP = Math.min(0.95, Math.max(diveSave, reflex));
     result = chance(saveP) ? 'defesa' : 'golo';
   }
 
@@ -266,6 +271,30 @@ export function resolveTackle(state, match, choice, q) {
     if (chance(0.3)) { out.conceded = true; addGoal(match, 'them', nameFor(state.world, match.oppId)); }
   }
   if (out.conceded) { match.stats.mistakes++; match.stats.ratingDelta -= 0.3; }
+  return out;
+}
+
+// ---------- Cruzamento (extremos e laterais) ----------
+// zone: { defenders } da zona escolhida; q: qualidade do timing (0..1)
+export function crossOdds(state, match, zone, q = 0.7) {
+  const p = state.player;
+  const skill = (p.attrs.pas * 0.7 + p.attrs.vel * 0.15 + p.attrs.dri * 0.15) * energyFactor(p);
+  return clamp(0.22 + q * 0.45 + (skill - match.oppRating) / 90 - zone.defenders * 0.1, 0.05, 0.9);
+}
+
+export function resolveCross(state, match, zone, q) {
+  const ok = chance(crossOdds(state, match, zone, q));
+  const out = { ok, goal: false, scorer: null };
+  if (!ok) { match.stats.ratingDelta -= 0.25; return out; }
+  match.stats.keyPasses++;
+  match.stats.ratingDelta += 0.3;
+  const pGoal = clamp(0.42 + (match.teamRating - match.oppRating) / 60 - zone.defenders * 0.06, 0.18, 0.7);
+  if (chance(pGoal)) {
+    out.goal = true;
+    out.scorer = nameFor(state.world, match.clubId);
+    match.stats.assists++;
+    addGoal(match, 'us', out.scorer, true);
+  }
   return out;
 }
 

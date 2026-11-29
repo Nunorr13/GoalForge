@@ -1,6 +1,6 @@
 // Jogador: atributos, overall, treino, envelhecimento, bens.
 import { POSITIONS, ATTR_KEYS, TRAININGS, INTENSITIES } from './data/content.js';
-import { itemDef, SHOP_CATS } from './data/shop.js';
+import { itemDef, SHOP_CATS, EFFECT_CAPS } from './data/shop.js';
 import { clamp, rand, chance, pick, randInt } from './utils.js';
 
 export function overall(attrs, pos) {
@@ -56,7 +56,19 @@ export function effects(p) {
       if (cat === 'car') e.style += Math.min(4, list.length - 1);
     } else list.forEach(add);
   }
+  e.recovery = Math.min(e.recovery, EFFECT_CAPS.recovery);
+  e.trainXp = Math.min(e.trainXp, EFFECT_CAPS.trainXp);
+  e.injury = Math.max(e.injury, EFFECT_CAPS.injury);
   return e;
+}
+
+// Sem pelo menos um dia de Descanso/Recuperação na semana, os treinos intensos contam como normais
+export function hasRestDay(plan) {
+  return plan.some((d) => TRAININGS[d.type].rest);
+}
+export function effectivePlan(plan) {
+  const ok = hasRestDay(plan);
+  return { plan: ok ? plan : plan.map((d) => (d.intensity === 'intensa' ? { ...d, intensity: 'normal' } : d)), capped: !ok && plan.some((d) => d.intensity === 'intensa' && !TRAININGS[d.type].rest) };
 }
 
 export function style(p) {

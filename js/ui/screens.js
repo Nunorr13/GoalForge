@@ -3,13 +3,13 @@ import { app, register, runAction, h, badge, clubName, ratingTag, bar, energyCls
 import { avatarSvg } from '../avatar.js';
 import { ATTRS, ATTR_KEYS, POSITIONS, TRAININGS, INTENSITIES, WEEK_DAYS, ROLES, AGENTS, BRANDS, BRAND_CATS, NATIONS } from '../data/content.js';
 import { CLUBS, LEAGUES, leagueById } from '../data/leagues.js';
-import { ovr, overall, effects, style, weeklyUpkeep, potentialLabel, trainDay } from '../player.js';
+import { ovr, overall, effects, style, weeklyUpkeep, potentialLabel, trainDay, effectivePlan } from '../player.js';
 import { standings, findFixture, seasonLabel } from '../season.js';
 import { createMatch, startChance, form } from '../match.js';
 import {
   agentOf, seasonRounds, playerLeague, marketValue, repLabel, reachInfo, negotiate, acceptOffer,
   blockingMessage, COACH_OPTIONS, resolveCoach, eventOptions, resolveEvent, acceptSponsor, rejectMessage,
-  changeAgent, requestTransfer, canStartSeason, startNewSeason, retire, sponsorAnnualValue,
+  fireAgent, requestTransfer, MAX_SPONSORS, canStartSeason, startNewSeason, retire, sponsorAnnualValue,
 } from '../career.js';
 import { money, avg, sum, clamp } from '../utils.js';
 import { exportSave, importSave, clearSave } from '../storage.js';
@@ -103,7 +103,8 @@ function projectEnergy(p, plan) {
 function weekTab(s) {
   const p = s.player;
   const fx = findFixture(s.world, p.contract.clubId, s.world.week);
-  const proj = projectEnergy(p, s.plan);
+  const eff = effectivePlan(s.plan);
+  const proj = projectEnergy(p, eff.plan);
   const matchEnergy = proj.length ? proj[proj.length - 1].after : p.energy;
   const banners = [];
   if (s.window === 'inverno') banners.push(`<div class="banner"><span>❄️ <b>Janela de inverno aberta</b> — ${s.offers.length} proposta(s). Fecha na jornada ${s.windowEnd + 1}.</span><button class="btn sm" data-action="tab" data-tab="contrato">Ver propostas</button></div>`);
@@ -174,6 +175,7 @@ function weekTab(s) {
       </div>
     </div>
     <p class="tiny muted">Treinar faz evoluir, mas cansa. Treinar com menos de 45% de energia arrisca lesões, e com pouca energia rendes menos no jogo e o treinador pode deixar-te no banco.</p>
+    ${eff.capped ? '<div class="banner y" style="margin:6px 0"><span>⚠ Sem nenhum dia de <b>Descanso</b> ou <b>Recuperação</b>, os treinos <b>intensos</b> contam como <b>normais</b>. O corpo precisa de recuperar para aguentar a carga máxima.</span></div>' : ''}
     ${days}
     <div class="day matchday"><b class="small">Sábado</b><div class="row between"><span>⚽ Dia de jogo — energia prevista: <b class="${matchEnergy >= 65 ? 'green' : matchEnergy >= 45 ? 'yellow' : 'red'}">${Math.round(matchEnergy)}%</b></span>
       <button class="btn primary big" data-action="play-week">▶ Treinar e ir para o jogo</button></div></div>
@@ -375,21 +377,24 @@ function contractTab(s) {
   </div>
   ${s.offers.length ? `<h2 style="margin-top:16px">Propostas (${s.offers.length})</h2><div class="grid g3">${s.offers.map((o) => offerCard(s, o)).join('')}</div>` : ''}
   <h2 style="margin-top:18px">Agentes</h2>
-  <p class="small muted">Um agente melhor fica com uma fatia maior do salário e dos patrocínios, mas consegue mais propostas, clubes melhores e salários mais altos.</p>
+  <p class="small muted">Não és tu que escolhes o agente: quando a tua reputação se aproxima do nível de um agente melhor, ele <b>vem ter contigo</b> com uma proposta (chega às Mensagens). Um agente melhor fica com uma fatia maior do salário e dos patrocínios, mas consegue mais propostas, clubes melhores e salários mais altos.</p>
   <div class="grid g3">${AGENTS.map((a) => {
     const cur = a.id === p.agentId;
-    const locked = p.reputation < a.minRep;
+    const gap = a.minRep - 5 - p.reputation;
+    const status = cur ? '' : a.level < agent.level ? '<span class="tiny muted">Abaixo do teu agente atual</span>'
+      : gap > 0 ? `<span class="tiny muted">🔒 Ainda não te conhece — precisa de ver reputação ~${a.minRep - 5} (faltam ${Math.ceil(gap)})</span>`
+      : '<span class="tiny green">👀 Está atento a ti. Pode contactar-te a qualquer momento.</span>';
     return `<div class="card col ${cur ? 'hl' : ''}">
       <div class="row between"><b>${h(a.name)}</b>${cur ? '<span class="pill g">Atual</span>' : ''}</div>
       <p class="small muted">${h(a.desc)}</p>
       <div class="kv small">
-        <span>Comissão</span><b>${Math.round(a.commission * 100)}%</b>
+        <span>Comissão</span><b>${Math.round((cur ? agent.commission : a.commission) * 100)}%</b>
         <span>Alcance extra</span><b>+${a.reach}</b>
         <span>Salários</span><b>+${Math.round((a.wageMult - 1) * 100)}%</b>
         <span>Patrocínios</span><b>+${Math.round((a.sponsorMult - 1) * 100)}%</b>
         <span>Reputação mínima</span><b>${a.minRep}</b>
       </div>
-      ${cur ? '' : `<button class="btn" data-action="agent" data-id="${a.id}" ${locked ? 'disabled' : ''}>${locked ? '🔒 Reputação insuficiente' : 'Contratar'}</button>`}
+      ${cur && a.level > 0 ? `<button class="btn danger sm" data-action="agent-fire">Dispensar agente</button>` : status}
     </div>`;
   }).join('')}</div>`;
 }
@@ -424,7 +429,8 @@ function sponsorsTab(s) {
     </div>
   </div>
   ${pending.length ? `<h2 style="margin-top:16px">Propostas pendentes</h2>${pending.map((m) => sponsorOfferHtml(s, m)).join('')}` : ''}
-  <div class="card" style="margin-top:14px"><h3>Patrocínios ativos</h3>
+  <div class="card" style="margin-top:14px"><h3>Patrocínios ativos (${p.sponsors.length}/${MAX_SPONSORS})</h3>
+    <p class="tiny muted">Máximo de ${MAX_SPONSORS} patrocinadores e apenas uma marca por categoria (não podes ter duas marcas de chuteiras, por exemplo).</p>
     ${active ? `<table><thead><tr><th>Marca</th><th>Plano</th><th class="num">Valor</th><th class="num">Até</th><th class="num">Rep. mín.</th></tr></thead><tbody>${active}</tbody></table>` : '<p class="muted small">Ainda sem patrocínios. Joga bem e trabalha a tua imagem.</p>'}
   </div>`;
 }
@@ -557,7 +563,7 @@ register({
     const s = app.state;
     const m = blockingMessage(s);
     if (m) { showDecision(m); return; }
-    s.lastWeek = s.plan.map((d, i) => ({ day: WEEK_DAYS[i], ...trainDay(s.player, d) }));
+    s.lastWeek = effectivePlan(s.plan).plan.map((d, i) => ({ day: WEEK_DAYS[i], ...trainDay(s.player, d) }));
     s.match = createMatch(s);
     s.phase = 'prematch';
     app.save(); app.render(); window.scrollTo(0, 0);
@@ -592,15 +598,17 @@ register({
       <div class="row" style="margin-top:12px"><button class="btn primary" data-action="transfer-confirm">Pedir</button><button class="btn" data-action="close-modal">Cancelar</button></div>`);
   },
   'transfer-confirm': () => { closeModal(); requestTransfer(app.state); app.save(); app.render(); toast('Pedido de transferência entregue.'); },
-  agent: (d) => {
-    const err = changeAgent(app.state, d.id);
-    if (err) toast(err); else { app.save(); app.render(); toast('Novo agente contratado.'); }
+  'agent-fire': () => {
+    openModal(`<h2>Dispensar o agente?</h2><p>Deixas de pagar comissão, mas ficas sem ninguém a trabalhar o mercado por ti. Para ter outro agente, terá de ser ele a vir ter contigo.</p>
+      <div class="row" style="margin-top:12px"><button class="btn danger" data-action="agent-fire-confirm">Dispensar</button><button class="btn" data-action="close-modal">Cancelar</button></div>`);
   },
+  'agent-fire-confirm': () => { closeModal(); fireAgent(app.state); app.save(); app.render(); toast('Agente dispensado.'); },
   'sponsor-accept': (d) => {
     const s = app.state;
     const m = s.inbox.find((x) => x.id === d.id);
     if (!m) return;
-    acceptSponsor(s, m, d.plan);
+    const err = acceptSponsor(s, m, d.plan);
+    if (err) { toast(err, 4000); return; }
     app.save(); app.render(); toast('Patrocínio assinado!');
   },
   'msg-reject': (d) => { const m = app.state.inbox.find((x) => x.id === d.id); if (m) rejectMessage(m); app.save(); app.render(); },

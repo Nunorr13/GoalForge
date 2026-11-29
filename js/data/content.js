@@ -21,7 +21,7 @@ export const POSITIONS = {
   EXT: {
     name: 'Extremo', group: 'ATA',
     weights: { vel: 0.25, dri: 0.25, rem: 0.17, pas: 0.18, fis: 0.08, cab: 0.03, def: 0.04 },
-    moments: { drible: 35, remate: 25, passe: 30, defesa: 10 },
+    moments: { drible: 30, remate: 20, passe: 22, cruzamento: 20, defesa: 8 },
   },
   MO: {
     name: 'Médio ofensivo', group: 'MED',
@@ -36,7 +36,7 @@ export const POSITIONS = {
   LAT: {
     name: 'Lateral', group: 'DEF',
     weights: { vel: 0.24, def: 0.24, fis: 0.15, pas: 0.17, dri: 0.12, cab: 0.05, rem: 0.03 },
-    moments: { defesa: 40, passe: 30, drible: 15, corte: 15 },
+    moments: { defesa: 36, passe: 22, drible: 10, corte: 12, cruzamento: 20 },
   },
   DC: {
     name: 'Defesa central', group: 'DEF',

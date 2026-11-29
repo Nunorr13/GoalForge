@@ -4,6 +4,8 @@ import { CLUBS } from '../data/leagues.js';
 import { BRANDS } from '../data/content.js';
 import { seasonLabel } from '../season.js';
 import { repairItem } from '../shop.js';
+import { acceptAgent } from '../career.js';
+import { AGENTS } from '../data/content.js';
 import { money } from '../utils.js';
 
 // Texto com **destaques** e quebras de parágrafo; valores em € são destacados automaticamente.
@@ -28,6 +30,7 @@ export function senderOf(m) {
   if (m.kind === 'sponsor') return `${BRANDS.find((b) => b.id === m.data?.brandId)?.name || 'Marca'} · Parcerias`;
   if (m.kind === 'event') return EVENT_SENDERS[m.data?.ev] || 'Contacto';
   if (m.kind === 'repair') return 'Oficina Mecânica Central';
+  if (m.kind === 'agent') return AGENTS.find((a) => a.id === m.data?.agentId)?.name || 'Agente';
   return 'GoalForge';
 }
 
@@ -39,10 +42,10 @@ function addressOf(m) {
   return `${slug(from)}@mail.goalforge`;
 }
 
-const KIND_ICON = { coach: '🧢', sponsor: '💼', event: '📣', repair: '🔧', info: '✉️' };
+const KIND_ICON = { coach: '🧢', sponsor: '💼', event: '📣', repair: '🔧', agent: '🤝', info: '✉️' };
 
 function needsAnswer(m) {
-  return !m.resolved && ['coach', 'event', 'sponsor', 'repair'].includes(m.kind);
+  return !m.resolved && ['coach', 'event', 'sponsor', 'repair', 'agent'].includes(m.kind);
 }
 
 export function sponsorPlansHtml(m) {
@@ -57,6 +60,7 @@ function closingFor(m) {
     case 'coach': return 'Conto contigo.';
     case 'sponsor': return 'Ficamos a aguardar a tua resposta. Com os melhores cumprimentos,';
     case 'repair': return 'Podes autorizar a reparação a qualquer momento. Obrigado pela preferência,';
+    case 'agent': return 'Fico a aguardar a tua resposta. A proposta é válida por 4 semanas.';
     case 'event': return 'Abraço,';
     default: return 'Com os melhores cumprimentos,';
   }
@@ -64,6 +68,7 @@ function closingFor(m) {
 
 function actionsFor(s, m) {
   if (m.kind === 'sponsor' && !m.resolved) return sponsorPlansHtml(m);
+  if (m.kind === 'agent' && !m.resolved) return `<div class="row"><button class="btn primary" data-action="agent-accept" data-id="${m.id}">🤝 Aceitar (${Math.round(m.data.commission * 100)}% de comissão)</button><button class="btn danger" data-action="msg-reject" data-id="${m.id}">Recusar</button></div><p class="tiny muted" style="margin-top:6px">Expira na jornada ${m.data.expires + 1}.</p>`;
   if ((m.kind === 'coach' || m.kind === 'event') && !m.resolved) return `<div class="row"><button class="btn primary" data-action="open-decision" data-id="${m.id}">Responder</button></div>`;
   if (m.kind === 'repair' && !m.resolved) {
     const it = s.player.items.find((x) => x.uid === m.data.uid);
@@ -138,6 +143,13 @@ export function inboxTab(s) {
 }
 
 register({
+  'agent-accept': (d) => {
+    const m = app.state.inbox.find((x) => x.id === d.id);
+    if (!m) return;
+    acceptAgent(app.state, m);
+    app.save(); app.render();
+    toast(`Agora és representado por ${senderOf(m)}.`);
+  },
   'msg-open': (d) => { app.ui.msgId = d.id; app.render(); },
   'msg-filter': (d) => { app.ui.msgFilter = d.f; app.ui.msgId = null; app.render(); },
   'msg-read-all': () => { app.state.inbox.forEach((m) => { m.read = true; }); app.save(); app.render(); },

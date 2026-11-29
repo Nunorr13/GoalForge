@@ -11,7 +11,11 @@ import { weeklyNews, seasonEndNews, windowNews, isDerby, sponsorAd } from './new
 
 export { inbox, blockingMessage };
 
-export const agentOf = (p) => AGENTS.find((a) => a.id === p.agentId) || AGENTS[0];
+// A comissão pode ter sido negociada na proposta do agente (p.agentDeal)
+export const agentOf = (p) => {
+  const a = AGENTS.find((x) => x.id === p.agentId) || AGENTS[0];
+  return p.agentDeal && p.agentId !== 'none' ? { ...a, commission: p.agentDeal.commission } : a;
+};
 export const clubRating = (state, id) => state.world.clubRating[id];
 export const playerLeague = (state) => state.world.clubLeague[state.player.contract.clubId];
 export const seasonRounds = (state) => state.world.leagues[playerLeague(state)].fixtures.length;
@@ -439,7 +443,10 @@ function maybeSponsorOffer(state) {
   const p = state.player;
   const st = style(p);
   const fx = effects(p);
-  const pOffer = 0.12 + p.reputation / 180 + st / 250 + fx.sponsor;
+  // menos propostas, contratos mais longos, no máximo 5 patrocinadores e nunca duas marcas da mesma categoria
+  const pending = state.inbox.filter((m) => m.kind === 'sponsor' && !m.resolved).length;
+  if (p.sponsors.length + pending >= MAX_SPONSORS) return;
+  const pOffer = 0.05 + p.reputation / 320 + st / 450 + fx.sponsor * 0.6;
   if (!chance(pOffer)) return;
   const activeCats = new Set(p.sponsors.map((s) => BRANDS.find((b) => b.id === s.brandId).cat));
   const pendingCats = new Set(state.inbox.filter((m) => m.kind === 'sponsor' && !m.resolved).map((m) => m.data.cat));
@@ -447,7 +454,7 @@ function maybeSponsorOffer(state) {
   if (!eligible.length) return;
   const brand = eligible.sort((a, b) => b.minRep - a.minRep)[chance(0.6) ? 0 : randInt(0, eligible.length - 1)];
   const annual = Math.round(sponsorAnnualValue(state, brand) * rand(0.85, 1.15) / 100) * 100;
-  const years = randInt(1, 3);
+  const years = randInt(2, 5);
   const minRep = Math.max(0, Math.round(p.reputation - randInt(8, 15)));
   const plans = [
     { id: 'semanal', label: 'Pagamento semanal', total: annual, upfront: 0 },
@@ -460,9 +467,22 @@ function maybeSponsorOffer(state) {
     'sponsor', { brandId: brand.id, cat: brand.cat, annual, years, minRep, plans, expires: state.world.week + 4, expiresYear: state.world.year });
 }
 
+export const MAX_SPONSORS = 5;
+
+export function sponsorConflict(state, brandId) {
+  const p = state.player;
+  const b = BRANDS.find((x) => x.id === brandId);
+  if (p.sponsors.length >= MAX_SPONSORS) return `Já tens ${MAX_SPONSORS} patrocinadores, o máximo permitido.`;
+  const clash = p.sponsors.map((s) => BRANDS.find((x) => x.id === s.brandId)).find((x) => x && x.cat === b.cat);
+  if (clash) return `Conflito de interesses: já és patrocinado pela ${clash.name} (${BRAND_CATS[b.cat]}).`;
+  return null;
+}
+
 export function acceptSponsor(state, msg, planId) {
   const p = state.player;
   const d = msg.data;
+  const conflict = sponsorConflict(state, d.brandId);
+  if (conflict) return conflict;
   const plan = d.plans.find((x) => x.id === planId);
   const agent = agentOf(p);
   const sp = {
@@ -479,6 +499,7 @@ export function acceptSponsor(state, msg, planId) {
   sponsorAd(state, d.brandId, true);
   msg.resolved = true;
   msg.answer = `Contrato assinado (${plan.label}).`;
+  return null;
 }
 
 export function rejectMessage(msg) {
@@ -563,11 +584,12 @@ export function afterMatch(state, match) {
   if (w % 6 === 5 && !p.injury) coachReview(state);
   maybeEvent(state, match);
   if (w % 4 === 3) { maybeSponsorOffer(state); checkSponsorReputation(state); }
+  if (w % 3 === 1) maybeAgentApproach(state);
   if ([7, 17, 27].includes(w)) nationalBreak(state);
 
   // expiração de propostas de patrocínio
   for (const m of state.inbox) {
-    if (m.kind === 'sponsor' && !m.resolved && (m.data.expiresYear < world.year || m.data.expires <= w)) {
+    if ((m.kind === 'sponsor' || m.kind === 'agent') && !m.resolved && (m.data.expiresYear < world.year || m.data.expires <= w)) {
       m.resolved = true; m.answer = 'Proposta expirou.';
     }
   }
@@ -715,13 +737,36 @@ export function retire(state) {
   state.phase = 'retired';
 }
 
-export function changeAgent(state, agentId) {
+export function fireAgent(state) {
   const p = state.player;
-  const a = AGENTS.find((x) => x.id === agentId);
-  if (!a) return 'Agente inválido.';
-  if (p.reputation < a.minRep) return `Este agente só aceita jogadores com reputação ${a.minRep}+.`;
-  p.agentId = agentId;
-  return null;
+  p.agentId = 'none';
+  p.agentDeal = null;
+}
+
+// ---------- Agentes vêm ter contigo ----------
+// Quando a tua reputação está perto do mínimo de um agente melhor que o atual, ele pode fazer-te uma proposta.
+function maybeAgentApproach(state) {
+  const p = state.player;
+  const cur = agentOf(p);
+  if (state.inbox.some((m) => m.kind === 'agent' && !m.resolved)) return;
+  p.agentContacts = p.agentContacts || {};
+  const candidates = AGENTS.filter((a) => a.level > cur.level && p.reputation >= a.minRep - 5 && p.agentContacts[a.id] !== state.world.year);
+  if (!candidates.length || !chance(0.3)) return;
+  const a = candidates.sort((x, y) => y.level - x.level)[0];
+  p.agentContacts[a.id] = state.world.year;
+  const commission = clamp(a.commission + randInt(-1, 1) / 100, 0.02, 0.25);
+  const years = randInt(2, 4);
+  inbox(state, `Proposta de representação: ${a.name}`,
+    `Tenho acompanhado a tua carreira e acho que posso levar-te mais longe. ${a.desc}\n\nProponho representar-te durante **${years} épocas** com uma comissão de **${Math.round(commission * 100)}%** sobre o salário e os patrocínios. Com a minha rede, contas com **mais propostas**, salários **+${Math.round((a.wageMult - 1) * 100)}%** e acesso a clubes de outro nível.${cur.level > 0 ? `\n\nSe aceitares, a tua relação com ${cur.name} termina.` : ''}`,
+    'agent', { agentId: a.id, commission, years, expires: state.world.week + 4, expiresYear: state.world.year }, a.name);
+}
+
+export function acceptAgent(state, msg) {
+  const p = state.player;
+  p.agentId = msg.data.agentId;
+  p.agentDeal = { commission: msg.data.commission, until: state.world.year + msg.data.years - 1 };
+  msg.resolved = true;
+  msg.answer = 'Proposta aceite. Tens um novo agente.';
 }
 
 export function requestTransfer(state) {
