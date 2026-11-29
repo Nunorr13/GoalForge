@@ -1,6 +1,7 @@
 // Separador Ajuda: explica treinos e sistemas do jogo (gerado a partir dos dados, para estar sempre certo)
 import { TRAININGS, INTENSITIES, ATTRS } from '../data/content.js';
 import { RENT_RATE } from '../data/shop.js';
+import { CAREER_PHASES } from '../player.js';
 
 const TRAINING_TEXT = {
   descanso: 'Dia de folga total. É o que mais energia devolve, mas não fazes evoluir nada. Ideal antes de um jogo grande ou depois de uma semana pesada.',
@@ -62,6 +63,7 @@ export function helpTab() {
     </div>
     <div class="card"><h2>📝 Carreira</h2>
       <ul class="small">
+        <li><b>Fases da carreira:</b> ${CAREER_PHASES.map((ph, i) => `${ph.icon} ${ph.name} (${i === 0 ? 'até aos ' : ''}${i > 0 ? `${CAREER_PHASES[i - 1].max + 1}-` : ''}${ph.max < 99 ? ph.max : '+'} anos)`).join(' · ')}. Em formação há menos oportunidades e menos frieza à frente da baliza — nada de 30 golos logo no início. No auge (20-27) tens mais oportunidades e mais golos: é aí que podes tornar-te o melhor de sempre. Depois vem o declínio.</li>
         <li><b>Papel na equipa:</b> decide a probabilidade de seres titular. O treinador revê-o de 6 em 6 jornadas e fala contigo antes de mudar.</li>
         <li><b>Reputação:</b> sobe com boas notas, golos, assistências e (nos defesas) jogos sem sofrer. Ligas maiores valem mais.</li>
         <li><b>Transferências:</b> há janela no inverno (a meio da época, sobretudo clubes do mesmo país) e no verão. O salto máximo depende da reputação, do teu nível e da tua época.</li>

@@ -89,6 +89,7 @@ export function computeSeasonAwards(state, userOvr, userAge) {
       `${a.desc}: **${w.me ? p.name : w.name}** (${team}) — ${value}.`);
     if (w.me) {
       p.awards.push({ name: a.name, year });
+      (state.celebrations = state.celebrations || []).push({ kicker: 'Parabéns!', title: `Venceste a ${a.name}`, sub: `${a.desc} · ${seasonLabel(year)}`, icon: a.icon });
       p.reputation = clamp(p.reputation + a.rep, 0, 100);
       userLines.push(`${a.icon} ${a.name}`);
       inbox(state, `${a.icon} Venceste a ${a.name}!`,

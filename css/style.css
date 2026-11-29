@@ -373,3 +373,88 @@ td.z-up { box-shadow: inset 4px 0 0 var(--green); } td.z-down { box-shadow: inse
 .main-col > .tabs .tab { padding: 6px 9px; font-size: .86rem; }
 .court-q { font-size: 1.1rem; font-style: italic; margin: 12px 0; padding: 12px 14px; border-left: 4px solid var(--accent); background: var(--bg2); border-radius: 8px; }
 .prison { padding: 30px 20px; }
+
+/* ===== Mapa das competições ===== */
+.comps-map { display: flex; flex-direction: column; gap: 12px; }
+.map-card { padding: 12px; }
+.map-svg { width: 100%; height: auto; display: block; max-height: 420px; }
+.map-sea { fill: color-mix(in srgb, var(--blue) 10%, var(--bg2)); stroke: var(--line); }
+.map-gridline { stroke: color-mix(in srgb, var(--text) 6%, transparent); stroke-width: 1; }
+.map-region { font-size: 11px; font-weight: 800; letter-spacing: .14em; fill: var(--muted); }
+.map-country { cursor: pointer; outline: none; }
+.map-country path { fill: color-mix(in srgb, var(--text) 14%, var(--card)); stroke: var(--bg); stroke-width: 1.6; transition: fill .15s, filter .15s; }
+.map-country text { font-size: 11px; font-weight: 700; fill: var(--text); pointer-events: none; paint-order: stroke; stroke: color-mix(in srgb, var(--bg) 70%, transparent); stroke-width: 3px; }
+.map-country:hover path, .map-country:focus-visible path { fill: color-mix(in srgb, var(--accent) 45%, var(--card)); filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); }
+.map-country.sel path { fill: var(--accent); }
+.map-country.sel text { fill: var(--accent-ink); stroke: none; }
+.map-pin circle { fill: var(--yellow); stroke: #1d1405; stroke-width: 1.5; }
+.map-pin text { font-size: 10px; stroke: none; }
+.map-intl { cursor: pointer; }
+.map-intl rect { fill: var(--card2); stroke: var(--accent2); stroke-width: 1.5; transition: fill .15s; }
+.map-intl text { font-size: 14px; font-weight: 800; fill: var(--text); pointer-events: none; }
+.map-intl:hover rect { fill: var(--tint2); }
+.map-intl.sel rect { fill: var(--accent); }
+.map-intl.sel text { fill: var(--accent-ink); }
+.comp-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.chips-title { margin-right: 4px; font-size: 1.05rem; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 7px 14px; background: var(--card); border: 1px solid var(--line); font-weight: 600; font-size: .9rem; transition: background .15s, border-color .15s, transform .1s; }
+.chip:hover { background: var(--hover); border-color: var(--accent2); }
+.chip.sel { background: var(--tint2); border-color: var(--accent); }
+.chip.soon { opacity: .5; cursor: default; }
+
+/* ===== Festejo de golo ===== */
+.goal-flash { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; overflow: hidden; animation: fadeIn .2s ease both; transition: opacity .35s; }
+.goal-flash.out { opacity: 0; }
+.goal-flash.ours { background: radial-gradient(circle, color-mix(in srgb, var(--accent) 45%, transparent), transparent 65%); }
+.goal-flash.theirs { background: radial-gradient(circle, rgba(255, 93, 93, .3), transparent 60%); }
+.goal-flash-text { font-size: clamp(3rem, 12vw, 8rem); font-weight: 900; letter-spacing: .04em; color: #fff; text-shadow: 0 6px 30px rgba(0,0,0,.6), 0 0 40px var(--accent); animation: goalPop .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+.goal-flash.theirs .goal-flash-text { font-size: clamp(2rem, 7vw, 4.5rem); color: #ffd6d6; text-shadow: 0 6px 24px rgba(0,0,0,.6); }
+.goal-flash-sub { margin-top: 8px; font-weight: 700; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.7); max-width: 80vw; text-align: center; animation: fadeUp .5s .2s both; }
+@keyframes goalPop { from { transform: scale(.3) rotate(-6deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes fadeUp { from { transform: translateY(10px); opacity: 0; } }
+
+/* ===== Celebração de troféu ===== */
+.celebration { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 40%, rgba(245, 197, 66, .28), rgba(0, 0, 0, .82) 70%); overflow: hidden; animation: fadeIn .3s ease; }
+.celebration-box { position: relative; z-index: 2; text-align: center; padding: 30px 26px; max-width: 520px; }
+.trophy-big { font-size: clamp(6rem, 22vw, 11rem); line-height: 1; filter: drop-shadow(0 0 30px rgba(245, 197, 66, .8)); animation: trophyIn .9s cubic-bezier(.2, 1.4, .4, 1) both, trophyGlow 2.4s 1s ease-in-out infinite; }
+.celebration-kicker { margin-top: 14px; font-size: .9rem; font-weight: 800; letter-spacing: .25em; text-transform: uppercase; color: var(--yellow); animation: fadeUp .5s .4s both; }
+.celebration h1 { font-size: clamp(1.6rem, 5vw, 2.6rem); color: #fff; margin: 8px 0; animation: fadeUp .5s .55s both; }
+.celebration p { color: #f1f1f1; animation: fadeUp .5s .7s both; }
+.celebration .btn { margin-top: 18px; animation: fadeUp .5s .9s both; }
+@keyframes trophyIn { from { transform: scale(.2) translateY(60px) rotate(-15deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes trophyGlow { 50% { transform: translateY(-8px) scale(1.04); filter: drop-shadow(0 0 50px rgba(245, 197, 66, 1)); } }
+@keyframes fadeIn { from { opacity: 0; } }
+.confetti { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; opacity: .95; animation-name: confettiFall; animation-timing-function: linear; animation-fill-mode: forwards; z-index: 1; }
+@keyframes confettiFall { to { top: 105%; transform: translateX(60px) rotate(720deg); } }
+
+/* ===== Polimento geral de UI/UX ===== */
+.card { box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 6px 18px rgba(0,0,0,.12); transition: border-color .15s, box-shadow .2s; }
+.btn { transition: transform .08s, background .15s, border-color .15s, box-shadow .15s; }
+.btn:hover:not(:disabled) { border-color: var(--accent2); }
+.btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #fff), var(--accent2)); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent); }
+.btn.primary:hover:not(:disabled) { box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent); transform: translateY(-1px); }
+.btn.big { letter-spacing: .02em; }
+.main-col > .tabs { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 5px; }
+.main-col > .tabs .tab { border-radius: 10px; transition: background .15s, color .15s; }
+.main-col > .tabs .tab.active { background: var(--tint2); box-shadow: inset 0 -2px 0 var(--accent); }
+.main-col > :not(.tabs) { animation: fadeUp .25s ease both; }
+.sidebar .avatar-btn { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent), 0 10px 24px rgba(0,0,0,.25); }
+.ovr-badge { box-shadow: 0 4px 12px rgba(211, 147, 26, .35), inset 0 1px 0 rgba(255,255,255,.5); }
+.bar > i { background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+.bar.y > i { background: linear-gradient(90deg, #b8860b, var(--yellow)); }
+.bar.r > i { background: linear-gradient(90deg, #a22, var(--red)); }
+.bar.b > i { background: linear-gradient(90deg, #2563eb, var(--blue)); }
+.scoreboard { position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.scoreboard::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 40%, transparent 60%, color-mix(in srgb, var(--accent) 8%, transparent)); pointer-events: none; }
+.scoreboard .score { text-shadow: 0 4px 18px rgba(0,0,0,.35); }
+.moment-box { box-shadow: 0 0 0 4px color-mix(in srgb, var(--yellow) 18%, transparent), 0 12px 30px rgba(0,0,0,.3); }
+.item-card, .news-card, .mail-item, .tie, .stat-box { transition: transform .12s, border-color .15s, box-shadow .15s; }
+.item-card:hover, .news-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.18); }
+table tbody tr { transition: background .12s; }
+table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 10px; border: 2px solid var(--bg); }
+::-webkit-scrollbar-track { background: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

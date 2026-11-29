@@ -2,7 +2,7 @@
 import { POSITIONS, ROLES, TEAMMATE_NAMES } from './data/content.js';
 import { getTeam } from './data/nations.js';
 import { expectedGoals, findFixture, recordResult } from './season.js';
-import { overall, effects, matchXp, injure } from './player.js';
+import { overall, effects, matchXp, injure, careerPhase } from './player.js';
 import { clamp, rand, randInt, chance, pick, gauss, poisson, weightedPick, avg } from './utils.js';
 import { pickScorer } from './squads.js';
 import { recordGame, goalsFromLog } from './stats.js';
@@ -89,11 +89,14 @@ export function createMatch(state, fixture = null) {
   const minutes = plays ? lineup.minOut - lineup.minIn : 0;
   const diff = oppRating - teamRating;
 
-  // nº de momentos: 2, +1 contra equipas mais fortes, +1 contra muito mais fortes
+  // nº de momentos: 2, +1 contra equipas mais fortes, +1 contra muito mais fortes.
+  // Fase da carreira: em formação há menos oportunidades; no auge às vezes há uma extra.
+  const phase = careerPhase(p.age).f;
   let nMoments = 0;
   if (plays) {
-    if (minutes >= 45) nMoments = 2 + (diff >= 3 ? 1 : 0) + (diff >= 8 ? 1 : 0);
+    if (minutes >= 45) nMoments = (chance(phase) ? 2 : 1) + (diff >= 3 && chance(phase) ? 1 : 0) + (diff >= 8 && chance(phase) ? 1 : 0) + (phase >= 1 && chance(0.15) ? 1 : 0);
     else nMoments = 1 + (diff >= 8 ? 1 : 0);
+    if (diff <= -8 && nMoments > 1 && chance(0.4)) nMoments--; // contra equipas muito fracas o jogo resolve-se sem ti
   }
   const mix = momentTypes(p, diff);
   const moments = [];
@@ -148,7 +151,7 @@ export function createMatch(state, fixture = null) {
 const energyNoise = (p) => 1 + Math.max(0, 70 - p.energy) / 120;
 
 // target: {x,y} em metros (x: 0..7.32 da esquerda, y: 0..2.44 do chão)
-const GK_BASE = 0.45;
+const GK_BASE = 0.55;
 const shotAttr = (p, kind) => (kind === 'cabeca' ? p.attrs.cab * 0.8 + p.attrs.fis * 0.2 : p.attrs.rem);
 
 export function shotSigma(state, match, kind) {
@@ -157,7 +160,9 @@ export function shotSigma(state, match, kind) {
   const kindMult = { remate: 1, perto: 0.8, longe: 1.7, cabeca: 1.3 }[kind];
   // pressão: quanto mais fraco fores face ao adversário, mais difícil é acertar
   const pressure = clamp(1 + (match.oppRating - effectiveOvr(p)) / 35, 0.85, 1.8);
-  return (0.12 + 1.26 * Math.pow(Math.max(0, 1 - attr / 100), 1.1)) * kindMult * pressure * energyNoise(p);
+  // jovens têm menos frieza (círculo maior); no auge não há penalização
+  const composure = 1 + (1 - careerPhase(p.age).f) * 1.5;
+  return (0.12 + 1.26 * Math.pow(Math.max(0, 1 - attr / 100), 1.1)) * kindMult * pressure * energyNoise(p) * composure;
 }
 
 export function resolveShot(state, match, target, kind = 'remate') {
@@ -178,7 +183,7 @@ export function resolveShot(state, match, target, kind = 'remate') {
   // guarda-redes: a força conta em relação à qualidade de quem remata.
   // Um avançado de topo contra um bom GR continua a ter boas hipóteses; de longe é muito mais difícil.
   const q = shotAttr(state.player, kind) * 0.5 + effectiveOvr(state.player) * 0.5;
-  const gkF = clamp(GK_BASE + (gk - q) / 45 + (gk - 70) / 150 + (kind === 'longe' ? 0.35 : 0), 0.05, 1.3);
+  const gkF = clamp(GK_BASE + (gk - q) / 45 + (gk - 70) / 150 + (kind === 'longe' ? 0.35 : 0) + (1 - careerPhase(state.player.age ?? 24).f) * 0.6, 0.05, 1.3);
   const pRead = 0.15 + 0.3 * gkF;
   if (chance(pRead)) {
     gkPoint = { x: clamp(actual.x + gauss() * 0.5, 0.4, GOAL_W - 0.4), y: clamp(actual.y + gauss() * 0.35, 0.3, 2.0) };

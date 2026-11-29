@@ -3,7 +3,7 @@ import { app, register, runAction, h, badge, clubName, ratingTag, bar, energyCls
 import { avatarSvg } from '../avatar.js';
 import { ATTRS, ATTR_KEYS, POSITIONS, TRAININGS, INTENSITIES, WEEK_DAYS, ROLES, AGENTS, BRANDS, BRAND_CATS, NATIONS } from '../data/content.js';
 import { CLUBS, LEAGUES, leagueById } from '../data/leagues.js';
-import { ovr, overall, effects, style, weeklyUpkeep, potentialLabel, trainDay, effectivePlan, trainingEnergy, ensurePlayer } from '../player.js';
+import { ovr, overall, effects, style, weeklyUpkeep, potentialLabel, trainDay, effectivePlan, trainingEnergy, ensurePlayer, careerPhase, CAREER_PHASES } from '../player.js';
 import { standings, findFixture, seasonLabel } from '../season.js';
 import { createMatch, startChance, form } from '../match.js';
 import {
@@ -254,6 +254,7 @@ function playerTab(s) {
         <div class="kv">
           <span>Idade</span><b>${p.age}</b>
           <span>Potencial</span><b>${potentialLabel(p)}</b>
+          <span>Fase da carreira</span><b title="${h(careerPhase(p.age).desc)}">${careerPhase(p.age).icon} ${careerPhase(p.age).name}</b>
           <span>Valor de mercado</span><b>${money(marketValue(p))}</b>
           <span>Reputação</span><b>${Math.round(p.reputation)} · ${repLabel(p.reputation)}</b>
           <span>Estilo</span><b>${style(p)}/100</b>
@@ -696,6 +697,7 @@ register({
         <button class="btn ${pr.mode === 'light' ? 'sel' : ''}" data-action="theme-mode" data-mode="light">☀️ Modo claro</button>
       </div>
       <label class="row" style="margin-top:10px;cursor:pointer"><input type="checkbox" data-change="theme-team" ${pr.teamColor ? 'checked' : ''}> <span class="small">Detalhes com as cores do meu clube</span></label>
+      <label class="row" style="margin-top:6px;cursor:pointer"><input type="checkbox" data-change="sound-toggle" ${pr.sound !== false ? 'checked' : ''}> <span class="small">🔊 Sons (golos, apito e troféus)</span></label>
       <p class="tiny muted">As cores do clube só aparecem nos detalhes (botões, bordas, barras e destaques). Os fundos ficam neutros.</p>
       <h3 style="margin-top:14px">Gravação</h3>
       <div class="opts">
@@ -707,6 +709,7 @@ register({
   },
   'theme-mode': (d) => { savePrefs({ ...loadPrefs(), mode: d.mode }); app.render(); runAction('settings', document.body); },
   'theme-team': (d, el) => { savePrefs({ ...loadPrefs(), teamColor: el.checked }); app.render(); },
+  'sound-toggle': (d, el) => { savePrefs({ ...loadPrefs(), sound: el.checked }); },
   export: () => exportSave(app.state),
   import: async (d, el) => {
     const f = el.files[0];

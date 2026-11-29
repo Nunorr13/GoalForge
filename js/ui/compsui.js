@@ -6,28 +6,9 @@ import { standings, findFixture, seasonLabel } from '../season.js';
 import { compLeaders } from '../stats.js';
 import { AWARDS } from '../awards.js';
 import { getTeam } from '../data/nations.js';
+import { mapSvg, MAP_COUNTRIES, countryOfLeague } from './mapui.js';
 
 const POS_SHORT = { GR: 'GR', PL: 'PL', EXT: 'EXT', MO: 'MO', MC: 'MC', DC: 'DC', LAT: 'LAT' };
-
-function sections(s) {
-  const w = s.world;
-  const club = s.player.contract.clubId;
-  const nat = nationOf(s);
-  const myLeague = w.clubLeague[club];
-  const inComp = (c) => c && (c.teams || []).includes(club);
-  const natComps = Object.values(w.comps || {}).filter((c) => c.national && c.type !== 'friendly');
-  return [
-    { title: 'Ligas', items: LEAGUES.map((l) => ({ id: l.id, icon: l.flag, label: l.name, mine: l.id === myLeague })) },
-    { title: 'Taças', items: CUP_DEFS.map((c) => ({ id: c.id, icon: c.flag, label: c.name, mine: inComp(w.comps?.[c.id]), out: w.comps?.[c.id] && inComp(w.comps[c.id]) && eliminated(w.comps[c.id], club) })) },
-    { title: 'Europa', items: EURO_DEFS.map((c) => ({ id: c.id, icon: c.icon, label: c.name, mine: inComp(w.comps?.[c.id]), out: w.comps?.[c.id] && inComp(w.comps[c.id]) && eliminated(w.comps[c.id], club) })) },
-    { title: 'Seleções', items: [
-      ...natComps.map((c) => ({ id: c.id, icon: NAT_DEFS[c.id]?.icon || '🏳️', label: c.name, mine: (c.teams || []).includes(nat) })),
-      { id: 'nat_friendly', icon: NAT_DEFS.nat_friendly.icon, label: NAT_DEFS.nat_friendly.name, mine: (w.comps?.nat_friendly?.games || []).some((g) => g.h === nat || g.a === nat) },
-    ] },
-    { title: 'Prémios', items: [{ id: 'awards', icon: '🏆', label: "Bola d'Ouro e prémios" }] },
-    { title: 'Em breve', items: COMING_SOON.map((c) => ({ id: c.id, icon: c.icon, label: c.name, soon: true })) },
-  ];
-}
 
 function eliminated(comp, teamId) {
   if (comp.champion) return comp.champion !== teamId;
@@ -158,22 +139,53 @@ function awardsDetail(s) {
     </div>`;
 }
 
+// Itens (competições) da região escolhida no mapa
+function regionItems(s, region) {
+  const w = s.world;
+  const club = s.player.contract.clubId;
+  const nat = nationOf(s);
+  const inComp = (c) => c && (c.teams || []).includes(club);
+  const outOf = (c) => c && inComp(c) && eliminated(c, club);
+  if (region === 'intl') {
+    const natComps = Object.values(w.comps || {}).filter((c) => c.national && c.type !== 'friendly');
+    return [
+      ...EURO_DEFS.map((c) => ({ id: c.id, icon: c.icon, label: c.name, mine: inComp(w.comps?.[c.id]), out: outOf(w.comps?.[c.id]) })),
+      ...natComps.map((c) => ({ id: c.id, icon: NAT_DEFS[c.id]?.icon || '🏳️', label: c.name, mine: (c.teams || []).includes(nat) })),
+      { id: 'nat_friendly', icon: NAT_DEFS.nat_friendly.icon, label: NAT_DEFS.nat_friendly.name, mine: (w.comps?.nat_friendly?.games || []).some((g) => g.h === nat || g.a === nat) },
+      { id: 'awards', icon: '🏆', label: "Bola d'Ouro e prémios" },
+      ...COMING_SOON.map((c) => ({ id: c.id, icon: c.icon, label: c.name, soon: true })),
+    ];
+  }
+  const country = MAP_COUNTRIES.find((c) => c.id === region) || MAP_COUNTRIES[0];
+  const myLeague = w.clubLeague[club];
+  const cup = CUP_DEFS.find((c) => c.id === country.cup);
+  return [
+    ...country.leagues.map((lid) => { const l = LEAGUES.find((x) => x.id === lid); return { id: lid, icon: l.flag, label: l.name, mine: lid === myLeague }; }),
+    ...(cup ? [{ id: cup.id, icon: '🏆', label: cup.name, mine: inComp(w.comps?.[cup.id]), out: outOf(w.comps?.[cup.id]) }] : []),
+  ];
+}
+
 export function compsTab(s) {
-  const secs = sections(s);
-  const all = secs.flatMap((x) => x.items);
-  const sel = all.find((i) => i.id === app.ui.comp && !i.soon) || all.find((i) => i.mine) || all[0];
+  const w = s.world;
+  const myCountry = countryOfLeague(w.clubLeague[s.player.contract.clubId])?.id;
+  const region = app.ui.country || myCountry || 'pt';
+  const items = regionItems(s, region);
+  const sel = items.find((i) => i.id === app.ui.comp && !i.soon) || items.find((i) => i.mine && !i.soon) || items.find((i) => !i.soon);
   let detail;
   if (sel.id === 'awards') detail = awardsDetail(s);
   else if (LEAGUES.some((l) => l.id === sel.id)) detail = leagueDetail(s, sel.id);
   else detail = cupDetail(s, sel.id);
-  return `<div class="comps">
-    <aside class="comp-list card">${secs.map((sec) => `<div class="comp-sec"><h3>${sec.title}</h3>${sec.items.map((i) => `<button class="comp-item ${i.id === sel.id ? 'sel' : ''} ${i.soon ? 'soon' : ''}" ${i.soon ? 'disabled' : `data-action="comp-open" data-id="${i.id}"`}>
-        <span>${i.icon}</span><span class="grow ellipsis">${h(i.label)}</span>${i.soon ? '<span class="pill tiny">Em breve</span>' : i.mine ? `<span class="pill ${i.out ? '' : 'g'} tiny">${i.out ? 'Eliminado' : 'Tu'}</span>` : ''}</button>`).join('')}</div>`).join('')}
-    </aside>
+  const title = region === 'intl' ? '🌍 Internacional' : MAP_COUNTRIES.find((c) => c.id === region)?.name;
+  return `<div class="comps-map">
+    <div class="card map-card">${mapSvg({ selected: region === 'intl' ? null : region, mine: myCountry, intl: region === 'intl' })}
+      <p class="tiny muted">Clica num país para ver as ligas e a taça, ou em <b>🌍 Internacional</b> para as competições europeias, seleções e prémios. ⚽ = o país onde jogas.</p>
+    </div>
+    <div class="comp-chips"><b class="chips-title">${h(title || '')}</b>${items.map((i) => `<button class="chip ${i.id === sel.id ? 'sel' : ''} ${i.soon ? 'soon' : ''}" ${i.soon ? 'disabled' : `data-action="comp-open" data-id="${i.id}"`}>${i.icon} ${h(i.label)}${i.soon ? ' <span class="pill tiny">Em breve</span>' : i.mine ? ` <span class="pill ${i.out ? '' : 'g'} tiny">${i.out ? 'Eliminado' : 'Tu'}</span>` : ''}</button>`).join('')}</div>
     <section class="comp-detail">${detail}</section>
   </div>`;
 }
 
 register({
   'comp-open': (d) => { app.ui.comp = d.id; app.render(); },
+  'map-country': (d) => { app.ui.country = d.id; app.ui.comp = null; app.render(); },
 });
