@@ -1,10 +1,23 @@
 // Loja: montra que muda todos os meses, comprar vs alugar, avarias e reparações.
-import { CATALOG, SHOWCASE, itemDef, rentWeekly } from './data/shop.js';
+import { CATALOG, SHOWCASE, itemDef, rentWeekly, RESIDENCE_SPACE } from './data/shop.js';
 import { inbox } from './inbox.js';
 import { addNews } from './news.js';
 import { uid, chance, rand, money, shuffle } from './utils.js';
 
 export const owns = (p, itemId) => (p.items || []).some((x) => x.itemId === itemId);
+
+// Espaço disponível = o da melhor casa que tens (comprada ou alugada), ou a residência do clube
+export function spaceOf(items) {
+  let best = { ...RESIDENCE_SPACE, house: null };
+  for (const x of items) {
+    const d = itemDef(x.itemId);
+    if (d && d.cat === 'house' && d.space && d.space.gym + d.space.car > best.gym + best.car) best = { ...d.space, house: d.name };
+  }
+  return best;
+}
+export const countCat = (items, cat) => items.filter((x) => itemDef(x.itemId)?.cat === cat).length;
+export const spaceUsage = (p) => ({ space: spaceOf(p.items), gym: countCat(p.items, 'gym'), car: countCat(p.items, 'car') });
+const qty = (n, cat) => `${n} ${cat === 'gym' ? (n === 1 ? 'equipamento de treino' : 'equipamentos de treino') : (n === 1 ? 'carro' : 'carros')}`;
 
 // Migração de gravações antigas (p.owned) + inicialização
 export function ensureShop(state) {
@@ -74,6 +87,14 @@ export function buyItem(state, itemId, mode) {
   const d = itemDef(itemId);
   if (!offer || !d) return 'Este item já não está na montra.';
   if (owns(p, itemId)) return 'Já tens isto.';
+  // espaço em casa: equipamentos de treino e garagem
+  if (d.cat === 'gym' || d.cat === 'car') {
+    const after = p.items.filter((x) => !(d.line && itemDef(x.itemId)?.line === d.line));
+    const space = spaceOf(after);
+    if (countCat(after, d.cat) >= space[d.cat]) {
+      return `Não tens espaço: ${space.house ? `a tua casa (${space.house})` : 'a residência do clube'} só tem espaço para ${qty(space[d.cat], d.cat)}. Muda para uma casa maior ou vende algo primeiro.`;
+    }
+  }
   let entry;
   if (d.cat === 'staff') {
     if (p.money < offer.upkeep) return 'Precisas de pelo menos uma semana de salário em caixa.';
@@ -111,10 +132,18 @@ export function sellValue(x) {
 export function sellItem(state, itemUid) {
   const p = state.player;
   const x = p.items.find((i) => i.uid === itemUid);
-  if (!x) return;
+  if (!x) return 'Item não encontrado.';
+  if (itemDef(x.itemId)?.cat === 'house') {
+    const after = p.items.filter((i) => i.uid !== itemUid);
+    const space = spaceOf(after);
+    for (const cat of ['gym', 'car']) {
+      if (countCat(after, cat) > space[cat]) return `Sem esta casa só ficas com espaço para ${qty(space[cat], cat)} e tens ${countCat(after, cat)}. Vende ou devolve alguns primeiro.`;
+    }
+  }
   p.money += sellValue(x);
   p.items = p.items.filter((i) => i.uid !== itemUid);
   for (const m of state.inbox) if (m.kind === 'repair' && m.data.uid === itemUid) { m.resolved = true; m.answer = 'Item vendido.'; }
+  return null;
 }
 
 export function repairItem(state, itemUid) {

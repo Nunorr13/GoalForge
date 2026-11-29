@@ -3,7 +3,7 @@ import { app, register, h, toast, openModal, closeModal } from './app.js';
 import { SHOP_CATS, itemDef, rentWeekly, effectText } from '../data/shop.js';
 import { pixelArt } from '../pixelart.js';
 import { effects, style, weeklyUpkeep, livingCost, itemCost } from '../player.js';
-import { buyItem, sellItem, sellValue } from '../shop.js';
+import { buyItem, sellItem, sellValue, spaceUsage } from '../shop.js';
 import { money } from '../utils.js';
 
 function breakLabel(d) {
@@ -57,6 +57,16 @@ function offerCard(s, o) {
   </div>`;
 }
 
+function spaceHtml(p) {
+  const u = spaceUsage(p);
+  const slot = (used, max, icon) => Array.from({ length: Math.max(max, used) }, (_, i) => `<span class="slot ${i < used ? (i < max ? 'on' : 'over') : ''}">${icon}</span>`).join('');
+  return `<div class="card space-card">
+    <div><b>🏠 ${u.space.house ? h(u.space.house) : 'Residência do clube'}</b><div class="tiny muted">O espaço em casa limita os equipamentos de treino e os carros.</div></div>
+    <div class="space-row"><span class="small">🏋️ Equipamentos ${u.gym}/${u.space.gym}</span><span class="slots">${slot(u.gym, u.space.gym, '■')}</span></div>
+    <div class="space-row"><span class="small">🚗 Garagem ${u.car}/${u.space.car}</span><span class="slots">${slot(u.car, u.space.car, '■')}</span></div>
+  </div>`;
+}
+
 export function shopTab(s) {
   const p = s.player;
   const fx = effects(p);
@@ -76,6 +86,7 @@ export function shopTab(s) {
     </div>
   </div>
 
+  ${spaceHtml(p)}
   <h2 style="margin-top:16px">Os teus bens (${p.items.length})</h2>
   ${p.items.length ? `<div class="item-grid">${p.items.map((x) => ownedCard(s, x)).join('')}</div>` : '<p class="muted small">Ainda não tens nada. Começa por algo que te ajude a treinar ou a recuperar.</p>'}
 
@@ -108,7 +119,8 @@ register({
     closeModal();
     const x = app.state.player.items.find((i) => i.uid === d.uid);
     const def = x && itemDef(x.itemId);
-    sellItem(app.state, d.uid);
+    const err = sellItem(app.state, d.uid);
+    if (err) { toast(err, 4500); return; }
     app.save(); app.render();
     if (def) toast(x.mode === 'compra' ? `${def.name} vendido.` : `${def.name}: contrato terminado.`);
   },

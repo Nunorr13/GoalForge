@@ -3,6 +3,7 @@
 // line: itens da mesma linha substituem-se (ginásio básico -> profissional -> centro).
 // breakChance: probabilidade semanal de avaria (só itens comprados; nos alugados a empresa trata).
 // art: sprite de pixel art + cores.
+// space (casas): quantos equipamentos de treino (gym) e carros (car) cabem.
 
 export const SHOP_CATS = {
   gym: { name: 'Ginásio e recuperação', icon: '🏋️' },
@@ -34,12 +35,12 @@ export const CATALOG = [
   { id: 'car4', cat: 'car', name: 'Hiperdesportivo', price: 1800000, upkeep: 3000, effects: { style: 32 }, breakChance: 0.06, art: { sprite: 'sports', a: '#f5c542' } },
 
   // Casa
-  { id: 'house1', cat: 'house', name: 'Apartamento T2', price: 150000, upkeep: 200, effects: { recovery: 2, style: 3 }, art: { sprite: 'flat', a: '#c9b28a' } },
-  { id: 'houseLoft', cat: 'house', name: 'Loft no centro', price: 320000, upkeep: 350, effects: { recovery: 2, style: 7 }, art: { sprite: 'flat', a: '#6c7a89' } },
-  { id: 'house2', cat: 'house', name: 'Moradia com piscina', price: 800000, upkeep: 900, effects: { recovery: 4, style: 10 }, art: { sprite: 'house', a: '#c8102e', b: '#f4eadb' } },
-  { id: 'houseFarm', cat: 'house', name: 'Quinta no campo', price: 1200000, upkeep: 1100, effects: { recovery: 6, style: 8 }, art: { sprite: 'house', a: '#8b5a2b', b: '#e8d9b5' } },
-  { id: 'housePent', cat: 'house', name: 'Penthouse com vista', price: 2500000, upkeep: 2200, effects: { recovery: 4, style: 18 }, art: { sprite: 'flat', a: '#1b3a8a' } },
-  { id: 'house3', cat: 'house', name: 'Mansão à beira-mar', price: 5000000, upkeep: 4000, effects: { recovery: 6, style: 22 }, art: { sprite: 'mansion', a: '#2b4a7a', b: '#ffffff' } },
+  { id: 'house1', cat: 'house', name: 'Apartamento T1', price: 90000, upkeep: 150, space: { gym: 1, car: 1 }, effects: { recovery: 2, style: 3 }, art: { sprite: 'flat', a: '#c9b28a' } },
+  { id: 'houseLoft', cat: 'house', name: 'Loft no centro', price: 320000, upkeep: 350, space: { gym: 2, car: 2 }, effects: { recovery: 2, style: 7 }, art: { sprite: 'flat', a: '#6c7a89' } },
+  { id: 'house2', cat: 'house', name: 'Moradia com piscina', price: 800000, upkeep: 900, space: { gym: 3, car: 3 }, effects: { recovery: 4, style: 10 }, art: { sprite: 'house', a: '#c8102e', b: '#f4eadb' } },
+  { id: 'houseFarm', cat: 'house', name: 'Quinta no campo', price: 1200000, upkeep: 1100, space: { gym: 4, car: 4 }, effects: { recovery: 6, style: 8 }, art: { sprite: 'house', a: '#8b5a2b', b: '#e8d9b5' } },
+  { id: 'housePent', cat: 'house', name: 'Penthouse com vista', price: 2500000, upkeep: 2200, space: { gym: 3, car: 3 }, effects: { recovery: 4, style: 18 }, art: { sprite: 'flat', a: '#1b3a8a' } },
+  { id: 'house3', cat: 'house', name: 'Mansão à beira-mar', price: 5000000, upkeep: 4000, space: { gym: 5, car: 5 }, effects: { recovery: 6, style: 22 }, art: { sprite: 'mansion', a: '#2b4a7a', b: '#ffffff' } },
 
   // Staff (só contratação, pago à semana)
   { id: 'chef', cat: 'staff', name: 'Nutricionista e chef', price: 0, upkeep: 900, effects: { recovery: 3, trainXp: 0.04 }, art: { sprite: 'person', a: '#ffffff' } },
@@ -68,6 +69,13 @@ export const CATALOG = [
 ];
 
 export const itemDef = (id) => CATALOG.find((i) => i.id === id);
+
+// Sem casa própria vives na residência do clube: só cabe 1 equipamento e 1 carro.
+export const RESIDENCE_SPACE = { gym: 1, car: 1 };
+export const SPACE_LABEL = { gym: 'equipamentos de treino', car: 'lugares de garagem' };
+
+// Limites para os bens não substituírem o descanso
+export const EFFECT_CAPS = { recovery: 5, trainXp: 0.45, injury: -0.5 };
 
 // Quantos itens de cada categoria aparecem na montra
 export const SHOWCASE = { gym: 3, car: 3, house: 2, staff: 3, style: 3, tech: 2 };

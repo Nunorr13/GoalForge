@@ -40,6 +40,7 @@ export function helpTab() {
     </div>
     <h3 style="margin-top:14px">Intensidade</h3>
     <table><thead><tr><th>Intensidade</th><th class="num">Energia/dia</th><th class="num">Evolução</th><th>Risco de lesão</th></tr></thead><tbody>${ints}</tbody></table>
+    <p class="small" style="margin-top:8px">⚠ <b>Intensidade máxima precisa de descanso:</b> se a semana não tiver pelo menos um dia de Descanso ou Recuperação, os treinos intensos contam como normais — mesmo com os melhores equipamentos.</p>
     <p class="small" style="margin-top:8px">Treinar com <b>menos de 45% de energia</b> pode causar lesões, e abaixo de 40% evoluis menos. No dia do jogo, a energia afeta o teu rendimento, a precisão do remate e a decisão do treinador de te pôr a titular.</p>
   </div>
 
@@ -49,6 +50,8 @@ export function helpTab() {
       <ul class="small">
         <li><b>Remate e cabeceamento:</b> clica na baliza. O círculo amarelo é a tua margem de erro. O guarda-redes tenta adivinhar o lado: os cantos são difíceis de defender, mas é mais fácil falhar.</li>
         <li><b>Passe:</b> o simples é seguro, o de rutura cria grandes ocasiões mas falha mais.</li>
+        <li><b>Cruzamento (extremos e laterais):</b> escolhe a zona da área (1.º poste, penálti ou 2.º poste) conforme a marcação e acerta no tempo do cruzamento. Se o colega marcar, é assistência tua.</li>
+        <li><b>Remates de longe</b> são muito mais difíceis de converter do que dentro da área.</li>
         <li><b>Defesa:</b> o carrinho depende do teu tempo de reação (zona verde) e pode dar falta, cartão ou penálti. Manter a posição é mais seguro.</li>
         <li><b>Dérbis 🔥:</b> contam mais para a reputação e a dobrar para os adeptos.</li>
       </ul>
@@ -63,13 +66,16 @@ export function helpTab() {
     </div>
     <div class="card"><h2>🤝 Agente e patrocínios</h2>
       <ul class="small">
+        <li><b>Os agentes vêm ter contigo:</b> quando a tua reputação se aproxima do nível de um agente melhor, ele envia uma proposta (com a comissão e a duração) para as Mensagens. Podes aceitar, recusar ou dispensar o atual.</li>
         <li>Um agente melhor cobra mais comissão (do salário e dos patrocínios), mas traz mais propostas, clubes melhores e salários mais altos. Só podes negociar propostas com um agente.</li>
+        <li>No máximo <b>5 patrocinadores</b>, e só uma marca por categoria (sem conflitos de interesses). Os contratos duram 2 a 5 épocas.</li>
         <li>Patrocínios: semanal (seguro), mensal (+3%), anual (+12%, recebes no fim da época) ou entrada + mensal (35% já, total 8% menor). A marca rescinde se a tua reputação cair abaixo do mínimo.</li>
         <li>O <b>estilo</b> (carros, casa, luxo, gestor de imagem) aumenta as propostas e o valor dos patrocínios.</li>
       </ul>
     </div>
     <div class="card"><h2>🏠 Bens</h2>
       <ul class="small">
+        <li><b>Espaço em casa:</b> a residência do clube e o T1 só têm lugar para 1 equipamento de treino e 1 carro; casas maiores têm mais (a mansão tem 5 + 5). Os bónus de recuperação e de treino têm um limite máximo.</li>
         <li>A <b>montra muda todos os meses</b> (4 jornadas) e no início da época, com promoções que aparecem nas Notícias.</li>
         <li><b>Comprar:</b> pagas tudo, depois só manutenção. Podes revender a 60% (40% se estiver avariado).</li>
         <li><b>Alugar:</b> pagas ${Math.round(RENT_RATE * 100)}% do preço por semana (~${Math.round(1 / RENT_RATE)} semanas = preço de compra). Ideal enquanto não tens poupanças, e as avarias são por conta da empresa.</li>

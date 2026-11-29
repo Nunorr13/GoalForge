@@ -325,3 +325,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .news-card.t-anuncio .news-title::after { content: 'PUB'; margin-left: 8px; font-size: .62rem; letter-spacing: .08em; border: 1px solid var(--muted); color: var(--muted); border-radius: 4px; padding: 0 4px; vertical-align: middle; }
 .theme-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .theme-opts .btn.sel { border-color: var(--accent); background: var(--tint2); }
+.space-card { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.space-row { display: flex; gap: 8px; align-items: center; }
+.slots { display: inline-flex; gap: 3px; }
+.slot { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--line); background: var(--bg2); color: transparent; font-size: 0; }
+.slot.on { background: var(--accent); border-color: var(--accent); }
+.slot.over { background: var(--red); border-color: var(--red); }
