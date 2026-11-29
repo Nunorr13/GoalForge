@@ -2,6 +2,7 @@
 import { CLUBS, LEAGUES, leagueById } from './data/leagues.js';
 import { TEAMMATE_NAMES, BRANDS } from './data/content.js';
 import { moveSquadPlayer } from './squads.js';
+import { getTeam } from './data/nations.js';
 import { standings, findFixture, seasonLabel } from './season.js';
 import { uid, pick, chance, rand, money } from './utils.js';
 
@@ -37,7 +38,7 @@ export function addNews(state, type, title, body) {
   if (state.news.length > 90) state.news.length = 90;
 }
 
-const cn = (id) => CLUBS[id].name;
+const cn = (id) => getTeam(id)?.name || id;
 const rating = (state, id) => state.world.clubRating[id];
 
 function aiTransfer(state, big = false) {

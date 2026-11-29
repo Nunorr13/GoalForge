@@ -1,5 +1,5 @@
 // Estado da aplicação e utilitários de interface partilhados.
-import { CLUBS } from '../data/leagues.js';
+import { getTeam } from '../data/nations.js';
 import { save } from '../storage.js';
 import { escapeHtml } from '../utils.js';
 
@@ -36,7 +36,7 @@ export function closeModal() { document.getElementById('modal-root').innerHTML =
 export const h = escapeHtml;
 
 export function badge(clubId, size = 26) {
-  const c = CLUBS[clubId];
+  const c = getTeam(clubId);
   if (!c) return '';
   const fs = c.short.length > 3 ? 7 : 9;
   return `<svg class="badge-club" width="${size}" height="${size * 1.15}" viewBox="0 0 40 46" aria-hidden="true">
@@ -46,7 +46,7 @@ export function badge(clubId, size = 26) {
   </svg>`;
 }
 
-export const clubName = (id) => (CLUBS[id] ? CLUBS[id].name : id);
+export const clubName = (id) => getTeam(id)?.name || id;
 
 export function ratingClass(r) {
   if (r === null || r === undefined) return 'r-none';

@@ -1,7 +1,9 @@
 // Mundo: calendários, simulação de jornadas, classificações, subidas/descidas.
-import { LEAGUES, CLUBS } from './data/leagues.js';
+import { LEAGUES, CLUBS, PROMOTION } from './data/leagues.js';
 import { shuffle, poisson, clamp, rand } from './utils.js';
-import { ensureSquads, resetSquadStats, creditSimMatch } from './squads.js';
+import { ensureSquads, ageSquads } from './squads.js';
+import { recordGame, resetStats } from './stats.js';
+import { setupComps } from './comps.js';
 
 export function createWorld(year) {
   const world = { year, week: 0, clubRating: {}, clubLeague: {}, leagues: {} };
@@ -16,7 +18,7 @@ export function createWorld(year) {
 
 export function setupSeason(world) {
   world.week = 0;
-  resetSquadStats(world);
+  resetStats(world);
   world.leagues = {};
   for (const l of LEAGUES) {
     const clubs = Object.keys(world.clubLeague).filter((id) => world.clubLeague[id] === l.id);
@@ -28,6 +30,16 @@ export function setupSeason(world) {
       results: [],
     };
   }
+  world.comps = setupComps(world);
+}
+
+// Gravações antigas (sem taças/Europa): cria as competições e simula as semanas já passadas
+export function ensureComps(world, simulateWeek) {
+  if (!world.cstats) world.cstats = {};
+  if (world.comps) return;
+  ensureSquads(world);
+  world.comps = setupComps(world);
+  for (let w = 0; w < world.week; w++) simulateWeek(world, w);
 }
 
 // Método do círculo, ida e volta
@@ -52,7 +64,8 @@ export function buildFixtures(clubIds) {
 
 export function expectedGoals(rH, rA) {
   const d = rH - rA + 2; // vantagem de casa
-  return { home: 1.3 * Math.exp(d / 14), away: 1.05 * Math.exp(-d / 14) };
+  // diferenças grandes de força dão menos golos do que antes (goleadas raras, artilheiros realistas)
+  return { home: 1.35 * Math.exp(d / 19), away: 1.1 * Math.exp(-d / 19) };
 }
 
 export function simScore(rH, rA) {
@@ -78,7 +91,7 @@ export function simulateRound(world, round, skip) {
       if (skip && skip.h === h && skip.a === a) continue;
       const [gh, ga] = simScore(world.clubRating[h], world.clubRating[a]);
       recordResult(league, h, a, gh, ga);
-      creditSimMatch(world, h, a, gh, ga);
+      recordGame(world, lid, h, a, gh, ga);
       league.results.push({ round, h, a, gh, ga });
     }
     league.played = round + 1;
@@ -86,12 +99,12 @@ export function simulateRound(world, round, skip) {
 }
 
 export function finishRemainingRounds(world) {
-  for (const league of Object.values(world.leagues)) {
+  for (const [lid, league] of Object.entries(world.leagues)) {
     for (let r = league.played; r < league.fixtures.length; r++) {
       for (const [h, a] of league.fixtures[r]) {
         const [gh, ga] = simScore(world.clubRating[h], world.clubRating[a]);
         recordResult(league, h, a, gh, ga);
-        creditSimMatch(world, h, a, gh, ga);
+        recordGame(world, lid, h, a, gh, ga);
       }
     }
     league.played = league.fixtures.length;
@@ -117,15 +130,19 @@ export function findFixture(world, clubId, round) {
 const B_TEAMS = new Set(['benficab', 'portob', 'sportingb']);
 const isBTeam = (id) => B_TEAMS.has(id);
 
-// Fim de época: subidas/descidas entre Liga Lusa e Segunda Liga Lusa, variação de força dos clubes
+// Fim de época: subidas/descidas (ver PROMOTION), variação de força dos clubes, envelhecer plantéis
 export function endSeasonWorld(world) {
   const changes = { promoted: [], relegated: [] };
-  const pt1 = standings(world.leagues.pt1);
-  const pt2 = standings(world.leagues.pt2);
-  const down = pt1.slice(-2).map((r) => r.id);
-  const up = pt2.filter((r) => !isBTeam(r.id)).slice(0, 2).map((r) => r.id);
-  for (const id of down) { world.clubLeague[id] = 'pt2'; changes.relegated.push(id); }
-  for (const id of up) { world.clubLeague[id] = 'pt1'; changes.promoted.push(id); }
+  // classificações finais (usadas para o apuramento europeu da época seguinte)
+  world.lastStandings = Object.fromEntries(Object.entries(world.leagues).map(([lid, lg]) => [lid, standings(lg).map((r) => r.id)]));
+  const up = [], down = [];
+  for (const rule of PROMOTION) {
+    if (!world.leagues[rule.top] || !world.leagues[rule.bottom]) continue;
+    const d = standings(world.leagues[rule.top]).slice(-rule.n).map((r) => r.id);
+    const u = standings(world.leagues[rule.bottom]).filter((r) => !isBTeam(r.id)).slice(0, rule.n).map((r) => r.id);
+    for (const id of d) { world.clubLeague[id] = rule.bottom; changes.relegated.push(id); down.push(id); }
+    for (const id of u) { world.clubLeague[id] = rule.top; changes.promoted.push(id); up.push(id); }
+  }
 
   // variação de rating: regressa à base + desempenho
   for (const [lid, league] of Object.entries(world.leagues)) {
@@ -140,9 +157,10 @@ export function endSeasonWorld(world) {
     });
   }
   // clubes promovidos ganham força, despromovidos perdem
-  for (const id of up) world.clubRating[id] = Math.max(world.clubRating[id] + 3, 63);
-  for (const id of down) world.clubRating[id] = Math.min(world.clubRating[id] - 2, 62);
+  for (const id of up) world.clubRating[id] = world.clubRating[id] + 3;
+  for (const id of down) world.clubRating[id] = world.clubRating[id] - 2;
 
+  ageSquads(world);
   world.year += 1;
   setupSeason(world);
   return changes;

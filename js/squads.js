@@ -1,19 +1,20 @@
-// Plantéis fictícios de cada clube. Os golos, assistências e jogos sem sofrer saem
-// dos resultados reais simulados, por isso os melhores marcadores batem certo com a tabela.
-import { pick, rand, chance } from './utils.js';
+// Plantéis fictícios de clubes e seleções. Cada jogador tem id, posição, idade e qualidade (ovr).
+// As estatísticas por competição estão em stats.js.
+import { pick, rand, randInt, chance, clamp } from './utils.js';
+import { NAT_TEAMS } from './data/nations.js';
 
 const NAMES = {
   pt: {
-    first: ['João', 'Tiago', 'Diogo', 'André', 'Rúben', 'Rafael', 'Gonçalo', 'Pedro', 'Martim', 'Rodrigo', 'Francisco', 'Nuno', 'Bernardo', 'Vítor', 'Hélder', 'Fábio', 'Ricardo', 'Duarte', 'Simão', 'Tomás'],
-    last: ['Silva', 'Costa', 'Ferreira', 'Pereira', 'Martins', 'Sousa', 'Gomes', 'Lopes', 'Marques', 'Almeida', 'Ribeiro', 'Pinto', 'Carvalho', 'Teixeira', 'Moreira', 'Correia', 'Mendes', 'Nunes', 'Vieira', 'Monteiro', 'Rocha', 'Neves', 'Tavares', 'Fonseca'],
+    first: ['João', 'Tiago', 'Diogo', 'André', 'Rúben', 'Rafael', 'Gonçalo', 'Pedro', 'Martim', 'Rodrigo', 'Francisco', 'Nuno', 'Bernardo', 'Vítor', 'Hélder', 'Fábio', 'Ricardo', 'Duarte', 'Simão', 'Tomás', 'Gabriel', 'Lucas', 'Matheus', 'Caio', 'Thiago', 'Vinícius'],
+    last: ['Silva', 'Costa', 'Ferreira', 'Pereira', 'Martins', 'Sousa', 'Gomes', 'Lopes', 'Marques', 'Almeida', 'Ribeiro', 'Pinto', 'Carvalho', 'Teixeira', 'Moreira', 'Correia', 'Mendes', 'Nunes', 'Vieira', 'Monteiro', 'Rocha', 'Neves', 'Tavares', 'Fonseca', 'Oliveira', 'Santos', 'Barbosa', 'Araújo'],
   },
   en: {
-    first: ['Jack', 'Harry', 'Oliver', 'George', 'Charlie', 'James', 'Mason', 'Kyle', 'Callum', 'Reece', 'Jordan', 'Ben', 'Luke', 'Tom', 'Aaron', 'Declan', 'Ollie', 'Jarrod', 'Danny', 'Ethan'],
-    last: ['Walker', 'Hughes', 'Clarke', 'Bennett', 'Wright', 'Mitchell', 'Turner', 'Cooper', 'Ward', 'Morris', 'Barnes', 'Hayes', 'Fletcher', 'Pearson', 'Gibbs', 'Holloway', 'Ashworth', 'Kendall', 'Price', 'Doyle'],
+    first: ['Jack', 'Harry', 'Oliver', 'George', 'Charlie', 'James', 'Mason', 'Kyle', 'Callum', 'Reece', 'Jordan', 'Ben', 'Luke', 'Tom', 'Aaron', 'Declan', 'Ollie', 'Jarrod', 'Danny', 'Ethan', 'Scott', 'Ryan'],
+    last: ['Walker', 'Hughes', 'Clarke', 'Bennett', 'Wright', 'Mitchell', 'Turner', 'Cooper', 'Ward', 'Morris', 'Barnes', 'Hayes', 'Fletcher', 'Pearson', 'Gibbs', 'Holloway', 'Ashworth', 'Kendall', 'Price', 'Doyle', 'McKenna', 'Fraser'],
   },
   es: {
-    first: ['Pablo', 'Álvaro', 'Sergio', 'Iker', 'Adrián', 'Javier', 'Marcos', 'Unai', 'Hugo', 'Dani', 'Raúl', 'Carlos', 'Nico', 'Rubén', 'Óscar', 'Mikel', 'Aitor', 'Jorge', 'Fran', 'Íñigo'],
-    last: ['García', 'Fernández', 'López', 'Martínez', 'Sánchez', 'Romero', 'Navarro', 'Torres', 'Domínguez', 'Vázquez', 'Ramos', 'Gil', 'Serrano', 'Molina', 'Ortega', 'Castillo', 'Iglesias', 'Herrera', 'Prieto', 'Etxeberria'],
+    first: ['Pablo', 'Álvaro', 'Sergio', 'Iker', 'Adrián', 'Javier', 'Marcos', 'Unai', 'Hugo', 'Dani', 'Raúl', 'Carlos', 'Nico', 'Rubén', 'Óscar', 'Mikel', 'Aitor', 'Jorge', 'Fran', 'Íñigo', 'Facundo', 'Lautaro', 'Julián', 'Enzo'],
+    last: ['García', 'Fernández', 'López', 'Martínez', 'Sánchez', 'Romero', 'Navarro', 'Torres', 'Domínguez', 'Vázquez', 'Ramos', 'Gil', 'Serrano', 'Molina', 'Ortega', 'Castillo', 'Iglesias', 'Herrera', 'Prieto', 'Etxeberria', 'Acosta', 'Medina'],
   },
   it: {
     first: ['Lorenzo', 'Matteo', 'Federico', 'Alessandro', 'Davide', 'Riccardo', 'Nicolò', 'Andrea', 'Giorgio', 'Simone', 'Marco', 'Gianluca', 'Tommaso', 'Leonardo', 'Filippo', 'Luca', 'Stefano', 'Pietro', 'Fabio', 'Daniele'],
@@ -25,47 +26,97 @@ const NAMES = {
   },
   fr: {
     first: ['Lucas', 'Hugo', 'Théo', 'Antoine', 'Mathis', 'Enzo', 'Kylian', 'Rayan', 'Bastien', 'Clément', 'Maxime', 'Yanis', 'Adrien', 'Florian', 'Romain', 'Moussa', 'Ibrahima', 'Benjamin', 'Nathan', 'Quentin'],
-    last: ['Martin', 'Bernard', 'Dubois', 'Durand', 'Lefebvre', 'Moreau', 'Laurent', 'Simon', 'Michel', 'Garcia', 'Roux', 'Fournier', 'Girard', 'Bonnet', 'Mercier', 'Blanc', 'Faure', 'Diallo', 'Camara', 'Traoré'],
+    last: ['Martin', 'Bernard', 'Dubois', 'Durand', 'Lefebvre', 'Moreau', 'Laurent', 'Simon', 'Michel', 'Garcia', 'Roux', 'Fournier', 'Girard', 'Bonnet', 'Mercier', 'Blanc', 'Faure', 'Diallo', 'Camara', 'Traoré', 'Peeters', 'Janssens'],
+  },
+  nl: {
+    first: ['Daan', 'Sem', 'Bram', 'Thijs', 'Luuk', 'Jesse', 'Milan', 'Ruben', 'Stijn', 'Joey', 'Wout', 'Jurriën', 'Teun', 'Xavi', 'Quinten'],
+    last: ['de Jong', 'Jansen', 'de Vries', 'van den Berg', 'Bakker', 'Visser', 'Smit', 'Meijer', 'de Boer', 'Mulder', 'Bos', 'Vos', 'Dekker', 'van Dijk', 'Hendriks'],
+  },
+  slav: {
+    first: ['Luka', 'Ivan', 'Marko', 'Nikola', 'Josip', 'Mateusz', 'Jakub', 'Tomáš', 'Andriy', 'Dušan', 'Filip', 'Piotr', 'Ondřej', 'Mykola', 'Stefan'],
+    last: ['Kovač', 'Petrović', 'Nowak', 'Horvat', 'Kowalski', 'Novák', 'Jovanović', 'Shevchuk', 'Babić', 'Wiśniewski', 'Dvořák', 'Bondarenko', 'Marković', 'Lewandowicz', 'Perić'],
+  },
+  nord: {
+    first: ['Erik', 'Lars', 'Magnus', 'Oskar', 'Viktor', 'Emil', 'Kasper', 'Mathias', 'Sander', 'Jonas', 'Rasmus', 'Henrik', 'Alexander', 'Sigurd', 'Anton'],
+    last: ['Hansen', 'Johansson', 'Nielsen', 'Larsen', 'Andersen', 'Lindqvist', 'Berg', 'Holm', 'Pedersen', 'Karlsson', 'Eriksen', 'Dahl', 'Lund', 'Nyström', 'Haugen'],
+  },
+  tr: {
+    first: ['Emre', 'Burak', 'Arda', 'Kerem', 'Mert', 'Cengiz', 'Hakan', 'Ozan', 'Yusuf', 'Oğuz', 'Barış', 'Kaan', 'Berkay', 'Salih', 'Orkun'],
+    last: ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç'],
   },
 };
-const LEAGUE_NAT = { pt1: 'pt', pt2: 'pt', eng: 'en', esp: 'es', ita: 'it', ger: 'de', fra: 'fr' };
+const LEAGUE_NAT = { pt1: 'pt', pt2: 'pt', eng: 'en', eng2: 'en', esp: 'es', ita: 'it', ger: 'de', fra: 'fr', ned: 'nl', bel: 'fr', bra: 'pt', bra2: 'pt' };
 
-// [posição, peso de golos, peso de assistências]
+// [posição, peso de golos, peso de assistências, bónus de qualidade]
 const TEMPLATE = [
-  ['GR', 0, 0.01],
-  ['PL', 0.3, 0.08], ['PL', 0.16, 0.06],
-  ['EXT', 0.13, 0.16], ['EXT', 0.1, 0.14],
-  ['MO', 0.1, 0.2], ['MC', 0.06, 0.14], ['MC', 0.04, 0.1],
-  ['DC', 0.04, 0.02], ['DC', 0.03, 0.02], ['LAT', 0.02, 0.07], ['LAT', 0.02, 0.06],
+  ['GR', 0, 0.01, 1],
+  ['PL', 0.3, 0.08, 3], ['PL', 0.16, 0.06, 0],
+  ['EXT', 0.13, 0.16, 2], ['EXT', 0.1, 0.14, 0],
+  ['MO', 0.1, 0.2, 2], ['MC', 0.06, 0.14, 0], ['MC', 0.04, 0.1, -1],
+  ['DC', 0.04, 0.02, 1], ['DC', 0.03, 0.02, -1], ['LAT', 0.02, 0.07, 0], ['LAT', 0.02, 0.06, -1],
 ];
 
-function makeName(nat, used) {
-  const pool = NAMES[nat] || NAMES.pt;
-  for (let i = 0; i < 20; i++) {
-    const n = `${pick(pool.first)} ${pick(pool.last)}`;
+let seq = 0;
+const newId = (world) => { world.squadSeq = (world.squadSeq || 0) + 1; return `sp${world.squadSeq}`; };
+
+function makeName(pool, used) {
+  const p = NAMES[pool] || NAMES.pt;
+  for (let i = 0; i < 25; i++) {
+    const n = `${pick(p.first)} ${pick(p.last)}`;
     if (!used.has(n)) { used.add(n); return n; }
   }
-  return `${pick(pool.first)} ${pick(pool.last)} Jr.`;
+  return `${pick(p.first)} ${pick(p.last)} ${++seq}`;
 }
 
-function makeSquad(leagueId, used) {
-  const nat = LEAGUE_NAT[leagueId] || 'pt';
-  return TEMPLATE.map(([pos, gw, aw]) => ({
-    name: makeName(chance(0.2) ? pick(Object.keys(NAMES)) : nat, used),
-    pos, gw: gw * rand(0.7, 1.3), aw: aw * rand(0.7, 1.3), g: 0, a: 0, cs: 0,
-  }));
+function makePlayer(world, pool, used, slot, teamRating, young = false) {
+  const [pos, gw, aw, qb] = slot;
+  return {
+    id: newId(world), name: makeName(pool, used), pos,
+    gw: gw * rand(0.8, 1.15), aw: aw * rand(0.8, 1.2),
+    age: young ? randInt(17, 20) : randInt(18, 33),
+    ovr: Math.round(clamp(teamRating + qb + rand(-4, 4) - (young ? 6 : 0), 45, 95)),
+  };
 }
+
+const teamRatingOf = (world, id) => world.clubRating[id] ?? NAT_TEAMS[id]?.baseRating ?? 70;
 
 export function ensureSquads(world) {
-  if (world.squads) return;
   const used = new Set();
-  world.squads = {};
-  for (const id of Object.keys(world.clubRating)) world.squads[id] = makeSquad(world.clubLeague[id], used);
+  if (!world.squads) world.squads = {};
+  for (const sq of Object.values(world.squads)) for (const pl of sq) used.add(pl.name);
+  const ensureTeam = (id, pool) => {
+    if (!world.squads[id]) {
+      world.squads[id] = TEMPLATE.map((slot) => makePlayer(world, chance(0.2) && !NAT_TEAMS[id] ? pick(Object.keys(NAMES)) : pool, used, slot, teamRatingOf(world, id)));
+      return;
+    }
+    // gravações antigas: completar id, idade e qualidade
+    world.squads[id].forEach((pl, i) => {
+      if (!pl.id) pl.id = newId(world);
+      if (pl.age == null) pl.age = randInt(18, 33);
+      if (pl.ovr == null) pl.ovr = Math.round(teamRatingOf(world, id) + (TEMPLATE[i]?.[3] || 0) + rand(-4, 4));
+    });
+  };
+  for (const id of Object.keys(world.clubRating)) ensureTeam(id, LEAGUE_NAT[world.clubLeague[id]] || 'pt');
+  for (const t of Object.values(NAT_TEAMS)) ensureTeam(t.id, t.pool);
 }
 
-export function resetSquadStats(world) {
-  if (!world.squads) return;
-  for (const sq of Object.values(world.squads)) for (const pl of sq) { pl.g = 0; pl.a = 0; pl.cs = 0; }
+// Fim de época: envelhecer, evoluir/declinar e substituir quem se retira
+export function ageSquads(world) {
+  const used = new Set();
+  for (const sq of Object.values(world.squads)) for (const pl of sq) used.add(pl.name);
+  for (const [id, sq] of Object.entries(world.squads)) {
+    const tr = teamRatingOf(world, id);
+    sq.forEach((pl, i) => {
+      pl.age++;
+      if (pl.age <= 23) pl.ovr += randInt(1, 3);
+      else if (pl.age >= 31) pl.ovr -= randInt(1, 3);
+      pl.ovr = Math.round(clamp(pl.ovr + (tr - pl.ovr) * 0.15, 45, 95));
+      if (pl.age >= 35 && chance(0.6)) {
+        const pool = NAT_TEAMS[id]?.pool || LEAGUE_NAT[world.clubLeague[id]] || 'pt';
+        sq[i] = makePlayer(world, pool, used, TEMPLATE[i] || TEMPLATE[6], tr, true);
+      }
+    });
+  }
 }
 
 function weighted(list, key, exclude) {
@@ -76,64 +127,22 @@ function weighted(list, key, exclude) {
   return pool[pool.length - 1];
 }
 
-export const keeper = (world, clubId) => world.squads?.[clubId]?.find((x) => x.pos === 'GR');
+export const keeper = (world, teamId) => world.squads?.[teamId]?.find((x) => x.pos === 'GR');
+export const pickScorer = (world, teamId) => { const sq = world.squads?.[teamId]; return sq ? weighted(sq, 'gw') : null; };
+export const pickAssister = (world, teamId, exclude) => { const sq = world.squads?.[teamId]; return sq ? weighted(sq, 'aw', exclude) : null; };
 
-// Escolhe quem marca (para o relato do jogo)
-export function pickScorer(world, clubId) {
-  const sq = world.squads?.[clubId];
-  return sq ? weighted(sq, 'gw') : null;
-}
-
-// Credita um golo: scorer = objeto do plantel (ou null se foi o jogador do utilizador)
-export function creditGoal(world, clubId, scorer, { assistByUser = false, assistChance = 0.72 } = {}) {
-  const sq = world.squads?.[clubId];
-  if (!sq) return;
-  if (scorer) scorer.g++;
-  if (!assistByUser && chance(assistChance)) {
-    const a = weighted(sq, 'aw', scorer);
-    if (a) a.a++;
-  }
-}
-
-// Jogos simulados (sem o utilizador)
-export function creditSimMatch(world, h, a, gh, ga) {
-  if (!world.squads) return;
-  for (let i = 0; i < gh; i++) creditGoal(world, h, pickScorer(world, h));
-  for (let i = 0; i < ga; i++) creditGoal(world, a, pickScorer(world, a));
-  if (ga === 0) { const k = keeper(world, h); if (k) k.cs++; }
-  if (gh === 0) { const k = keeper(world, a); if (k) k.cs++; }
-}
-
-export function findPlayer(world, clubId, name) {
+export function findPlayer(world, teamId, name) {
   const clean = (name || '').replace(/\s*\(.*\)$/, '');
-  return world.squads?.[clubId]?.find((x) => x.name === clean) || null;
+  return world.squads?.[teamId]?.find((x) => x.name === clean) || null;
 }
 
 // Transferência entre plantéis (usada pelas notícias): troca um jogador do vendedor com um do comprador
 export function moveSquadPlayer(world, from, to) {
   const sf = world.squads?.[from], st = world.squads?.[to];
   if (!sf || !st) return null;
-  const candidates = sf.filter((x) => x.pos !== 'GR');
-  const pl = pick(candidates);
-  const samePos = st.filter((x) => x.pos === pl.pos);
-  const out = samePos.sort((x, y) => x.gw - y.gw)[0] || pick(st.filter((x) => x.pos !== 'GR'));
+  const pl = pick(sf.filter((x) => x.pos !== 'GR'));
+  const out = st.filter((x) => x.pos === pl.pos).sort((x, y) => x.gw - y.gw)[0] || pick(st.filter((x) => x.pos !== 'GR'));
   sf[sf.indexOf(pl)] = out;
   st[st.indexOf(out)] = pl;
   return pl;
-}
-
-// Tabela de líderes de uma liga. Inclui o utilizador se jogar nessa liga.
-export function leagueLeaders(state, leagueId, n = 10) {
-  const w = state.world;
-  const rows = [];
-  for (const [clubId, sq] of Object.entries(w.squads || {})) {
-    if (w.clubLeague[clubId] !== leagueId) continue;
-    for (const pl of sq) rows.push({ name: pl.name, pos: pl.pos, clubId, g: pl.g, a: pl.a, cs: pl.cs });
-  }
-  const p = state.player;
-  if (p && p.contract && w.clubLeague[p.contract.clubId] === leagueId) {
-    rows.push({ name: p.name, pos: p.position, clubId: p.contract.clubId, g: p.season.goals, a: p.season.assists, cs: 0, me: true });
-  }
-  const top = (key, filter = () => true) => rows.filter((r) => filter(r) && r[key] > 0).sort((x, y) => y[key] - x[key] || (x.me ? -1 : 0)).slice(0, n);
-  return { goals: top('g'), assists: top('a'), cleanSheets: top('cs', (r) => r.pos === 'GR') };
 }

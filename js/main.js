@@ -6,6 +6,8 @@ import { renderMain, renderRetired, checkBlocking } from './ui/screens.js';
 import { renderMatchScreen, mountMatch } from './ui/matchui.js';
 import { ensureShop } from './shop.js';
 import { ensureSquads } from './squads.js';
+import { ensureComps } from './season.js';
+import { simulateCompsWeek } from './comps.js';
 import { applyTheme } from './ui/theme.js';
 
 const root = document.getElementById('app');
@@ -50,6 +52,6 @@ document.addEventListener('input', (e) => {
 });
 
 app.state = load();
-if (app.state) { ensureShop(app.state); ensureSquads(app.state.world); }
+if (app.state) { ensureShop(app.state); ensureSquads(app.state.world); ensureComps(app.state.world, simulateCompsWeek); }
 render();
 checkBlocking();
