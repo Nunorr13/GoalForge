@@ -12,6 +12,7 @@ const TRAINING_TEXT = {
   fisico: 'Força e resistência. Gastas menos energia nos jogos e ganhas duelos.',
   defesa: 'Posicionamento, marcação e desarme. Ajuda nos carrinhos (a zona verde fica maior) e em manter a posição.',
   aereo: 'Saltos e cabeceamentos. Útil para cortar cruzamentos e marcar de cabeça.',
+  resistencia: 'Corrida contínua e intervalada. Não conta para o overall, mas com mais Resistência os treinos cansam menos (com 99 aguentas 3 treinos intensos) e jogas mais minutos antes de o treinador te substituir (com 50 sais por volta dos 60-70 minutos).',
 };
 
 function attrsOf(t) {
@@ -61,6 +62,9 @@ export function helpTab() {
         <li><b>Papel na equipa:</b> decide a probabilidade de seres titular. O treinador revê-o de 6 em 6 jornadas e fala contigo antes de mudar.</li>
         <li><b>Reputação:</b> sobe com boas notas, golos, assistências e (nos defesas) jogos sem sofrer. Ligas maiores valem mais.</li>
         <li><b>Transferências:</b> há janela no inverno (a meio da época, sobretudo clubes do mesmo país) e no verão. O salto máximo depende da reputação, do teu nível e da tua época.</li>
+        <li><b>Equipa B:</b> se jogas numa equipa B e estás em grande forma, o treinador da equipa principal pode chamar-te para alguns jogos. Com 3 boas exibições lá, recebes uma proposta para ficar de vez.</li>
+        <li><b>Lesões:</b> vão de uma simples dor muscular (sem paragem) a uma rotura do ligamento cruzado (20 a 34 semanas). Sessões de Recuperação podem encurtar a paragem, sobretudo nas lesões longas.</li>
+        <li><b>Manipulação de resultados:</b> podes ser abordado para perder um jogo a troco de dinheiro. Se aceitares, há 5 a 20% de hipótese de seres apanhado (12 jogos de castigo, multa e fim dos patrocínios). Denunciar melhora a tua imagem.</li>
         <li><b>Rumores 🗣️:</b> se um clube aparece nos rumores, tem mais hipóteses de fazer uma proposta na janela seguinte.</li>
       </ul>
     </div>
@@ -78,6 +82,7 @@ export function helpTab() {
       <ul class="small">
         <li><b>Os agentes vêm ter contigo:</b> quando a tua reputação se aproxima do nível de um agente melhor, ele envia uma proposta (com a comissão e a duração) para as Mensagens. Podes aceitar, recusar ou dispensar o atual.</li>
         <li>Um agente melhor cobra mais comissão (do salário e dos patrocínios), mas traz mais propostas, clubes melhores e salários mais altos. Só podes negociar propostas com um agente.</li>
+        <li><b>Patrocínios estranhos</b> (funerária, criptomoedas, app de encontros...) pagam mais, mas têm uma % de <b>controvérsia</b>: baixam a relação com os adeptos e tornam os clubes de topo mais desconfiados. Os patrocínios normais não têm efeito.</li>
         <li>No máximo <b>5 patrocinadores</b>, e só uma marca por categoria (sem conflitos de interesses). Os contratos duram 2 a 5 épocas.</li>
         <li>Patrocínios: semanal (seguro), mensal (+3%), anual (+12%, recebes no fim da época) ou entrada + mensal (35% já, total 8% menor). A marca rescinde se a tua reputação cair abaixo do mínimo.</li>
         <li>O <b>estilo</b> (carros, casa, luxo, gestor de imagem) aumenta as propostas e o valor dos patrocínios.</li>

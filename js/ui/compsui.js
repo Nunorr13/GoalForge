@@ -48,8 +48,11 @@ function leaderTable(title, icon, rows, valueOf, empty) {
 }
 
 function leadersHtml(s, compId) {
-  const L = compLeaders(s.world, compId, 10);
-  return `<h3 style="margin-top:16px">Estatísticas individuais</h3>
+  return leadersFrom(compLeaders(s.world, compId, 10), 'Estatísticas individuais');
+}
+
+function leadersFrom(L, title) {
+  return `<h3 style="margin-top:16px">${title}</h3>
   <div class="grid leaders-grid">
     ${leaderTable('Melhores marcadores', '⚽', L.goals, (r) => r.g, 'Ainda sem golos.')}
     ${leaderTable('Assistências', '🎯', L.assists, (r) => r.a, 'Ainda sem assistências.')}
@@ -61,8 +64,24 @@ function leadersHtml(s, compId) {
 
 // ---------- Detalhe ----------
 
+function lastSeasonLeague(s, lid) {
+  const ls = s.world.lastSeason;
+  const rows = ls?.tables?.[lid];
+  if (!rows) return null;
+  const myClub = s.player.contract.clubId;
+  const L = ls.leaders[lid] || { goals: [], assists: [], cleanSheets: [], average: [], minApps: 0 };
+  return `<div class="card" style="overflow:auto">
+      <h2>${leagueIcon(lid)} ${h(compInfo(lid).name)} <span class="muted small">classificação final ${seasonLabel(ls.year)}</span></h2>
+      <p class="tiny muted">Estás no defeso: a nova época ainda não começou, por isso vês a classificação final da época passada.</p>
+      <table><thead><tr><th>#</th><th>Clube</th><th class="num">J</th><th class="num">V</th><th class="num">E</th><th class="num">D</th><th class="num">GM</th><th class="num">GS</th><th class="num">DG</th><th class="num">Pts</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr class="${r.id === myClub ? 'me' : ''}"><td>${i + 1}${i === 0 ? ' 🏆' : ''}</td><td>${badge(r.id, 18)} ${h(clubName(r.id))}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td><td class="num">${r.gf}</td><td class="num">${r.ga}</td><td class="num">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="num"><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>
+    </div>
+    ${leadersFrom(L, `Estatísticas finais ${seasonLabel(ls.year)}`)}`;
+}
+
 function leagueDetail(s, lid) {
   const w = s.world;
+  if (s.phase === 'offseason') { const last = lastSeasonLeague(s, lid); if (last) return last; }
   const league = w.leagues[lid];
   const st = standings(league);
   const myClub = s.player.contract.clubId;
@@ -111,11 +130,13 @@ function cupDetail(s, compId) {
   const info = compInfo(compId);
   if (!c) return `<div class="card"><h2>${info.icon} ${h(info.name)}</h2><p class="muted">Ainda não há edição desta competição.</p></div>`;
   const highlight = [s.player.contract.clubId, nationOf(s)];
+  const prev = s.world.lastSeason?.champions?.[compId];
   const status = c.champion ? `🏆 Vencedor: <b>${h(clubName(c.champion))}</b>`
     : c.rounds && c.rounds.length ? `Fase atual: <b>${h(c.rounds[c.rounds.length - 1].name)}</b>` : c.groups ? 'Fase de grupos' : '';
   const weeks = (c.summer ? [] : [...(c.groupWeeks || []), ...((c.rounds || []).map((r) => r.week))]).filter((x) => x >= w.week);
   return `<div class="card"><h2>${info.icon} ${h(c.name)} <span class="muted small">${c.summer ? 'verão' : seasonLabel(w.year)}</span></h2>
       <p>${status}${!c.champion && weeks.length ? ` · próximo jogo na jornada ${Math.min(...weeks) + 1}` : ''}${c.summer ? ' · torneio de verão (jogado antes da nova época)' : ''}</p>
+      ${prev && !c.summer ? `<p class="small muted">Vencedor da época passada (${seasonLabel(s.world.lastSeason.year)}): ${badge(prev, 14)} <b>${h(clubName(prev))}</b></p>` : ''}
       ${c.waiting && c.waiting.length && c.rounds.length === 1 ? `<p class="tiny muted">${c.waiting.length} equipas entram diretamente na ronda seguinte.</p>` : ''}
     </div>
     ${c.groups ? `<div class="grid groups-grid" style="margin-top:12px">${c.groups.map((g) => groupTable(g, highlight)).join('')}</div>` : ''}

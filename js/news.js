@@ -142,7 +142,13 @@ const AD_SLOGANS = {
   roupa: (b, p) => `Veste-te como ${p}. Nova coleção **${b}** já nas lojas.`,
   tecnologia: (b, p) => `Os golos de ${p}, no ecrã do teu **${b}**. Tecnologia de campeão.`,
   banco: (b, p) => `**${b}**: o banco que acredita no talento. Como ${p}.`,
-  comida: (b, p) => `O hambúrguer preferido de ${p} depois do treino? **${b}**. Pede já!`,
+  comida: (b, p) => `O petisco preferido de ${p} depois do treino? **${b}**. Pede já!`,
+  funeraria: (b, p) => `**${b}**: porque um dia todos penduramos as chuteiras. ${p} já tratou do seu plano.`,
+  cripto: (b, p) => `${p} confia na **${b}**. Para a lua e mais além! (o valor pode descer... muito)`,
+  saude: (b, p) => `Até os pés de ${p} sofrem. **${b}** — chuteiras sem dor.`,
+  encontros: (b, p) => `${p} encontrou o amor? Descobre na **${b}**. 💘`,
+  seguros: (b, p) => `**${b}**: cobrimos quase tudo. ${p} acha que sim.`,
+  beleza: (b, p) => `O segredo do penteado de ${p}? **${b}**. Ninguém nota a diferença!`,
 };
 
 export function sponsorAd(state, brandId, isNew = false) {

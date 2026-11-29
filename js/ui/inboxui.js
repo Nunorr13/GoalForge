@@ -4,7 +4,7 @@ import { CLUBS } from '../data/leagues.js';
 import { BRANDS } from '../data/content.js';
 import { seasonLabel } from '../season.js';
 import { repairItem } from '../shop.js';
-import { acceptAgent } from '../career.js';
+import { acceptAgent, acceptFirstTeam } from '../career.js';
 import { AGENTS } from '../data/content.js';
 import { money } from '../utils.js';
 
@@ -42,15 +42,16 @@ function addressOf(m) {
   return `${slug(from)}@mail.goalforge`;
 }
 
-const KIND_ICON = { coach: '🧢', sponsor: '💼', event: '📣', repair: '🔧', agent: '🤝', info: '✉️' };
+const KIND_ICON = { coach: '🧢', sponsor: '💼', event: '📣', repair: '🔧', agent: '🤝', firstteam: '⬆️', info: '✉️' };
 
 function needsAnswer(m) {
-  return !m.resolved && ['coach', 'event', 'sponsor', 'repair', 'agent'].includes(m.kind);
+  return !m.resolved && ['coach', 'event', 'sponsor', 'repair', 'agent', 'firstteam'].includes(m.kind);
 }
 
 export function sponsorPlansHtml(m) {
   const d = m.data;
-  return `<div class="plans">${d.plans.map((pl) => `<button class="btn" data-action="sponsor-accept" data-id="${m.id}" data-plan="${pl.id}">${h(pl.label)}<small>${money(pl.total)}/época${pl.upfront ? ` · entrada ${money(pl.total * d.years * pl.upfront)}` : ''}</small></button>`).join('')}
+  const c = BRANDS.find((b) => b.id === d.brandId)?.controversy || 0;
+  return `${c ? `<div class="banner ${c >= 50 ? 'y' : ''}" style="margin:8px 0"><span>⚠️ Patrocínio polémico: <b>${c}% de controvérsia</b>. Paga mais, mas os adeptos não gostam e os clubes de topo ficam de pé atrás.</span></div>` : ''}<div class="plans">${d.plans.map((pl) => `<button class="btn" data-action="sponsor-accept" data-id="${m.id}" data-plan="${pl.id}">${h(pl.label)}<small>${money(pl.total)}/época${pl.upfront ? ` · entrada ${money(pl.total * d.years * pl.upfront)}` : ''}</small></button>`).join('')}
     <button class="btn danger" data-action="msg-reject" data-id="${m.id}">Recusar</button></div>
     <p class="tiny muted" style="margin-top:6px">Expira na jornada ${d.expires + 1}.</p>`;
 }
@@ -68,6 +69,7 @@ function closingFor(m) {
 
 function actionsFor(s, m) {
   if (m.kind === 'sponsor' && !m.resolved) return sponsorPlansHtml(m);
+  if (m.kind === 'firstteam' && !m.resolved) return `<div class="row"><button class="btn primary" data-action="firstteam-accept" data-id="${m.id}">⬆️ Aceitar a promoção</button><button class="btn" data-action="msg-reject" data-id="${m.id}">Ficar na equipa B</button></div>`;
   if (m.kind === 'agent' && !m.resolved) return `<div class="row"><button class="btn primary" data-action="agent-accept" data-id="${m.id}">🤝 Aceitar (${Math.round(m.data.commission * 100)}% de comissão)</button><button class="btn danger" data-action="msg-reject" data-id="${m.id}">Recusar</button></div><p class="tiny muted" style="margin-top:6px">Expira na jornada ${m.data.expires + 1}.</p>`;
   if ((m.kind === 'coach' || m.kind === 'event') && !m.resolved) return `<div class="row"><button class="btn primary" data-action="open-decision" data-id="${m.id}">Responder</button></div>`;
   if (m.kind === 'repair' && !m.resolved) {
@@ -143,6 +145,13 @@ export function inboxTab(s) {
 }
 
 register({
+  'firstteam-accept': (d) => {
+    const m = app.state.inbox.find((x) => x.id === d.id);
+    if (!m) return;
+    acceptFirstTeam(app.state, m);
+    app.save(); app.render();
+    toast('Promovido à equipa principal!');
+  },
   'agent-accept': (d) => {
     const m = app.state.inbox.find((x) => x.id === d.id);
     if (!m) return;

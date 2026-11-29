@@ -8,6 +8,7 @@ export const ATTRS = {
   def: { name: 'Defesa', short: 'DEF' },
   cab: { name: 'Cabeceamento', short: 'CAB' },
   fis: { name: 'Físico', short: 'FIS' },
+  res: { name: 'Resistência', short: 'RES' }, // não entra no overall: define o cansaço nos treinos e os minutos em jogo
 };
 export const ATTR_KEYS = Object.keys(ATTRS);
 
@@ -56,6 +57,7 @@ export const TRAININGS = {
   fisico: { name: 'Físico e força', icon: '🏋️', attrs: { fis: 0.8, vel: 0.2 } },
   defesa: { name: 'Defesa e marcação', icon: '🛡️', attrs: { def: 0.8, fis: 0.2 } },
   aereo: { name: 'Jogo aéreo', icon: '🦒', attrs: { cab: 0.8, fis: 0.2 } },
+  resistencia: { name: 'Resistência', icon: '🫁', attrs: { res: 0.8, fis: 0.2 } },
 };
 
 export const INTENSITIES = {
@@ -99,10 +101,22 @@ export const BRANDS = [
   { id: 'orbita', name: 'Órbita Tech', cat: 'tecnologia', minRep: 55, prestige: 1.3 },
   { id: 'nexo', name: 'Nexo Banco', cat: 'banco', minRep: 50, prestige: 1.2 },
   { id: 'gula', name: 'Gula Burger', cat: 'comida', minRep: 15, prestige: 0.8 },
+  // Patrocínios "estranhos": pagam mais, mas têm controvérsia (0-100%).
+  // Afetam os adeptos e a forma como os clubes de topo te veem.
+  { id: 'pazeterna', name: 'Funerária Paz Eterna', cat: 'funeraria', minRep: 5, prestige: 0.9, controversy: 45 },
+  { id: 'lunacoin', name: 'LunaCoin (cripto)', cat: 'cripto', minRep: 20, prestige: 1.4, controversy: 70 },
+  { id: 'pefeliz', name: 'Pomada Anti-Calos Pé Feliz', cat: 'saude', minRep: 5, prestige: 0.8, controversy: 25 },
+  { id: 'sultao', name: 'Kebab Sultão 24h', cat: 'comida', minRep: 5, prestige: 0.7, controversy: 15 },
+  { id: 'cupido', name: 'Cupido — App de Encontros', cat: 'encontros', minRep: 15, prestige: 1.1, controversy: 40 },
+  { id: 'xtreme', name: 'X-Treme Energético Radioativo', cat: 'bebidas', minRep: 10, prestige: 1.0, controversy: 55 },
+  { id: 'talvez', name: 'Seguros Talvez', cat: 'seguros', minRep: 10, prestige: 0.9, controversy: 35 },
+  { id: 'ultracueca', name: 'Cuecas Ultra-Conforto', cat: 'roupa', minRep: 5, prestige: 0.8, controversy: 30 },
+  { id: 'perucapro', name: 'Peruca Pro Premium', cat: 'beleza', minRep: 10, prestige: 0.9, controversy: 50 },
 ];
 export const BRAND_CATS = {
   chuteiras: 'Chuteiras', bebidas: 'Bebidas', relogios: 'Relógios', automoveis: 'Automóveis',
   roupa: 'Moda', tecnologia: 'Tecnologia', banco: 'Banca', comida: 'Restauração',
+  funeraria: 'Funerária', cripto: 'Criptomoedas', saude: 'Saúde', encontros: 'Encontros', seguros: 'Seguros', beleza: 'Beleza',
 };
 
 // A loja (bens materiais) está em js/data/shop.js

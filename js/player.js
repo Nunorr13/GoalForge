@@ -6,7 +6,7 @@ import { clamp, rand, chance, pick, randInt } from './utils.js';
 export function overall(attrs, pos) {
   const w = POSITIONS[pos].weights;
   let s = 0;
-  for (const k of ATTR_KEYS) s += (w[k] || 0) * attrs[k];
+  for (const k of ATTR_KEYS) if (w[k]) s += w[k] * (attrs[k] ?? 50);
   return s;
 }
 export const ovr = (p) => Math.round(overall(p.attrs, p.position));
@@ -101,6 +101,15 @@ export function addXp(p, attr, amount) {
 
 const BASE_XP = 0.1;
 
+// Resistência: quanto mais alta, menos energia gastam os treinos (99 = ~70% do custo, 50 = custo normal)
+export const staminaMult = (p) => clamp(1.3 - ((p.attrs.res ?? 50) / 100) * 0.6, 0.65, 1.15);
+export const trainingEnergy = (p, intensity) => Math.round(INTENSITIES[intensity].energy * staminaMult(p));
+
+// Gravações antigas: criar o atributo Resistência
+export function ensurePlayer(p) {
+  if (p.attrs.res == null) p.attrs.res = Math.round(clamp(p.attrs.fis * 0.8 + 10, 30, 95));
+}
+
 // Um dia de treino. Devolve resumo.
 export function trainDay(p, plan) {
   const t = TRAININGS[plan.type];
@@ -114,7 +123,9 @@ export function trainDay(p, plan) {
     res.note = 'Lesionado — só recuperação.';
     if (plan.type === 'recuperacao' && p.injury.weeks > 0 && chance(0.3 + (fx.injuryHeal ? 0.15 : 0))) {
       p.injury.weeks -= 1;
-      res.note = 'Fisioterapia correu bem: menos uma semana de paragem.';
+      // lesões longas: muita recuperação pode encurtar ainda mais
+      if (p.injury.weeks >= 6 && chance(0.25)) p.injury.weeks -= 1;
+      res.note = 'Fisioterapia correu bem: menos tempo de paragem.';
       res.healed = true;
     }
     res.energyAfter = p.energy;
@@ -149,26 +160,37 @@ export function trainDay(p, plan) {
     res.injury = injure(p, 'treino');
   }
 
-  p.energy = clamp(p.energy + it.energy + baseRecovery, 0, 100);
+  p.energy = clamp(p.energy + trainingEnergy(p, plan.intensity) + baseRecovery, 0, 100);
   res.energyAfter = p.energy;
   return res;
 }
 
-const INJURIES = [
-  { name: 'Contratura muscular', weeks: [1, 2] },
-  { name: 'Entorse no tornozelo', weeks: [2, 4] },
-  { name: 'Distensão na coxa', weeks: [2, 5] },
-  { name: 'Lesão no joelho', weeks: [4, 8] },
-  { name: 'Rotura muscular', weeks: [5, 9] },
+// Lesões: as leves são comuns, as graves raras. weeks = jogos/semanas de paragem.
+export const INJURIES = [
+  { name: 'Dor muscular', weeks: [0, 1], weight: 34, training: true },
+  { name: 'Pancada no tornozelo', weeks: [0, 1], weight: 18, training: true },
+  { name: 'Contratura muscular', weeks: [1, 2], weight: 18, training: true },
+  { name: 'Entorse no tornozelo', weeks: [2, 4], weight: 11, training: true },
+  { name: 'Distensão na coxa', weeks: [3, 5], weight: 8, training: true },
+  { name: 'Lesão no menisco', weeks: [5, 8], weight: 5 },
+  { name: 'Rotura muscular', weeks: [6, 10], weight: 3 },
+  { name: 'Fratura no pé', weeks: [8, 12], weight: 2 },
+  { name: 'Rotura do ligamento cruzado (LCA)', weeks: [20, 34], weight: 1 },
 ];
 
+// Devolve a lesão. Se for só uma pancada (0 semanas), o jogador não fica de fora.
 export function injure(p, where) {
   const fx = effects(p);
-  const inj = pick(INJURIES.slice(0, chance(0.75) ? 3 : 5));
+  const pool = INJURIES.filter((i) => where !== 'treino' || i.training);
+  const total = pool.reduce((s, i) => s + i.weight, 0);
+  let r = Math.random() * total;
+  let inj = pool[0];
+  for (const i of pool) { r -= i.weight; if (r <= 0) { inj = i; break; } }
   let weeks = randInt(inj.weeks[0], inj.weeks[1]);
-  if (fx.injuryHeal) weeks = Math.max(1, weeks - 1);
-  p.injury = { name: inj.name, weeks, where };
-  return p.injury;
+  if (fx.injuryHeal && weeks > 1) weeks -= weeks >= 10 ? 3 : 1;
+  const out = { name: inj.name, weeks, where, serious: weeks >= 8 };
+  if (weeks > 0) p.injury = out;
+  return out;
 }
 
 // XP de jogo: minutos jogados fazem evoluir atributos-chave da posição
@@ -176,6 +198,7 @@ export function matchXp(p, minutes, rating) {
   const w = POSITIONS[p.position].weights;
   const amount = 0.4 * (minutes / 90) * clamp(rating / 6.5, 0.6, 1.5) * ageFactor(p.age);
   for (const k of ATTR_KEYS) addXp(p, k, amount * (w[k] || 0) * 1.6);
+  addXp(p, 'res', amount * 0.25); // jogar também dá resistência
   // grandes exibições aumentam o teto do jogador (sobretudo em jovem)
   const af = ageFactor(p.age);
   const cap = Math.min(99, (p.potentialBase || p.potential) + 7);

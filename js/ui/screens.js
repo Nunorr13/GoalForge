@@ -3,13 +3,13 @@ import { app, register, runAction, h, badge, clubName, ratingTag, bar, energyCls
 import { avatarSvg } from '../avatar.js';
 import { ATTRS, ATTR_KEYS, POSITIONS, TRAININGS, INTENSITIES, WEEK_DAYS, ROLES, AGENTS, BRANDS, BRAND_CATS, NATIONS } from '../data/content.js';
 import { CLUBS, LEAGUES, leagueById } from '../data/leagues.js';
-import { ovr, overall, effects, style, weeklyUpkeep, potentialLabel, trainDay, effectivePlan } from '../player.js';
+import { ovr, overall, effects, style, weeklyUpkeep, potentialLabel, trainDay, effectivePlan, trainingEnergy, ensurePlayer } from '../player.js';
 import { standings, findFixture, seasonLabel } from '../season.js';
 import { createMatch, startChance, form } from '../match.js';
 import {
   agentOf, seasonRounds, playerLeague, marketValue, repLabel, reachInfo, negotiate, acceptOffer,
   blockingMessage, COACH_OPTIONS, resolveCoach, eventOptions, resolveEvent, acceptSponsor, rejectMessage,
-  fireAgent, requestTransfer, MAX_SPONSORS, prepareWeekQueue, canStartSeason, startNewSeason, retire, sponsorAnnualValue,
+  fireAgent, requestTransfer, MAX_SPONSORS, prepareWeekQueue, firstTeamFixture, controversy, canStartSeason, startNewSeason, retire, sponsorAnnualValue,
 } from '../career.js';
 import { money, avg, sum, clamp } from '../utils.js';
 import { exportSave, importSave, clearSave } from '../storage.js';
@@ -105,7 +105,7 @@ function projectEnergy(p, plan) {
     const before = e;
     if (p.injury) e += (t.rest ? t.energy : 8) + 5 + fx.recovery;
     else if (t.rest) e += t.energy + 5 + fx.recovery;
-    else e += INTENSITIES[d.intensity].energy + 5 + fx.recovery;
+    else e += trainingEnergy(p, d.intensity) + 5 + fx.recovery;
     e = clamp(e, 0, 100);
     return { before, after: e, risky: !t.rest && !p.injury && before < 45 && d.intensity !== 'leve' };
   });
@@ -164,7 +164,7 @@ function weekTab(s) {
 
   return `${banners.join('')}
   <div class="grid g2">
-    <div class="card"><h3>Próximo jogo · Jornada ${s.world.week + 1}</h3>${nextMatch}${extraGamesHtml(s)}</div>
+    <div class="card"><h3>Próximo jogo · Jornada ${s.world.week + 1}</h3>${s.firstTeamCall ? `<div class="banner" style="margin-bottom:10px"><span>⬆️ Esta semana jogas pela <b>equipa principal</b>: ${badge(s.firstTeamCall, 16)} ${h(clubName(s.firstTeamCall))}</span></div>` : ''}${nextMatch}${extraGamesHtml(s)}</div>
     <div class="card"><h3>Estado</h3>
       <div class="kv">
         <span>Energia</span><b>${Math.round(p.energy)}%</b>
@@ -274,7 +274,7 @@ function offerCard(s, o) {
   const lg = leagueById(s.world.clubLeague[o.clubId]);
   const agent = agentOf(s.player);
   return `<div class="card col ${o.renewal ? 'hl' : ''}">
-    <div class="offer">${badge(o.clubId, 40)}<div><b>${h(clubName(o.clubId))}</b><div class="tiny muted">${lg.flag} ${h(lg.name)} · Força ${Math.round(s.world.clubRating[o.clubId])}${o.renewal ? ' · <span class="green">Renovação</span>' : ''}</div></div></div>
+    <div class="offer">${badge(o.clubId, 40)}<div><b>${h(clubName(o.clubId))}</b><div class="tiny muted">${lg.flag} ${h(lg.name)} · Força ${Math.round(s.world.clubRating[o.clubId])}${o.renewal ? ' · <span class="green">Renovação</span>' : ''}</div>${lastPosition(s, o.clubId) ? `<div class="tiny">📍 Época passada: ${h(lastPosition(s, o.clubId))}</div>` : ''}</div></div>
     <div class="kv">
       <span>Papel prometido</span><b>${ROLES[o.role].name}</b>
       <span>Salário bruto</span><b>${money(o.wage)}/sem.</b>
@@ -359,7 +359,7 @@ function sponsorsTab(s) {
   const active = p.sponsors.map((sp) => {
     const b = BRANDS.find((x) => x.id === sp.brandId);
     const planTxt = { semanal: 'Semanal', mensal: 'Mensal', anual: 'Anual', entrada: 'Entrada + mensal' }[sp.plan];
-    return `<tr><td><b>${h(b.name)}</b> <span class="tiny muted">${BRAND_CATS[b.cat]}</span></td><td>${planTxt}</td><td class="num">${money(sp.annual)}/época</td><td class="num">${seasonLabel(sp.endYear)}</td><td class="num">${sp.minRep}</td></tr>`;
+    return `<tr><td><b>${h(b.name)}</b> <span class="tiny muted">${BRAND_CATS[b.cat]}</span></td><td>${planTxt}</td><td class="num">${money(sp.annual)}/época</td><td class="num">${seasonLabel(sp.endYear)}</td><td class="num">${sp.minRep}</td><td class="num">${controversyTag(b.controversy || 0)}</td></tr>`;
   }).join('');
   return `<div class="grid g2">
     <div class="card"><h3>Imagem</h3>
@@ -368,7 +368,9 @@ function sponsorsTab(s) {
         <span>Reputação</span><b>${Math.round(p.reputation)}</b>
         <span>Valor estimado de um patrocínio</span><b>~${money(sponsorAnnualValue(s, { prestige: 1 }))}/época</b>
         <span>Comissão do agente</span><b>${Math.round(agent.commission * 100)}%</b>
+        <span>Controvérsia total</span><b>${controversyTag(controversy(p))}</b>
       </div>
+      ${controversy(p) ? `<p class="tiny ${controversy(p) > 60 ? 'red' : 'yellow'}" style="margin-top:6px">Patrocínios polémicos baixam a relação com os adeptos e tornam os clubes de topo mais desconfiados (menos propostas e menor alcance).</p>` : ''}
       <p class="tiny muted" style="margin-top:8px">Mais estilo (carros, casa, relógios, gestor de imagem) e mais reputação = mais propostas e mais valiosas. As marcas de luxo exigem estilo mínimo.</p>
     </div>
     <div class="card"><h3>Como funcionam os pagamentos</h3>
@@ -381,8 +383,13 @@ function sponsorsTab(s) {
   ${pending.length ? `<h2 style="margin-top:16px">Propostas pendentes</h2>${pending.map((m) => sponsorOfferHtml(s, m)).join('')}` : ''}
   <div class="card" style="margin-top:14px"><h3>Patrocínios ativos (${p.sponsors.length}/${MAX_SPONSORS})</h3>
     <p class="tiny muted">Máximo de ${MAX_SPONSORS} patrocinadores e apenas uma marca por categoria (não podes ter duas marcas de chuteiras, por exemplo).</p>
-    ${active ? `<table><thead><tr><th>Marca</th><th>Plano</th><th class="num">Valor</th><th class="num">Até</th><th class="num">Rep. mín.</th></tr></thead><tbody>${active}</tbody></table>` : '<p class="muted small">Ainda sem patrocínios. Joga bem e trabalha a tua imagem.</p>'}
+    ${active ? `<table><thead><tr><th>Marca</th><th>Plano</th><th class="num">Valor</th><th class="num">Até</th><th class="num">Rep. mín.</th><th class="num">Controvérsia</th></tr></thead><tbody>${active}</tbody></table>` : '<p class="muted small">Ainda sem patrocínios. Joga bem e trabalha a tua imagem.</p>'}
   </div>`;
+}
+
+export function controversyTag(c) {
+  const cls = c >= 50 ? 'r' : c >= 25 ? 'y' : c > 0 ? '' : 'g';
+  return `<span class="pill ${cls} tiny">${c ? `${c}%` : 'Nenhuma'}</span>`;
 }
 
 function sponsorOfferHtml(s, m) {
@@ -434,6 +441,39 @@ export function careerModalHtml(s) {
 
 // ---------- Defeso ----------
 
+const ordinal = (n) => `${n}.º`;
+
+// Posição final do clube na época que acabou (ex.: "4.º na Liga Inglesa")
+export function lastPosition(s, clubId) {
+  const ls = s.world.lastSeason;
+  if (!ls) return '';
+  for (const [lid, rows] of Object.entries(ls.tables)) {
+    const i = rows.findIndex((r) => r.id === clubId);
+    if (i >= 0) return `${ordinal(i + 1)} na ${compInfo(lid).name} (${rows[i].pts} pts)`;
+  }
+  return '';
+}
+
+function seasonStatsHtml(s) {
+  const ls = s.world.lastSeason;
+  if (!ls || !Object.keys(ls.me).length) return '';
+  const line = (r, key) => {
+    if (!r) return '<span class="muted">—</span>';
+    const top = r.top;
+    if (r.rank === 1) return `<b class="green">1.º</b> <span class="tiny muted">(líder)</span>`;
+    return `<b>${ordinal(r.rank)}</b> <span class="tiny muted">· líder: ${h(top.name)} (${h(clubName(top.teamId))}) com ${key === 'avg' ? Number(top.v).toFixed(2) : top.v}</span>`;
+  };
+  const rows = Object.entries(ls.me).sort((a, b) => b[1].apps - a[1].apps);
+  return `<div class="card" style="margin-top:14px;overflow:auto"><h3>📊 A tua época ${seasonLabel(ls.year)} por competição</h3>
+    <table><thead><tr><th>Competição</th><th class="num">Jogos</th><th class="num">Golos</th><th>Ranking golos</th><th class="num">Assist.</th><th>Ranking assist.</th><th class="num">Média</th><th>Ranking média</th></tr></thead>
+    <tbody>${rows.map(([cid, m]) => `<tr><td>${compInfo(cid).icon} ${h(compInfo(cid).name)}${ls.champions[cid] ? ` <span class="tiny muted">· 🏆 ${h(clubName(ls.champions[cid]))}</span>` : ''}</td>
+      <td class="num">${m.apps}</td><td class="num"><b>${m.g}</b></td><td>${m.g ? line(m.goals, 'g') : '<span class="muted">—</span>'}</td>
+      <td class="num"><b>${m.a}</b></td><td>${m.a ? line(m.assists, 'a') : '<span class="muted">—</span>'}</td>
+      <td class="num">${ratingTag(m.avg)}</td><td>${m.average ? line(m.average, 'avg') : '<span class="tiny muted">poucos jogos</span>'}</td></tr>`).join('')}</tbody></table>
+    <p class="tiny muted">As tabelas finais de todas as ligas estão no separador Competições.</p>
+  </div>`;
+}
+
 function offseasonTab(s) {
   const p = s.player;
   const r = s.seasonReport;
@@ -451,6 +491,7 @@ function offseasonTab(s) {
     ${lastH ? `<div class="kv" style="max-width:420px;margin-top:8px"><span>Jogos</span><b>${lastH.apps}</b><span>Golos / Assist.</span><b>${lastH.goals} / ${lastH.assists}</b><span>Nota média</span><span>${lastH.avgRating ? ratingTag(lastH.avgRating) : '–'}</span></div>` : ''}
     <p style="margin-top:10px">Tens agora <b>${p.age} anos</b> e overall <b>${ovr(p)}</b>. O mercado de verão está aberto.</p>
   </div>
+  ${seasonStatsHtml(s)}
   ${s.offers.length ? `<h2 style="margin-top:16px">Propostas (${s.offers.length})</h2><div class="grid g3">${s.offers.map((o) => offerCard(s, o)).join('')}</div>` : '<p class="muted" style="margin-top:14px">Sem propostas neste verão.</p>'}
   <div class="card row between" style="margin-top:16px">
     <div>${can ? `<p>Se não aceitares nenhuma proposta, continuas no ${h(clubName(p.contract.clubId))} (contrato até ${seasonLabel(p.contract.endYear)}).</p>` : '<p class="red">O teu contrato terminou. Tens de assinar por um clube para começar a época.</p>'}
@@ -519,7 +560,8 @@ register({
     if (m) { showDecision(m); return; }
     s.lastWeek = effectivePlan(s.plan).plan.map((d, i) => ({ day: WEEK_DAYS[i], ...trainDay(s.player, d) }));
     s.weekQueue = prepareWeekQueue(s);
-    s.match = createMatch(s);
+    const ft = firstTeamFixture(s);
+    s.match = ft ? createMatch(s, ft) : createMatch(s);
     s.phase = 'prematch';
     app.save(); app.render(); window.scrollTo(0, 0);
   },
@@ -619,7 +661,7 @@ register({
   import: async (d, el) => {
     const f = el.files[0];
     if (!f) return;
-    try { app.state = await importSave(f); ensureShop(app.state); ensureSquads(app.state.world); ensureComps(app.state.world, simulateCompsWeek); app.save(); closeModal(); app.render(); toast('Gravação importada.'); }
+    try { app.state = await importSave(f); ensurePlayer(app.state.player); ensureShop(app.state); ensureSquads(app.state.world); ensureComps(app.state.world, simulateCompsWeek); app.save(); closeModal(); app.render(); toast('Gravação importada.'); }
     catch { toast('Ficheiro inválido.'); }
   },
   'reset-ask': () => {
