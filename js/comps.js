@@ -11,13 +11,14 @@ import { shuffle, chance, pick } from './utils.js';
 export const CUP_DEFS = [
   { id: 'cup_pt', name: 'Taça Lusa', flag: '🇵🇹', leagues: ['pt1', 'pt2'] },
   { id: 'cup_eng', name: 'Taça Britânica', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', leagues: ['eng', 'eng2'] },
-  { id: 'cup_esp', name: 'Taça Espanhola', flag: '🇪🇸', leagues: ['esp'] },
+  { id: 'cup_esp', name: 'Taça Espanhola', flag: '🇪🇸', leagues: ['esp', 'esp2'] },
   { id: 'cup_ita', name: 'Taça Italiana', flag: '🇮🇹', leagues: ['ita'] },
-  { id: 'cup_ger', name: 'Taça Alemã', flag: '🇩🇪', leagues: ['ger'] },
+  { id: 'cup_ger', name: 'Taça Alemã', flag: '🇩🇪', leagues: ['ger', 'ger2'] },
   { id: 'cup_fra', name: 'Taça Francesa', flag: '🇫🇷', leagues: ['fra'] },
   { id: 'cup_ned', name: 'Taça Holandesa', flag: '🇳🇱', leagues: ['ned'] },
   { id: 'cup_bel', name: 'Taça Belga', flag: '🇧🇪', leagues: ['bel'] },
   { id: 'cup_bra', name: 'Taça do Brasil', flag: '🇧🇷', leagues: ['bra', 'bra2'] },
+  { id: 'cup_arg', name: 'Taça Argentina', flag: '🇦🇷', leagues: ['arg'] },
 ];
 
 export const EURO_DEFS = [

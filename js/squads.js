@@ -45,7 +45,7 @@ const NAMES = {
     last: ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç'],
   },
 };
-const LEAGUE_NAT = { pt1: 'pt', pt2: 'pt', eng: 'en', eng2: 'en', esp: 'es', ita: 'it', ger: 'de', fra: 'fr', ned: 'nl', bel: 'fr', bra: 'pt', bra2: 'pt' };
+const LEAGUE_NAT = { pt1: 'pt', pt2: 'pt', eng: 'en', eng2: 'en', esp: 'es', esp2: 'es', ita: 'it', ger: 'de', ger2: 'de', fra: 'fr', ned: 'nl', bel: 'fr', bra: 'pt', bra2: 'pt', arg: 'es' };
 
 // [posição, peso de golos, peso de assistências, bónus de qualidade]
 const TEMPLATE = [

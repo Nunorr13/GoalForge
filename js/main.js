@@ -5,6 +5,7 @@ import { initCreator, renderCreator } from './ui/creator.js';
 import { renderMain, renderRetired, checkBlocking } from './ui/screens.js';
 import { renderMatchScreen, mountMatch } from './ui/matchui.js';
 import { ensureShop } from './shop.js';
+import { ensurePlayer } from './player.js';
 import { ensureSquads } from './squads.js';
 import { ensureComps } from './season.js';
 import { simulateCompsWeek } from './comps.js';
@@ -52,6 +53,6 @@ document.addEventListener('input', (e) => {
 });
 
 app.state = load();
-if (app.state) { ensureShop(app.state); ensureSquads(app.state.world); ensureComps(app.state.world, simulateCompsWeek); }
+if (app.state) { ensurePlayer(app.state.player); ensureShop(app.state); ensureSquads(app.state.world); ensureComps(app.state.world, simulateCompsWeek); }
 render();
 checkBlocking();

@@ -45,9 +45,11 @@ function decideLineup(state, natRating = null) {
     ? clamp((o >= natRating - 2 ? 0.85 : o >= natRating - 6 ? 0.55 : 0.2) * (p.energy < 45 ? 0.6 : 1), 0, 0.95)
     : startChance(p, p.energy);
   if (chance(pStart)) {
-    let minOut = 90;
-    if (p.energy < 60 && chance(0.5)) minOut = randInt(58, 80);
-    else if (chance(0.15)) minOut = randInt(65, 85);
+    // a resistência decide até quando aguentas: 50 -> sai por volta dos 60-75', 99 -> 90'
+    const resAttr = p.attrs.res ?? 50;
+    const base = 48 + resAttr * 0.42 - Math.max(0, 60 - p.energy) * 0.4;
+    let minOut = clamp(Math.round(base + rand(-6, 6)), 55, 90);
+    if (minOut >= 86) minOut = 90;
     return { status: 'titular', minIn: 0, minOut };
   }
   if (chance(role.bench * clamp(formMod, 0.8, 1.2))) {
@@ -82,7 +84,7 @@ export function createMatch(state, fixture = null) {
   const national = !!fx.national;
   const teamRating = teamRatingOf(world, teamId);
   const oppRating = teamRatingOf(world, fx.opp);
-  const lineup = decideLineup(state, national ? teamRating : null);
+  const lineup = decideLineup(state, national || fx.callup ? teamRating : null);
   const plays = lineup.minIn !== null;
   const minutes = plays ? lineup.minOut - lineup.minIn : 0;
   const diff = oppRating - teamRating;
@@ -111,10 +113,13 @@ export function createMatch(state, fixture = null) {
   // campo neutro (finais, torneios de seleções): sem vantagem de casa
   const xg = fx.neutral ? expectedGoals(teamAdj - 2, oppRating) : fx.home ? expectedGoals(teamAdj, oppRating) : expectedGoals(oppRating, teamAdj);
   const lUs = fx.home || fx.neutral ? xg.home : xg.away;
-  const lThem = fx.home || fx.neutral ? xg.away : xg.home;
+  let lThem = fx.home || fx.neutral ? xg.away : xg.home;
+  // jogo "combinado": a equipa joga pior (e o jogador também)
+  const fixed = !!(state.fixing && !national);
+  if (fixed) { lThem *= 1.4; }
   const attackM = moments.filter((m) => ['remate', 'cabeca', 'drible', 'passe', 'cruzamento'].includes(m.type)).length;
   const defM = moments.length - attackM;
-  const usBg = poisson(Math.max(0.15, lUs - 0.3 * attackM));
+  const usBg = poisson(Math.max(0.15, (fixed ? lUs * 0.6 : lUs) - 0.3 * attackM));
   const themBg = poisson(Math.max(0.1, lThem - 0.25 * defM));
 
   const events = [];
@@ -130,11 +135,11 @@ export function createMatch(state, fixture = null) {
   }
 
   return {
-    round: world.week, fx, compId: fx.compId, national, knockout: !!fx.knockout, roundName: fx.roundName,
+    round: world.week, fx, compId: fx.compId, national, fixed, knockout: !!fx.knockout, roundName: fx.roundName,
     clubId: teamId, oppId: fx.opp, home: fx.home,
     teamRating, oppRating, diff, lineup, minutes, moments, events,
     score: { us: 0, them: 0 }, feed: [], minute: 0, finished: false,
-    stats: { goals: 0, assists: 0, shots: 0, shotsOn: 0, tackles: 0, keyPasses: 0, aerials: 0, yellow: 0, red: false, ratingDelta: 0, mistakes: 0 },
+    stats: { goals: 0, assists: 0, shots: 0, shotsOn: 0, tackles: 0, keyPasses: 0, aerials: 0, yellow: 0, red: false, ratingDelta: fixed ? -1 : 0, mistakes: 0 },
   };
 }
 
@@ -152,7 +157,7 @@ export function shotSigma(state, match, kind) {
   const kindMult = { remate: 1, perto: 0.8, longe: 1.7, cabeca: 1.3 }[kind];
   // pressão: quanto mais fraco fores face ao adversário, mais difícil é acertar
   const pressure = clamp(1 + (match.oppRating - effectiveOvr(p)) / 35, 0.85, 1.8);
-  return (1.15 - (attr / 100) * 0.85) * kindMult * pressure * energyNoise(p);
+  return (0.12 + 1.26 * Math.pow(Math.max(0, 1 - attr / 100), 1.1)) * kindMult * pressure * energyNoise(p);
 }
 
 export function resolveShot(state, match, target, kind = 'remate') {
@@ -420,9 +425,9 @@ export function finalizeMatch(state, match) {
     rating = Math.round(clamp(r, 3, 10) * 10) / 10;
 
     // energia e lesões
-    const cost = (minutes / 90) * 32 * (1 - (p.attrs.fis - 50) / 250);
+    const cost = (minutes / 90) * 32 * clamp(1.35 - ((p.attrs.res ?? 50) / 100) * 0.7, 0.6, 1.1);
     const fx = effects(p);
-    const injRisk = f * (0.008 + Math.max(0, 45 - p.energy) / 300) * Math.max(0.2, 1 + fx.injury);
+    const injRisk = f * (0.035 + Math.max(0, 45 - p.energy) / 250) * Math.max(0.2, 1 + fx.injury);
     p.energy = clamp(p.energy - cost, 0, 100);
     if (chance(injRisk)) match.injury = injure(p, 'jogo');
     matchXp(p, minutes, rating);
@@ -440,7 +445,7 @@ export function finalizeMatch(state, match) {
     return match;
   }
   if (p.trialGames > 0 && plays) p.trialGames--;
-  if (match.lineup.status === 'castigado') p.suspended = 0;
+  if (match.lineup.status === 'castigado') p.suspended = Math.max(0, (p.suspended || 1) - 1);
   if (s.red) p.suspended = 1;
 
   const ss = p.season;

@@ -185,7 +185,7 @@ function postmatch(s, m) {
         ${m.knockout && m.qualified !== undefined ? `<p class="small ${m.qualified ? 'green' : 'red'}">${m.qualified ? `✅ Apurado — ${h(m.roundName)} ultrapassada` : `❌ Eliminado da ${h(compInfo(m.compId).name)}`}</p>` : ''}
         ${played ? `<p class="muted">A tua nota</p><div class="big-rating ${ratingTag(m.rating).match(/r-\w+/)[0]}">${m.rating.toFixed(1)}</div>
           <p class="small muted" style="margin-top:8px">${m.minutesPlayed} minutos jogados</p>` : '<p class="muted">Não jogaste.</p>'}
-        ${m.injury ? `<p class="red">🚑 Lesão: ${h(m.injury.name)} (${m.injury.weeks} sem.)</p>` : ''}
+        ${m.injury ? (m.injury.weeks > 0 ? `<p class="red">🚑 Lesão: ${h(m.injury.name)} (${m.injury.weeks} sem. de paragem)</p>` : `<p class="yellow">🩹 ${h(m.injury.name)} — sem gravidade, podes jogar.</p>`) : ''}
         ${st.red ? '<p class="red">🟥 Foste expulso — falhas o próximo jogo.</p>' : ''}
         <button class="btn primary big" style="margin-top:12px" data-action="m-continue">Continuar →</button>
       </div>

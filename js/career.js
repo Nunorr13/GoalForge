@@ -1,7 +1,7 @@
 // Carreira: reputação, papéis, salários, propostas, agente, patrocínios, treinador, eventos, fim de época.
-import { CLUBS, LEAGUES, leagueById } from './data/leagues.js';
+import { CLUBS, LEAGUES, leagueById, B_PARENT } from './data/leagues.js';
 import { AGENTS, BRANDS, BRAND_CATS, ROLES, ROLE_ORDER, NATIONS, POSITIONS, WEEK_DAYS } from './data/content.js';
-import { createWorld, simulateRound, finishRemainingRounds, standings, endSeasonWorld, seasonLabel } from './season.js';
+import { createWorld, simulateRound, finishRemainingRounds, standings, endSeasonWorld, seasonLabel, findFixture } from './season.js';
 import { ovr, initialAttrs, effects, style, weeklyUpkeep, ageSeason, addXp } from './player.js';
 import { form } from './match.js';
 import { clamp, rand, randInt, chance, pick, poisson, uid, money, avg, shuffle } from './utils.js';
@@ -119,10 +119,16 @@ export function reachInfo(state) {
   const cur = p.contract ? clubRating(state, p.contract.clubId) : 55;
   const o = ovr(p);
   const season = p.season.ratings.length >= 5 ? avg(p.season.ratings) : (p.lastSeasonAvg || form(p));
-  const byRep = 55 + p.reputation / 2 + agent.reach;
+  const image = controversy(p);
+  const byRep = 55 + p.reputation / 2 + agent.reach - image / 20;
   const bySkill = o + 7 + (p.age <= 21 ? 3 : 0) + agent.reach / 2;
   const byJump = cur + 7 + Math.max(0, (season - 6.9) * 9) + agent.reach / 2;
-  return { max: Math.min(byRep, bySkill, byJump), byRep, bySkill, byJump, cur };
+  return { max: Math.min(byRep, bySkill, byJump), byRep, bySkill, byJump, cur, image };
+}
+
+// Soma da controvérsia dos patrocínios ativos (0 = imagem limpa)
+export function controversy(p) {
+  return (p.sponsors || []).reduce((s, sp) => s + (BRANDS.find((b) => b.id === sp.brandId)?.controversy || 0), 0);
 }
 
 export function generateOffers(state, kind) {
@@ -148,6 +154,10 @@ export function generateOffers(state, kind) {
   });
 
   let lambda = 0.4 + p.reputation / 50 + agent.offers + (p.transferRequest ? 1 : 0) + Math.max(0, seasonAvg - 6.8) * 2;
+  // patrocínios controversos afastam clubes (sobretudo os grandes)
+  const image = controversy(p);
+  lambda *= 1 - Math.min(0.5, image / 250);
+  if (image > 60) pool = pool.filter((id) => clubRating(state, id) < 80 || chance(0.3));
   if (kind === 'inverno') lambda *= seasonAvg >= 7 || p.transferRequest ? 0.6 : 0.2;
   let n = Math.min(5, poisson(lambda));
   if (freeAgent) n = Math.max(n, 2);
@@ -341,6 +351,15 @@ export function resolveCoach(state, msg, optId) {
 // ---------- Eventos aleatórios ----------
 
 const EVENTS = {
+  fixing: {
+    title: 'Uma proposta suspeita',
+    body: () => '',
+    options: [
+      { id: 'aceitar', label: 'Aceitar o dinheiro e facilitar no próximo jogo' },
+      { id: 'recusar', label: 'Recusar e ir embora' },
+      { id: 'denunciar', label: 'Recusar e denunciar às autoridades' },
+    ],
+  },
   entrevista: {
     title: 'Entrevista na flash',
     body: (s) => `Depois do jogo, um jornalista pergunta: "Como explica esta exibição?"`,
@@ -425,6 +444,17 @@ export function resolveEvent(state, msg, optId) {
       if (optId === 'doar') { p.money -= msg.data.amount; r('fans', 6); r('reputation', 1.2); t = 'O gesto foi noticiado. Os adeptos adoram-te.'; }
       else t = 'Ficou para outra altura.';
       break;
+    case 'fixing':
+      if (optId === 'aceitar') {
+        p.money += msg.data.amount;
+        state.fixing = { amount: msg.data.amount };
+        t = 'Aceitaste. O dinheiro já está na tua conta... e no próximo jogo vais ter de "facilitar". Espero que ninguém repare.';
+      } else if (optId === 'denunciar') {
+        r('reputation', 1.5); r('fans', 4); r('coachRelation', 2);
+        addNews(state, 'jogador', `${p.name} denuncia tentativa de manipulação`, `O jogador recusou um suborno e entregou o caso às autoridades. **Atitude exemplar**, dizem os adeptos.`);
+        t = 'Denunciaste o caso. A tua imagem saiu reforçada.';
+      } else t = 'Recusaste e foste embora. Ninguém precisa de saber.';
+      break;
     case 'lenda':
       if (optId === 'aceitar') {
         p.money -= msg.data.amount;
@@ -442,7 +472,7 @@ export function resolveEvent(state, msg, optId) {
 
 export function sponsorAnnualValue(state, brand) {
   const p = state.player;
-  return 800 * Math.exp(p.reputation / 12.5) * (1 + style(p) / 100) * brand.prestige * agentOf(p).sponsorMult;
+  return 800 * Math.exp(p.reputation / 12.5) * (1 + style(p) / 100) * brand.prestige * agentOf(p).sponsorMult * (1 + (brand.controversy || 0) / 60);
 }
 
 function maybeSponsorOffer(state) {
@@ -503,6 +533,11 @@ export function acceptSponsor(state, msg, planId) {
   }
   p.sponsors.push(sp);
   sponsorAd(state, d.brandId, true);
+  const brand = BRANDS.find((b) => b.id === d.brandId);
+  if (brand.controversy) {
+    p.fans = clamp(p.fans - brand.controversy / 5, 0, 100);
+    addNews(state, 'jogador', `Polémica: ${p.name} patrocinado pela ${brand.name}`, `A escolha está a dividir os adeptos (**${brand.controversy}% de controvérsia**). Há quem diga que os clubes grandes não vão gostar.`);
+  }
   msg.resolved = true;
   msg.answer = `Contrato assinado (${plan.label}).`;
   return null;
@@ -555,13 +590,91 @@ export function prepareWeekQueue(state) {
 // ---------- Fluxo semanal ----------
 
 // Depois do jogo: finanças, reputação, treinador, eventos, janelas, avançar jornada.
+// ---------- Equipa B: chamadas à equipa principal ----------
+function maybeFirstTeamCall(state) {
+  const p = state.player;
+  const parent = B_PARENT[p.contract.clubId];
+  if (!parent || p.injury || state.firstTeamCall) return;
+  const f = form(p);
+  if (p.recentRatings.length < 3 || f < 6.9 || ovr(p) < clubRating(state, parent) - 13) return;
+  if (!chance(clamp(0.2 + (f - 6.9) * 0.5, 0.1, 0.7))) return;
+  state.firstTeamCall = parent;
+  inbox(state, 'Chamado à equipa principal!', `As tuas exibições na equipa B não passaram despercebidas. Esta semana vais treinar e **jogar pela equipa principal do ${CLUBS[parent].name}**. Se continuares assim, pode ser para ficar.`,
+    'info', null, `Treinador · ${CLUBS[parent].name}`);
+}
+
+export function firstTeamFixture(state) {
+  const parent = state.firstTeamCall;
+  if (!parent || B_PARENT[state.player.contract.clubId] !== parent) { state.firstTeamCall = null; return null; }
+  const lf = findFixture(state.world, parent, state.world.week);
+  if (!lf) { state.firstTeamCall = null; return null; }
+  return { ...lf, compId: lf.leagueId, teamId: parent, kind: 'league', callup: true, roundName: `Jornada ${state.world.week + 1} · equipa principal` };
+}
+
+function afterFirstTeamGame(state, match) {
+  const p = state.player;
+  state.firstTeamCall = null;
+  p.firstTeam = p.firstTeam || { games: 0, ratings: [] };
+  if (match.rating !== null) { p.firstTeam.games++; p.firstTeam.ratings.push(match.rating); }
+  const last = p.firstTeam.ratings.slice(-3);
+  if (last.length >= 3 && avg(last) >= 6.8 && !state.inbox.some((m) => m.kind === 'firstteam' && !m.resolved)) {
+    const parent = match.clubId;
+    const offer = makeOffer(state, parent, { years: 3, free: true });
+    offer.fee = 0;
+    inbox(state, `Promoção à equipa principal do ${CLUBS[parent].name}`,
+      `Depois de **${p.firstTeam.games} jogos** pela equipa principal com nota média **${avg(last).toFixed(1)}** nos últimos 3, queremos que fiques connosco de vez. Proposta: papel de **${ROLES[offer.role].name}**, **${money(offer.wage)}/semana** durante **${offer.years} épocas**.`,
+      'firstteam', { offer, expires: state.world.week + 4, expiresYear: state.world.year }, `Direção Desportiva · ${CLUBS[parent].name}`);
+  }
+}
+
+export function acceptFirstTeam(state, msg) {
+  acceptOffer(state, msg.data.offer);
+  state.player.firstTeam = null;
+  msg.resolved = true;
+  msg.answer = 'Promoção aceite: és jogador da equipa principal!';
+}
+
+// ---------- Manipulação de resultados ----------
+function maybeFixingApproach(state) {
+  const p = state.player;
+  if (p.injury || state.fixing || state.inbox.some((m) => m.kind === 'event' && !m.resolved)) return;
+  const lg = leagueById(playerLeague(state));
+  const pChance = 0.012 + (lg.tier === 3 ? 0.015 : 0) + (p.money < 5000 ? 0.01 : 0);
+  if (!chance(pChance)) return;
+  const amount = Math.max(3000, Math.round((p.contract.wage * randInt(4, 10)) / 500) * 500);
+  inbox(state, EVENTS.fixing.title,
+    `Depois do treino, um homem de óculos escuros aproxima-se no parque de estacionamento: "Sei que és esperto. **${money(amount)}** em dinheiro vivo se a tua equipa perder o próximo jogo. Ninguém fica a saber."`,
+    'event', { ev: 'fixing', amount });
+}
+
+function resolveFixing(state, match) {
+  const p = state.player;
+  const fx = state.fixing;
+  state.fixing = null;
+  if (!chance(0.05 + Math.random() * 0.15)) return; // 5-20% de ser apanhado
+  p.suspended = 12;
+  p.reputation = clamp(p.reputation - 20, 0, 100);
+  p.fans = clamp(p.fans - 25, 0, 100);
+  p.coachRelation = clamp(p.coachRelation - 30, 0, 100);
+  p.money -= fx.amount * 2;
+  p.sponsors = [];
+  inbox(state, '⚖️ Apanhado: suspensão por manipulação',
+    `A investigação provou que aceitaste dinheiro para facilitar contra o ${getTeam(match.oppId)?.name || 'adversário'}. Castigo: **12 jogos de suspensão**, multa de **${money(fx.amount * 2)}** e todos os patrocinadores rescindiram.`,
+    'info', null, 'Federação · Comissão Disciplinar');
+  addNews(state, 'jogador', `Escândalo: ${p.name} suspenso por manipulação de resultados`, `O jogador foi apanhado a aceitar dinheiro para perder um jogo. **12 jogos de castigo** e patrocinadores em fuga.`);
+}
+
 // Depois de cada jogo (liga, taça, Europa ou seleção)
 export function afterGame(state, match) {
   const p = state.player;
+  if (match.fx.callup) afterFirstTeamGame(state, match);
+  if (match.fixed) resolveFixing(state, match);
   const repDelta = updateReputation(state, match);
-  if (match.injury) {
+  if (match.injury && match.injury.weeks > 0) {
     state.injuredThisWeek = true;
-    inbox(state, '🚑 Lesão', `Os exames confirmam: **${match.injury.name}**. Tempo previsto de paragem: **${match.injury.weeks} semana(s)**. Faz sessões de Recuperação para tentar voltar mais cedo.`, 'info', null, 'Departamento Médico');
+    inbox(state, match.injury.serious ? '🚑 Lesão grave' : '🚑 Lesão', `Os exames confirmam: **${match.injury.name}**. Tempo previsto de paragem: **${match.injury.weeks} semana(s)**.${match.injury.serious ? ' É uma lesão séria — muitas sessões de Recuperação e um bom fisioterapeuta ajudam a voltar mais cedo.' : ' Faz sessões de Recuperação para tentar voltar mais cedo.'}`, 'info', null, 'Departamento Médico');
+  } else if (match.injury) {
+    inbox(state, 'Pancada sem gravidade', `Saíste do jogo com **${match.injury.name.toLowerCase()}**, mas os exames não mostram nada grave. Podes jogar normalmente.`, 'info', null, 'Departamento Médico');
   }
   if (match.fx.kind === 'league') state.weekLeague = { h: match.fx.h, a: match.fx.a };
   state.lastMatch = summarizeMatch(match, { repDelta });
@@ -614,10 +727,12 @@ export function endWeek(state) {
   maybeEvent(state, match);
   if (w % 4 === 3) { maybeSponsorOffer(state); checkSponsorReputation(state); }
   if (w % 3 === 1) maybeAgentApproach(state);
+  maybeFirstTeamCall(state);
+  maybeFixingApproach(state);
 
   // expiração de propostas de patrocínio
   for (const m of state.inbox) {
-    if ((m.kind === 'sponsor' || m.kind === 'agent') && !m.resolved && (m.data.expiresYear < world.year || m.data.expires <= w)) {
+    if ((m.kind === 'sponsor' || m.kind === 'agent' || m.kind === 'firstteam') && !m.resolved && (m.data.expiresYear < world.year || m.data.expires <= w)) {
       m.resolved = true; m.answer = 'Proposta expirou.';
     }
   }
@@ -745,7 +860,7 @@ export function endSeason(state) {
   p.recentRatings = p.recentRatings.slice(-3);
   p.injury = p.injury && p.injury.weeks > 4 ? { ...p.injury, weeks: p.injury.weeks - 4 } : null;
   p.energy = 100;
-  p.suspended = 0;
+  if ((p.suspended || 0) <= 1) p.suspended = 0;
 
   // contrato
   const expiredContract = p.contract.endYear < world.year;

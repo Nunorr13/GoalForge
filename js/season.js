@@ -1,8 +1,8 @@
 // Mundo: calendários, simulação de jornadas, classificações, subidas/descidas.
-import { LEAGUES, CLUBS, PROMOTION } from './data/leagues.js';
+import { LEAGUES, CLUBS, PROMOTION, B_PARENT } from './data/leagues.js';
 import { shuffle, poisson, clamp, rand } from './utils.js';
 import { ensureSquads, ageSquads } from './squads.js';
-import { recordGame, resetStats } from './stats.js';
+import { recordGame, resetStats, compLeaders, maxTeamGames } from './stats.js';
 import { setupComps } from './comps.js';
 
 export function createWorld(year) {
@@ -33,9 +33,30 @@ export function setupSeason(world) {
   world.comps = setupComps(world);
 }
 
+// Gravações antigas: acrescenta clubes/ligas novos (simulando as jornadas já passadas)
+export function ensureNewLeagues(world) {
+  let added = false;
+  for (const c of Object.values(CLUBS)) {
+    if (world.clubRating[c.id] == null) { world.clubRating[c.id] = c.baseRating; world.clubLeague[c.id] = c.league; added = true; }
+  }
+  if (!added) return;
+  ensureSquads(world);
+  for (const l of LEAGUES) {
+    if (world.leagues[l.id]) continue;
+    const clubs = Object.keys(world.clubLeague).filter((id) => world.clubLeague[id] === l.id);
+    world.leagues[l.id] = { clubs, fixtures: buildFixtures(clubs), table: Object.fromEntries(clubs.map((id) => [id, { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }])), played: 0, results: [] };
+    const lg = world.leagues[l.id];
+    for (let r = 0; r < Math.min(world.week, lg.fixtures.length); r++) {
+      for (const [h, a] of lg.fixtures[r]) { const [gh, ga] = simScore(world.clubRating[h], world.clubRating[a]); recordResult(lg, h, a, gh, ga); recordGame(world, l.id, h, a, gh, ga); }
+      lg.played = r + 1;
+    }
+  }
+}
+
 // Gravações antigas (sem taças/Europa): cria as competições e simula as semanas já passadas
 export function ensureComps(world, simulateWeek) {
   if (!world.cstats) world.cstats = {};
+  ensureNewLeagues(world);
   if (world.comps) return;
   ensureSquads(world);
   world.comps = setupComps(world);
@@ -127,12 +148,40 @@ export function findFixture(world, clubId, round) {
 }
 
 // Equipas B (reservas) não podem subir de divisão. Usa o id interno para não depender do nome mostrado.
-const B_TEAMS = new Set(['benficab', 'portob', 'sportingb']);
+const B_TEAMS = new Set(Object.keys(B_PARENT));
 const isBTeam = (id) => B_TEAMS.has(id);
 
 // Fim de época: subidas/descidas (ver PROMOTION), variação de força dos clubes, envelhecer plantéis
+// Guarda tabelas, líderes e a posição do utilizador em cada competição (para o defeso)
+function snapshotSeason(world) {
+  const tables = {}, leaders = {}, me = {}, champions = {};
+  for (const [lid, lg] of Object.entries(world.leagues)) tables[lid] = standings(lg).map(({ id, p, w, d, l, gf, ga, pts, gd }) => ({ id, p, w, d, l, gf, ga, pts, gd }));
+  for (const [cid, c] of Object.entries(world.cstats || {})) {
+    leaders[cid] = compLeaders(world, cid, 10);
+    const mine = c.players.me;
+    if (!mine) continue;
+    const rows = Object.entries(c.players).map(([id, r]) => ({ id, ...r, avg: r.apps ? r.rs / r.apps : 0 }));
+    const minApps = Math.max(1, Math.ceil(0.2 * maxTeamGames(world, cid)));
+    const rankOf = (key, list) => {
+      const sorted = list.filter((r) => r[key] > 0 || r.id === 'me').sort((a, b) => b[key] - a[key]);
+      const i = sorted.findIndex((r) => r.id === 'me');
+      const top = sorted.find((r) => r.id !== 'me');
+      return { rank: i + 1, top: top ? { name: top.name, teamId: top.teamId, v: top[key] } : null };
+    };
+    const eligible = rows.filter((r) => r.apps >= minApps);
+    me[cid] = {
+      apps: mine.apps, g: mine.g, a: mine.a, avg: mine.apps ? mine.rs / mine.apps : 0,
+      goals: rankOf('g', rows), assists: rankOf('a', rows),
+      average: mine.apps >= minApps ? rankOf('avg', eligible) : null,
+    };
+  }
+  for (const c of Object.values(world.comps || {})) if (c.champion && !c.summer) champions[c.id] = c.champion;
+  return { year: world.year, tables, leaders, me, champions };
+}
+
 export function endSeasonWorld(world) {
   const changes = { promoted: [], relegated: [] };
+  world.lastSeason = snapshotSeason(world);
   // classificações finais (usadas para o apuramento europeu da época seguinte)
   world.lastStandings = Object.fromEntries(Object.entries(world.leagues).map(([lid, lg]) => [lid, standings(lg).map((r) => r.id)]));
   const up = [], down = [];
