@@ -1,12 +1,14 @@
 // Ecrã de jogo e momentos decisivos interativos
 import { app, register, h, badge, clubName, ratingTag, toast } from './app.js';
-import { CLUBS } from '../data/leagues.js';
+import { getTeam } from '../data/nations.js';
+import { compInfo } from '../comps.js';
 import { ROLES } from '../data/content.js';
 import {
   GOAL_W, GOAL_H, advanceTo, finalizeMatch, resolveShot, shotSigma, resolvePass, passOdds,
   resolveDribble, dribbleOdds, resolveTackle, tackleOdds, resolveAerial, aerialOdds, crossOdds, resolveCross,
 } from '../match.js';
-import { afterMatch, seasonRounds } from '../career.js';
+import { afterGame, endWeek, afterSummerGame, seasonRounds } from '../career.js';
+import { createMatch as newMatch } from '../match.js';
 import { checkBlocking } from './screens.js';
 import { clamp, rand, randInt } from '../utils.js';
 
@@ -106,7 +108,9 @@ function feedHtml(m) {
 
 function scoreboard(m) {
   const homeId = m.home ? m.clubId : m.oppId, awayId = m.home ? m.oppId : m.clubId;
-  return `<div class="scoreboard">
+  const ci = compInfo(m.compId || m.fx.leagueId);
+  return `<div class="comp-label">${ci.icon} ${h(ci.name)} · ${h(m.roundName || `Jornada ${m.round + 1}`)}${m.fx && m.fx.neutral ? ' · campo neutro' : ''}</div>
+  <div class="scoreboard">
     <div class="team">${badge(homeId, 40)} ${h(clubName(homeId))}</div>
     <div><div class="score" id="sb-score">${m.home ? m.score.us : m.score.them} - ${m.home ? m.score.them : m.score.us}</div><div class="minute" id="sb-min">${m.minute}'</div></div>
     <div class="team away">${h(clubName(awayId))} ${badge(awayId, 40)}</div>
@@ -147,7 +151,8 @@ function prematch(s, m) {
     ${scoreboard(m)}
     <div class="grid g2" style="margin-top:14px">
       <div class="card">
-        <h3>Antes do jogo · Jornada ${m.round + 1}/${seasonRounds(s)}</h3>
+        <h3>Antes do jogo · ${m.fx.kind === 'league' ? `Jornada ${m.round + 1}/${seasonRounds(s)}` : h(compInfo(m.compId).name)}</h3>
+        ${(s.weekQueue || []).length ? `<p class="small yellow">⚠ Esta semana ainda tens mais ${s.weekQueue.length} jogo(s) depois deste (${s.weekQueue.map((f) => h(compInfo(f.compId).name)).join(', ')}). Gere a energia!</p>` : ''}
         ${injured ? `<p class="red">🚑 Lesionaste-te no treino de ${injured.day}: ${h(injured.injury.name)}.</p>` : ''}
         ${msg}
         <div class="kv">
@@ -176,6 +181,8 @@ function postmatch(s, m) {
     <div class="grid g2" style="margin-top:14px">
       <div class="card center">
         <h2>${res}</h2>
+        ${m.pens ? `<p class="${m.pens.winner === m.clubId ? 'green' : 'red'}"><b>${m.pens.winner === m.clubId ? 'Vitória nos penáltis!' : 'Derrota nos penáltis.'}</b></p>` : ''}
+        ${m.knockout && m.qualified !== undefined ? `<p class="small ${m.qualified ? 'green' : 'red'}">${m.qualified ? `✅ Apurado — ${h(m.roundName)} ultrapassada` : `❌ Eliminado da ${h(compInfo(m.compId).name)}`}</p>` : ''}
         ${played ? `<p class="muted">A tua nota</p><div class="big-rating ${ratingTag(m.rating).match(/r-\w+/)[0]}">${m.rating.toFixed(1)}</div>
           <p class="small muted" style="margin-top:8px">${m.minutesPlayed} minutos jogados</p>` : '<p class="muted">Não jogaste.</p>'}
         ${m.injury ? `<p class="red">🚑 Lesão: ${h(m.injury.name)} (${m.injury.weeks} sem.)</p>` : ''}
@@ -284,7 +291,7 @@ function chooseHtml(s, m, a) {
 }
 
 function pitchSvg(s, m, type) {
-  const us = CLUBS[m.clubId], them = CLUBS[m.oppId];
+  const us = getTeam(m.clubId), them = getTeam(m.oppId);
   const dot = (x, y, c, c2, label = '') => `<g><circle cx="${x}" cy="${y}" r="12" fill="${c}" stroke="${c2}" stroke-width="3"/>${label ? `<text x="${x}" y="${y - 18}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${label}</text>` : ''}</g>`;
   const me = (x, y) => `<g><circle cx="${x}" cy="${y}" r="14" fill="#f5c542" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#111">TU</text></g>`;
   const arrow = (x1, y1, x2, y2, c) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ah)"/>`;
@@ -540,8 +547,26 @@ register({
   'm-continue': () => {
     const s = app.state;
     const m = s.match;
-    afterMatch(s, m);
+    afterGame(s, m);
     s.match = null;
+    // torneio de seleções no verão: volta ao ecrã de defeso
+    if (m.fx.summer) {
+      afterSummerGame(s);
+      s.phase = 'offseason';
+      app.tab = 'semana';
+      app.save(); app.render(); window.scrollTo(0, 0);
+      return;
+    }
+    // mais jogos esta semana (taça, Europa, seleção)?
+    const next = (s.weekQueue || []).shift();
+    if (next) {
+      s.match = newMatch(s, next);
+      s.phase = 'prematch';
+      app.save(); app.render(); window.scrollTo(0, 0);
+      toast(`Próximo jogo: ${compInfo(next.compId).name}`);
+      return;
+    }
+    endWeek(s);
     app.tab = 'semana';
     app.save(); app.render();
     window.scrollTo(0, 0);

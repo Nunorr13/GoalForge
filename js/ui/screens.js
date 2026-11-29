@@ -9,7 +9,7 @@ import { createMatch, startChance, form } from '../match.js';
 import {
   agentOf, seasonRounds, playerLeague, marketValue, repLabel, reachInfo, negotiate, acceptOffer,
   blockingMessage, COACH_OPTIONS, resolveCoach, eventOptions, resolveEvent, acceptSponsor, rejectMessage,
-  fireAgent, requestTransfer, MAX_SPONSORS, canStartSeason, startNewSeason, retire, sponsorAnnualValue,
+  fireAgent, requestTransfer, MAX_SPONSORS, prepareWeekQueue, canStartSeason, startNewSeason, retire, sponsorAnnualValue,
 } from '../career.js';
 import { money, avg, sum, clamp } from '../utils.js';
 import { exportSave, importSave, clearSave } from '../storage.js';
@@ -20,11 +20,14 @@ import { helpTab } from './helpui.js';
 import { inboxTab, sponsorPlansHtml, richText } from './inboxui.js';
 import { isDerby } from '../news.js';
 import { ensureShop } from '../shop.js';
-import { leagueLeaders, ensureSquads } from '../squads.js';
+import { ensureSquads } from '../squads.js';
+import { compsTab } from './compsui.js';
+import { userFixturesThisWeek, summerUserFixture, summerComp, compInfo, simulateCompsWeek } from '../comps.js';
+import { ensureComps } from '../season.js';
 import { loadPrefs, savePrefs } from './theme.js';
 
 const TABS = [
-  ['semana', '📅 Semana'], ['jogador', '🧍 Jogador'], ['liga', '🏆 Liga'], ['contrato', '📝 Contrato'],
+  ['semana', '📅 Semana'], ['jogador', '🧍 Jogador'], ['liga', '🏆 Competições'], ['contrato', '📝 Contrato'],
   ['patrocinios', '💼 Patrocínios'], ['bens', '🏠 Bens'], ['noticias', '📰 Notícias'], ['mensagens', '✉️ Mensagens'], ['ajuda', '❓ Ajuda'],
 ];
 
@@ -72,7 +75,7 @@ export function renderMain() {
   let body = '';
   switch (app.tab) {
     case 'jogador': body = playerTab(s); break;
-    case 'liga': body = leagueTab(s); break;
+    case 'liga': body = compsTab(s); break;
     case 'contrato': body = contractTab(s); break;
     case 'patrocinios': body = sponsorsTab(s); break;
     case 'bens': body = shopTab(s); break;
@@ -85,6 +88,14 @@ export function renderMain() {
 }
 
 // ---------- Semana ----------
+
+function extraGamesHtml(s) {
+  const extra = userFixturesThisWeek(s, ovr(s.player));
+  if (!extra.length) return '';
+  return `<div class="extra-games"><b class="small">Também esta semana (${extra.length} jogo${extra.length > 1 ? 's' : ''} extra):</b>
+    ${extra.map((f) => { const opp = f.h === f.teamId ? f.a : f.h; const ci = compInfo(f.compId); return `<div class="row small">${ci.icon} <span class="muted">${h(ci.name)} · ${h(f.roundName || '')}</span> <span class="grow"></span>${f.national ? `${badge(f.teamId, 14)} ` : ''}vs ${badge(opp, 14)} ${h(clubName(opp))}</div>`; }).join('')}
+    <p class="tiny yellow">Cada jogo gasta energia — planeia a semana com mais descanso.</p></div>`;
+}
 
 function projectEnergy(p, plan) {
   const fx = effects(p);
@@ -153,7 +164,7 @@ function weekTab(s) {
 
   return `${banners.join('')}
   <div class="grid g2">
-    <div class="card"><h3>Próximo jogo · Jornada ${s.world.week + 1}</h3>${nextMatch}</div>
+    <div class="card"><h3>Próximo jogo · Jornada ${s.world.week + 1}</h3>${nextMatch}${extraGamesHtml(s)}</div>
     <div class="card"><h3>Estado</h3>
       <div class="kv">
         <span>Energia</span><b>${Math.round(p.energy)}%</b>
@@ -254,67 +265,6 @@ function playerTab(s) {
       ${ATTR_KEYS.map((k) => `<div class="attr-row"><span class="${top.includes(k) ? 'key-attr' : ''}">${ATTRS[k].name}</span>${bar(p.attrs[k], 99, p.attrs[k] >= 80 ? '' : p.attrs[k] >= 60 ? 'b' : 'y')}<b>${Math.floor(p.attrs[k])}</b></div>`).join('')}
       <p class="tiny muted" style="margin-top:10px">O overall é a média ponderada dos atributos segundo a posição. Treinos e minutos em jogo fazem subir; a partir dos 30 anos começa o declínio físico.</p>
     </div>
-  </div>`;
-}
-
-// ---------- Liga ----------
-
-function leagueTab(s) {
-  const lid = app.ui.league || playerLeague(s);
-  const league = s.world.leagues[lid];
-  const st = standings(league);
-  const myClub = s.player.contract.clubId;
-  const n = st.length;
-  const zone = (i) => {
-    if (lid === 'pt1' && i >= n - 2) return 'red';
-    if (lid === 'pt2' && i < 2) return 'green';
-    if (i === 0) return 'yellow';
-    return '';
-  };
-  const myLid = playerLeague(s);
-  const upcoming = [];
-  for (let r = s.world.week; r < Math.min(s.world.week + 5, s.world.leagues[myLid].fixtures.length); r++) {
-    const f = findFixture(s.world, myClub, r);
-    if (f) upcoming.push({ r, ...f });
-  }
-  const myResults = s.world.leagues[myLid].results.filter((r) => r.h === myClub || r.a === myClub).slice(-5).reverse();
-  return `<div class="row" style="margin-bottom:10px">${LEAGUES.map((l) => `<button class="btn sm ${l.id === lid ? 'primary' : ''}" data-action="league" data-l="${l.id}">${l.flag} ${h(l.name)}</button>`).join('')}</div>
-  <div class="grid side-grid">
-    <div class="card" style="overflow:auto">
-      <h3>${h(leagueById(lid).name)} ${seasonLabel(s.world.year)}</h3>
-      <table><thead><tr><th>#</th><th>Clube</th><th class="num">J</th><th class="num">V</th><th class="num">E</th><th class="num">D</th><th class="num">GM</th><th class="num">GS</th><th class="num">DG</th><th class="num">Pts</th><th class="num">Força</th></tr></thead>
-      <tbody>${st.map((r, i) => `<tr class="${r.id === myClub ? 'me' : ''}"><td class="${zone(i)}">${i + 1}</td><td>${badge(r.id, 18)} ${h(clubName(r.id))}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td><td class="num">${r.gf}</td><td class="num">${r.ga}</td><td class="num">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="num"><b>${r.pts}</b></td><td class="num muted">${Math.round(s.world.clubRating[r.id])}</td></tr>`).join('')}</tbody></table>
-      ${lid === 'pt1' ? '<p class="tiny muted">Os 2 últimos descem à Segunda Liga Lusa.</p>' : lid === 'pt2' ? '<p class="tiny muted">Os 2 primeiros (exceto equipas B) sobem à Liga Lusa.</p>' : ''}
-    </div>
-    <div class="col">
-      <div class="card"><h3>Próximos jogos</h3>
-        ${upcoming.map((f) => `<div class="row between small" style="margin-bottom:6px"><span class="muted">J${f.r + 1}</span><span>${f.home ? '🏟️' : '✈️'} ${badge(f.opp, 16)} ${h(clubName(f.opp))}</span><span class="muted">${Math.round(s.world.clubRating[f.opp])}</span></div>`).join('') || '<p class="muted small">—</p>'}
-      </div>
-      <div class="card"><h3>Últimos resultados</h3>
-        ${myResults.map((r) => { const home = r.h === myClub; const us = home ? r.gh : r.ga, them = home ? r.ga : r.gh; const c = us > them ? 'green' : us < them ? 'red' : 'yellow'; return `<div class="row between small" style="margin-bottom:6px"><span>${home ? '🏟️' : '✈️'} ${h(clubName(home ? r.a : r.h))}</span><b class="${c}">${us}-${them}</b></div>`; }).join('') || '<p class="muted small">—</p>'}
-      </div>
-    </div>
-  </div>
-  ${leadersHtml(s, lid)}`;
-}
-
-const POS_SHORT = { GR: 'GR', PL: 'PL', EXT: 'EXT', MO: 'MO', MC: 'MC', DC: 'DC', LAT: 'LAT' };
-
-function leaderTable(title, icon, rows, key, label) {
-  return `<div class="card"><h3>${icon} ${title}</h3>
-    ${rows.length ? `<table class="leaders"><tbody>${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}">
-      <td class="num muted">${i + 1}</td>
-      <td><span class="ellipsis"><b>${h(r.name)}</b>${r.me ? ' <span class="pill g tiny">Tu</span>' : ''}</span><span class="tiny muted">${POS_SHORT[r.pos] || r.pos} · ${badge(r.clubId, 12)} ${h(clubName(r.clubId))}</span></td>
-      <td class="num"><b>${r[key]}</b></td></tr>`).join('')}</tbody></table>` : `<p class="muted small">Ainda sem ${label}.</p>`}
-  </div>`;
-}
-
-function leadersHtml(s, lid) {
-  const L = leagueLeaders(s, lid, 10);
-  return `<div class="grid g3" style="margin-top:14px">
-    ${leaderTable('Melhores marcadores', '⚽', L.goals, 'g', 'golos')}
-    ${leaderTable('Assistências', '🎯', L.assists, 'a', 'assistências')}
-    ${leaderTable('Jogos sem sofrer', '🧤', L.cleanSheets, 'cs', 'jogos sem sofrer')}
   </div>`;
 }
 
@@ -489,7 +439,11 @@ function offseasonTab(s) {
   const r = s.seasonReport;
   const lastH = [...p.history].reverse().find((x) => x.year === s.world.year - 1);
   const can = canStartSeason(s);
-  return `<div class="card hl">
+  const sf = summerUserFixture(s);
+  const sc = summerComp(s.world);
+  const summerHtml = sf ? `<div class="banner"><span>🏳️ <b>${h(sc.name)}</b> — próximo jogo: ${h(sf.roundName)} vs ${badge(sf.h === sf.teamId ? sf.a : sf.h, 16)} ${h(clubName(sf.h === sf.teamId ? sf.a : sf.h))}</span><button class="btn primary" data-action="summer-play">⚽ Jogar</button></div>`
+    : sc && s.summerCalled ? `<div class="banner y"><span>🏳️ A tua seleção já terminou a participação no ${h(sc.name)}. O torneio acaba quando começares a nova época.</span></div>` : '';
+  return `${summerHtml}<div class="card hl">
     <h2>☀️ Fim da época ${seasonLabel(s.world.year - 1)}</h2>
     ${r ? `<p>${badge(r.clubId, 20)} ${h(clubName(r.clubId))} terminou em <b>${r.position}.º lugar</b> na ${h(leagueById(r.leagueId).name)}.</p>
       ${r.trophies.map((t) => `<span class="trophy">🏆 ${h(t)}</span>`).join('')}${r.awards.map((t) => `<span class="trophy">🏅 ${h(t)}</span>`).join('')}
@@ -564,6 +518,7 @@ register({
     const m = blockingMessage(s);
     if (m) { showDecision(m); return; }
     s.lastWeek = effectivePlan(s.plan).plan.map((d, i) => ({ day: WEEK_DAYS[i], ...trainDay(s.player, d) }));
+    s.weekQueue = prepareWeekQueue(s);
     s.match = createMatch(s);
     s.phase = 'prematch';
     app.save(); app.render(); window.scrollTo(0, 0);
@@ -625,6 +580,14 @@ register({
     toast(txt, 3800);
   },
   'close-modal': () => closeModal(),
+  'summer-play': () => {
+    const s = app.state;
+    const f = summerUserFixture(s);
+    if (!f) return;
+    s.match = createMatch(s, f);
+    s.phase = 'prematch';
+    app.save(); app.render(); window.scrollTo(0, 0);
+  },
   'start-season': () => { const s = app.state; if (!canStartSeason(s)) return; startNewSeason(s); app.save(); app.render(); window.scrollTo(0, 0); },
   retire: () => {
     openModal(`<h2>Terminar a carreira?</h2><p>Esta decisão é final para este jogador.</p>
@@ -656,7 +619,7 @@ register({
   import: async (d, el) => {
     const f = el.files[0];
     if (!f) return;
-    try { app.state = await importSave(f); ensureShop(app.state); ensureSquads(app.state.world); app.save(); closeModal(); app.render(); toast('Gravação importada.'); }
+    try { app.state = await importSave(f); ensureShop(app.state); ensureSquads(app.state.world); ensureComps(app.state.world, simulateCompsWeek); app.save(); closeModal(); app.render(); toast('Gravação importada.'); }
     catch { toast('Ficheiro inválido.'); }
   },
   'reset-ask': () => {

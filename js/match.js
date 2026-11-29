@@ -1,10 +1,12 @@
 // Motor de jogo: convocatória, momentos decisivos, resolução, nota final.
 import { POSITIONS, ROLES, TEAMMATE_NAMES } from './data/content.js';
-import { CLUBS } from './data/leagues.js';
+import { getTeam } from './data/nations.js';
 import { expectedGoals, findFixture, recordResult } from './season.js';
 import { overall, effects, matchXp, injure } from './player.js';
 import { clamp, rand, randInt, chance, pick, gauss, poisson, weightedPick, avg } from './utils.js';
-import { pickScorer, findPlayer, creditGoal, keeper } from './squads.js';
+import { pickScorer } from './squads.js';
+import { recordGame, goalsFromLog } from './stats.js';
+import { teamRating as teamRatingOf, recordFixture } from './comps.js';
 
 // Nome de um jogador do plantel (para o relato e para os melhores marcadores)
 const nameFor = (world, clubId) => pickScorer(world, clubId)?.name || pick(TEAMMATE_NAMES);
@@ -31,13 +33,17 @@ export function startChance(p, energy) {
 }
 
 // Decide se o jogador é titular, entra do banco ou não joga.
-function decideLineup(state) {
+function decideLineup(state, natRating = null) {
   const p = state.player;
   if (p.injury) return { status: 'lesionado', minIn: null, minOut: null };
-  if (p.suspended) return { status: 'castigado', minIn: null, minOut: null };
-  const role = ROLES[p.contract.role];
+  if (p.suspended && natRating === null) return { status: 'castigado', minIn: null, minOut: null };
+  const role = natRating !== null ? { bench: 0.6 } : ROLES[p.contract.role];
   const formMod = clamp(1 + (form(p) - 6.5) * 0.15, 0.7, 1.3);
-  const pStart = startChance(p, p.energy);
+  // na seleção, a titularidade depende do teu nível face ao da seleção
+  const o = overall(p.attrs, p.position);
+  const pStart = natRating !== null
+    ? clamp((o >= natRating - 2 ? 0.85 : o >= natRating - 6 ? 0.55 : 0.2) * (p.energy < 45 ? 0.6 : 1), 0, 0.95)
+    : startChance(p, p.energy);
   if (chance(pStart)) {
     let minOut = 90;
     if (p.energy < 60 && chance(0.5)) minOut = randInt(58, 80);
@@ -60,13 +66,23 @@ function momentTypes(p, diff) {
   return mix;
 }
 
-export function createMatch(state) {
+// fixture (opcional): jogo de taça, Europa ou seleção. Sem fixture = jogo da liga desta jornada.
+export function createMatch(state, fixture = null) {
   const { world, player: p } = state;
-  const fx = findFixture(world, p.contract.clubId, world.week);
-  if (!fx) return null;
-  const teamRating = world.clubRating[p.contract.clubId];
-  const oppRating = world.clubRating[fx.opp];
-  const lineup = decideLineup(state);
+  let fx;
+  if (!fixture) {
+    const lf = findFixture(world, p.contract.clubId, world.week);
+    if (!lf) return null;
+    fx = { ...lf, compId: lf.leagueId, teamId: p.contract.clubId, kind: 'league', roundName: `Jornada ${world.week + 1}` };
+  } else {
+    const opp = fixture.h === fixture.teamId ? fixture.a : fixture.h;
+    fx = { ...fixture, opp, home: fixture.h === fixture.teamId, leagueId: fixture.compId };
+  }
+  const teamId = fx.teamId;
+  const national = !!fx.national;
+  const teamRating = teamRatingOf(world, teamId);
+  const oppRating = teamRatingOf(world, fx.opp);
+  const lineup = decideLineup(state, national ? teamRating : null);
   const plays = lineup.minIn !== null;
   const minutes = plays ? lineup.minOut - lineup.minIn : 0;
   const diff = oppRating - teamRating;
@@ -92,9 +108,10 @@ export function createMatch(state) {
   // força da equipa com o contributo do jogador
   const eff = effectiveOvr(p);
   const teamAdj = teamRating + (plays ? (eff - teamRating) * 0.09 * (minutes / 90) : 0);
-  const xg = fx.home ? expectedGoals(teamAdj, oppRating) : expectedGoals(oppRating, teamAdj);
-  const lUs = fx.home ? xg.home : xg.away;
-  const lThem = fx.home ? xg.away : xg.home;
+  // campo neutro (finais, torneios de seleções): sem vantagem de casa
+  const xg = fx.neutral ? expectedGoals(teamAdj - 2, oppRating) : fx.home ? expectedGoals(teamAdj, oppRating) : expectedGoals(oppRating, teamAdj);
+  const lUs = fx.home || fx.neutral ? xg.home : xg.away;
+  const lThem = fx.home || fx.neutral ? xg.away : xg.home;
   const attackM = moments.filter((m) => ['remate', 'cabeca', 'drible', 'passe', 'cruzamento'].includes(m.type)).length;
   const defM = moments.length - attackM;
   const usBg = poisson(Math.max(0.15, lUs - 0.3 * attackM));
@@ -106,14 +123,15 @@ export function createMatch(state) {
     const minute = randInt(1, 90);
     const onPitch = plays && minute > lineup.minIn && minute <= lineup.minOut;
     const assist = onPitch && chance(assistP * clamp(eff / teamRating, 0.6, 1.4));
-    events.push({ minute, kind: 'goal', team: 'us', scorer: nameFor(world, p.contract.clubId), assistByPlayer: assist });
+    events.push({ minute, kind: 'goal', team: 'us', scorer: nameFor(world, teamId), assistByPlayer: assist });
   }
   for (let i = 0; i < themBg; i++) {
     events.push({ minute: randInt(1, 90), kind: 'goal', team: 'them', scorer: nameFor(world, fx.opp) });
   }
 
   return {
-    round: world.week, fx, clubId: p.contract.clubId, oppId: fx.opp, home: fx.home,
+    round: world.week, fx, compId: fx.compId, national, knockout: !!fx.knockout, roundName: fx.roundName,
+    clubId: teamId, oppId: fx.opp, home: fx.home,
     teamRating, oppRating, diff, lineup, minutes, moments, events,
     score: { us: 0, them: 0 }, feed: [], minute: 0, finished: false,
     stats: { goals: 0, assists: 0, shots: 0, shotsOn: 0, tackles: 0, keyPasses: 0, aerials: 0, yellow: 0, red: false, ratingDelta: 0, mistakes: 0 },
@@ -323,7 +341,7 @@ export function resolveAerial(state, match, choice) {
 export function addGoal(match, team, scorer, assistByPlayer = false, byPlayer = false) {
   match.score[team]++;
   (match.goalLog = match.goalLog || []).push({ team, scorer, assistByPlayer, byPlayer });
-  const club = team === 'us' ? CLUBS[match.clubId] : CLUBS[match.oppId];
+  const club = team === 'us' ? getTeam(match.clubId) : getTeam(match.oppId);
   let text = `⚽ GOLO ${club.name}! ${scorer}`;
   if (byPlayer) text = `⚽ GOLO! ${scorer} marca para o ${club.name}!`;
   if (assistByPlayer) text += ' (assistência tua)';
@@ -363,20 +381,21 @@ export function finalizeMatch(state, match) {
   const minutes = plays ? Math.max(1, minOut - match.lineup.minIn) : 0;
   const result = match.score.us > match.score.them ? 'V' : match.score.us < match.score.them ? 'D' : 'E';
 
-  // registar na liga
-  const league = world.leagues[match.fx.leagueId];
+  // registar o resultado na competição
   const gh = match.home ? match.score.us : match.score.them;
   const ga = match.home ? match.score.them : match.score.us;
-  recordResult(league, match.fx.h, match.fx.a, gh, ga);
-  league.results.push({ round: match.round, h: match.fx.h, a: match.fx.a, gh, ga });
-  // estatísticas dos plantéis (melhores marcadores, assistências, jogos sem sofrer)
-  for (const g of match.goalLog || []) {
-    const club = g.team === 'us' ? match.clubId : match.oppId;
-    if (g.byPlayer) creditGoal(world, club, null, { assistChance: 0.6 });
-    else creditGoal(world, club, findPlayer(world, club, g.scorer), { assistByUser: g.team === 'us' && g.assistByPlayer });
+  if (match.fx.kind === 'league') {
+    const league = world.leagues[match.fx.leagueId];
+    recordResult(league, match.fx.h, match.fx.a, gh, ga);
+    league.results.push({ round: match.round, h: match.fx.h, a: match.fx.a, gh, ga });
+  } else {
+    const tie = recordFixture(world, match.fx, gh, ga);
+    if (tie && tie.pens) {
+      match.pens = { winner: tie.winner };
+      match.feed.push({ minute: 120, text: `🎯 Penáltis: ${tie.winner === match.clubId ? 'a tua equipa vence' : 'a tua equipa perde'} no desempate!`, team: tie.winner === match.clubId ? 'us' : 'them', big: true });
+    }
+    if (tie) match.qualified = tie.winner === match.clubId;
   }
-  if (match.score.them === 0) { const k = keeper(world, match.clubId); if (k) k.cs++; }
-  if (match.score.us === 0) { const k = keeper(world, match.oppId); if (k) k.cs++; }
 
   let rating = null;
   if (plays) {
@@ -411,6 +430,15 @@ export function finalizeMatch(state, match) {
     if (p.recentRatings.length > 10) p.recentRatings.shift();
   }
 
+  if (match.national) {
+    if (plays) { p.caps++; p.intGoals += s.goals; }
+    match.rating = rating; match.minutesPlayed = minutes; match.result = result;
+    recordGame(world, match.compId, match.fx.h, match.fx.a, gh, ga, {
+      goals: goalsFromLog(world, match, match.clubId, match.oppId),
+      user: rating !== null ? { teamId: match.clubId, name: p.name, pos: p.position, rating } : null,
+    });
+    return match;
+  }
   if (p.trialGames > 0 && plays) p.trialGames--;
   if (match.lineup.status === 'castigado') p.suspended = 0;
   if (s.red) p.suspended = 1;
@@ -430,6 +458,12 @@ export function finalizeMatch(state, match) {
     ss.yellows += s.yellow;
     if (s.red) ss.reds++;
   }
+  // estatísticas da competição (melhores marcadores, assistências, jogos sem sofrer, média)
+  recordGame(world, match.compId, match.fx.h, match.fx.a, gh, ga, {
+    goals: goalsFromLog(world, match, match.clubId, match.oppId),
+    user: rating !== null ? { teamId: match.clubId, name: p.name, pos: p.position, rating } : null,
+  });
+
   match.rating = rating;
   match.minutesPlayed = minutes;
   match.result = result;

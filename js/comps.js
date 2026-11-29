@@ -1,0 +1,380 @@
+// Competições além das ligas: taças nacionais, competições europeias e seleções.
+// Cada competição vive em world.comps[id] com grupos (tabela) e/ou eliminatórias (rounds).
+// Os jogos acontecem em semanas fixas do calendário; o jogo do utilizador é jogado com momentos decisivos.
+import { leagueById } from './data/leagues.js';
+import { NAT_TEAMS, UEFA_TEAMS, natId, getTeam, isNational } from './data/nations.js';
+import { NATIONS } from './data/content.js';
+import { buildFixtures, simScore, standings } from './season.js';
+import { recordGame } from './stats.js';
+import { shuffle, chance, pick } from './utils.js';
+
+export const CUP_DEFS = [
+  { id: 'cup_pt', name: 'Taça Lusa', flag: '🇵🇹', leagues: ['pt1', 'pt2'] },
+  { id: 'cup_eng', name: 'Taça Britânica', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', leagues: ['eng', 'eng2'] },
+  { id: 'cup_esp', name: 'Taça Espanhola', flag: '🇪🇸', leagues: ['esp'] },
+  { id: 'cup_ita', name: 'Taça Italiana', flag: '🇮🇹', leagues: ['ita'] },
+  { id: 'cup_ger', name: 'Taça Alemã', flag: '🇩🇪', leagues: ['ger'] },
+  { id: 'cup_fra', name: 'Taça Francesa', flag: '🇫🇷', leagues: ['fra'] },
+  { id: 'cup_ned', name: 'Taça Holandesa', flag: '🇳🇱', leagues: ['ned'] },
+  { id: 'cup_bel', name: 'Taça Belga', flag: '🇧🇪', leagues: ['bel'] },
+  { id: 'cup_bra', name: 'Taça do Brasil', flag: '🇧🇷', leagues: ['bra', 'bra2'] },
+];
+
+export const EURO_DEFS = [
+  { id: 'eu1', name: 'Liga Elite Europeia', icon: '⭐', tier: 1, repBase: 70, alloc: { eng: 3, esp: 3, ita: 2, ger: 2, fra: 2, pt1: 2, ned: 1, bel: 1 } },
+  { id: 'eu2', name: 'Taça da Europa', icon: '🟠', tier: 2, repBase: 58, alloc: { eng: 2, esp: 2, ita: 2, ger: 2, fra: 2, pt1: 2, ned: 2, bel: 2 } },
+  { id: 'eu3', name: 'Troféu Continental', icon: '🟢', tier: 3, repBase: 50, alloc: { eng: 1, esp: 1, ita: 2, ger: 2, fra: 2, pt1: 2, ned: 3, bel: 3 } },
+];
+
+export const NAT_DEFS = {
+  nat_league: { id: 'nat_league', name: 'Liga das Seleções', icon: '🛡️' },
+  nat_finals: { id: 'nat_finals', name: 'Final Four da Liga das Seleções', icon: '🛡️' },
+  nat_euro: { id: 'nat_euro', name: 'Campeonato Europeu', icon: '🇪🇺' },
+  nat_friendly: { id: 'nat_friendly', name: 'Amigáveis internacionais', icon: '🤝' },
+};
+
+export const COMING_SOON = [
+  { id: 'mundial', name: 'Mundial', icon: '🌍' },
+  { id: 'libertadores', name: 'Libertadores', icon: '🌎' },
+];
+
+export const CUP_WEEKS = [3, 7, 12, 18, 23, 28];
+export const EURO_GROUP_WEEKS = [2, 4, 6, 9, 11, 14];
+export const EURO_KO_WEEKS = [20, 24, 29];
+export const NAT_BREAK_WEEKS = [8, 17, 26];
+const SUMMER = 100; // semanas "virtuais" do verão (torneios de seleções)
+
+const ROUND_NAMES = { 64: 'Primeira eliminatória', 32: '1/16 de final', 16: 'Oitavos de final', 8: 'Quartos de final', 4: 'Meias-finais', 2: 'Final' };
+
+export function teamRating(world, id) {
+  return world.clubRating[id] ?? world.natRating?.[id] ?? NAT_TEAMS[id]?.baseRating ?? 70;
+}
+
+// Informação geral sobre qualquer competição (ligas incluídas)
+export function compInfo(compId) {
+  const lg = leagueById(compId);
+  if (lg) return { id: compId, name: lg.name, kind: 'league', repBase: lg.repBase, icon: lg.flag };
+  const cup = CUP_DEFS.find((c) => c.id === compId);
+  if (cup) {
+    const base = Math.max(...cup.leagues.map((l) => leagueById(l).repBase));
+    return { id: compId, name: cup.name, kind: 'cup', repBase: base * 0.95, icon: cup.flag };
+  }
+  const eu = EURO_DEFS.find((c) => c.id === compId);
+  if (eu) return { id: compId, name: eu.name, kind: 'euro', repBase: eu.repBase, icon: eu.icon };
+  const nat = NAT_DEFS[compId];
+  if (nat) return { id: compId, name: nat.name, kind: 'national', repBase: compId === 'nat_friendly' ? 50 : 66, icon: nat.icon };
+  return { id: compId, name: compId, kind: 'other', repBase: 40, icon: '🏆' };
+}
+
+// ---------- Criação ----------
+
+function emptyRow() { return { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }; }
+
+function makeGroups(teams, size, ratingOf) {
+  const sorted = [...teams].sort((a, b) => ratingOf(b) - ratingOf(a));
+  const nGroups = teams.length / size;
+  const groups = Array.from({ length: nGroups }, (_, i) => ({ name: String.fromCharCode(65 + i), teams: [] }));
+  for (let pot = 0; pot < size; pot++) {
+    const potTeams = shuffle(sorted.slice(pot * nGroups, (pot + 1) * nGroups));
+    potTeams.forEach((t, i) => groups[i].teams.push(t));
+  }
+  return groups;
+}
+
+function makeCup(world, def) {
+  const ratingOf = (id) => teamRating(world, id);
+  const teams = Object.keys(world.clubLeague).filter((id) => def.leagues.includes(world.clubLeague[id])).sort((a, b) => ratingOf(b) - ratingOf(a));
+  let N = 2;
+  while (N < teams.length) N *= 2;
+  const nRounds = Math.log2(N);
+  const weeks = CUP_WEEKS.slice(Math.max(0, CUP_WEEKS.length - nRounds));
+  const playing = 2 * (teams.length - N / 2);
+  const byes = teams.slice(0, teams.length - playing);
+  const first = shuffle(teams.slice(teams.length - playing));
+  const ties = [];
+  for (let i = 0; i < first.length; i += 2) ties.push({ h: first[i], a: first[i + 1] });
+  return {
+    id: def.id, name: def.name, type: 'cup', teams, waiting: byes, roundWeeks: weeks,
+    rounds: [{ name: ROUND_NAMES[N] || 'Eliminatória', size: N, week: weeks[0], ties }],
+    champion: null,
+  };
+}
+
+// Apuramento europeu pela classificação da época anterior (ou pela força dos clubes no início)
+function euroQualifiers(world) {
+  const order = (lid) => {
+    const last = world.lastStandings?.[lid];
+    const current = Object.keys(world.clubLeague).filter((id) => world.clubLeague[id] === lid);
+    const base = last ? last.filter((id) => world.clubLeague[id] === lid) : [];
+    const rest = current.filter((id) => !base.includes(id)).sort((a, b) => teamRating(world, b) - teamRating(world, a));
+    return [...base, ...rest];
+  };
+  const used = new Set();
+  const out = {};
+  for (const def of EURO_DEFS) {
+    out[def.id] = [];
+    for (const [lid, n] of Object.entries(def.alloc)) {
+      const picks = order(lid).filter((id) => !used.has(id)).slice(0, n);
+      picks.forEach((id) => used.add(id));
+      out[def.id].push(...picks);
+    }
+  }
+  return out;
+}
+
+function makeGroupComp(world, id, name, type, teams, groupSize, groupWeeks, koWeeks, extra = {}) {
+  const groups = makeGroups(teams, groupSize, (t) => teamRating(world, t)).map((g) => {
+    let fixtures = buildFixtures(g.teams);
+    if (extra.singleRoundRobin) fixtures = fixtures.slice(0, g.teams.length - 1);
+    return { ...g, table: Object.fromEntries(g.teams.map((t) => [t, emptyRow()])), fixtures, played: {} };
+  });
+  return { id, name, type, teams, groups, groupWeeks, koWeeks, rounds: [], champion: null, ...extra };
+}
+
+export function setupComps(world) {
+  const comps = {};
+  if (!world.natRating) world.natRating = Object.fromEntries(Object.values(NAT_TEAMS).map((t) => [t.id, t.baseRating]));
+  for (const def of CUP_DEFS) comps[def.id] = makeCup(world, def);
+  const q = euroQualifiers(world);
+  for (const def of EURO_DEFS) comps[def.id] = makeGroupComp(world, def.id, def.name, 'euro', q[def.id], 4, EURO_GROUP_WEEKS, EURO_KO_WEEKS);
+  // Liga das Seleções: 16 seleções europeias, 2 jogos por paragem
+  const nl = UEFA_TEAMS.slice(0, 16).map((t) => t.id);
+  comps.nat_league = makeGroupComp(world, 'nat_league', NAT_DEFS.nat_league.name, 'natleague', nl, 4,
+    [NAT_BREAK_WEEKS[0], NAT_BREAK_WEEKS[0], NAT_BREAK_WEEKS[1], NAT_BREAK_WEEKS[1], NAT_BREAK_WEEKS[2], NAT_BREAK_WEEKS[2]], [], { national: true });
+  comps.nat_friendly = { id: 'nat_friendly', name: NAT_DEFS.nat_friendly.name, type: 'friendly', teams: [], games: [], national: true };
+  return comps;
+}
+
+// ---------- Jogos de uma semana ----------
+
+// Lista os jogos da semana (não jogados) de uma competição
+export function fixturesForWeek(comp, week) {
+  const out = [];
+  if (comp.groups && comp.groupWeeks) {
+    comp.groupWeeks.forEach((w, md) => {
+      if (w !== week) return;
+      comp.groups.forEach((g, gi) => {
+        for (const [h, a] of g.fixtures[md] || []) {
+          const key = `${md}:${h}:${a}`;
+          if (!g.played[key]) out.push({ compId: comp.id, kind: 'group', gi, md, key, h, a, roundName: `Grupo ${g.name} · Jornada ${md + 1}` });
+        }
+      });
+    });
+  }
+  (comp.rounds || []).forEach((r, ri) => {
+    if (r.week !== week) return;
+    r.ties.forEach((t, ti) => {
+      if (!t.played) out.push({ compId: comp.id, kind: 'ko', ri, ti, h: t.h, a: t.a, roundName: r.name, neutral: r.name === 'Final' || !!comp.neutral, knockout: true });
+    });
+  });
+  return out;
+}
+
+// Resultado de um jogo (simulado ou do utilizador). Em eliminatórias, empate decide-se nos penáltis.
+export function recordFixture(world, f, gh, ga) {
+  const comp = world.comps[f.compId];
+  if (f.kind === 'group') {
+    const g = comp.groups[f.gi];
+    g.played[f.key] = { gh, ga };
+    const th = g.table[f.h], ta = g.table[f.a];
+    th.p++; ta.p++; th.gf += gh; th.ga += ga; ta.gf += ga; ta.ga += gh;
+    if (gh > ga) { th.w++; th.pts += 3; ta.l++; } else if (gh < ga) { ta.w++; ta.pts += 3; th.l++; } else { th.d++; ta.d++; th.pts++; ta.pts++; }
+    return null;
+  }
+  if (f.kind === 'ko') {
+    const t = comp.rounds[f.ri].ties[f.ti];
+    t.gh = gh; t.ga = ga; t.played = true;
+    if (gh === ga) {
+      const ph = 0.5 + (teamRating(world, f.h) - teamRating(world, f.a)) / 100;
+      t.winner = chance(ph) ? f.h : f.a;
+      t.pens = true;
+    } else t.winner = gh > ga ? f.h : f.a;
+    return t;
+  }
+  if (f.kind === 'friendly') {
+    comp.games.push({ h: f.h, a: f.a, gh, ga });
+  }
+  return null;
+}
+
+function simulateFixture(world, f) {
+  const rh = teamRating(world, f.h), ra = teamRating(world, f.a);
+  const [gh, ga] = f.neutral ? simScore(rh - 2, ra) : simScore(rh, ra);
+  recordFixture(world, f, gh, ga);
+  recordGame(world, f.compId, f.h, f.a, gh, ga);
+}
+
+export const groupStandings = (g) => standings({ table: g.table });
+
+// Depois de uma ronda terminar, sorteia a seguinte
+function advance(world, comp) {
+  if (comp.champion) return;
+  // fim da fase de grupos -> eliminatórias
+  if (comp.groups && !comp.rounds.length) {
+    const totalMd = comp.groups[0].fixtures.length;
+    const allPlayed = comp.groups.every((g) => Object.keys(g.played).length >= g.fixtures.slice(0, totalMd).flat().length);
+    if (!allPlayed) return;
+    if (!comp.koWeeks || !comp.koWeeks.length) { // Liga das Seleções: só fase de grupos nesta época
+      comp.groupWinners = comp.groups.map((g) => groupStandings(g)[0].id);
+      comp.done = true;
+      return;
+    }
+    const st = comp.groups.map((g) => groupStandings(g));
+    const ties = [];
+    for (let i = 0; i < st.length; i += 2) {
+      ties.push({ h: st[i][0].id, a: st[i + 1][1].id });
+      ties.push({ h: st[i + 1][0].id, a: st[i][1].id });
+    }
+    comp.rounds.push({ name: ROUND_NAMES[ties.length * 2], size: ties.length * 2, week: comp.koWeeks[0], ties });
+    return;
+  }
+  const last = comp.rounds[comp.rounds.length - 1];
+  if (!last || !last.ties.every((t) => t.played)) return;
+  const winners = last.ties.map((t) => t.winner);
+  if (last.name === 'Final' || winners.length === 1 && !(comp.waiting && comp.waiting.length)) {
+    comp.champion = winners[0];
+    comp.done = true;
+    return;
+  }
+  let next = [...winners, ...(comp.waiting || [])];
+  comp.waiting = [];
+  // nas competições com grupos, a ordem dos quartos já define o caminho; nas taças é sorteio
+  if (comp.type === 'cup') next = shuffle(next);
+  const ties = [];
+  for (let i = 0; i < next.length; i += 2) ties.push({ h: next[i], a: next[i + 1] });
+  const idx = comp.rounds.length;
+  const week = comp.roundWeeks ? comp.roundWeeks[idx] : comp.koWeeks[idx];
+  comp.rounds.push({ name: ROUND_NAMES[ties.length * 2] || 'Eliminatória', size: ties.length * 2, week: week ?? (last.week + 1), ties });
+}
+
+// Simula todos os jogos da semana que ainda não foram jogados (o do utilizador já foi registado)
+export function simulateCompsWeek(world, week) {
+  for (const comp of Object.values(world.comps || {})) {
+    if (comp.type === 'friendly' || comp.done) continue;
+    for (const f of fixturesForWeek(comp, week)) simulateFixture(world, f);
+    advance(world, comp);
+  }
+}
+
+// Fim de época: joga tudo o que falta (taças, Europa, Liga das Seleções)
+export function finishComps(world) {
+  for (const comp of Object.values(world.comps || {})) {
+    if (comp.type === 'friendly' || comp.summer) continue;
+    let guard = 0;
+    while (!comp.done && guard++ < 40) {
+      const weeks = new Set();
+      (comp.groupWeeks || []).forEach((w) => weeks.add(w));
+      (comp.rounds || []).forEach((r) => weeks.add(r.week));
+      let any = false;
+      for (const w of [...weeks].sort((a, b) => a - b)) {
+        const fs = fixturesForWeek(comp, w);
+        if (fs.length) any = true;
+        fs.forEach((f) => simulateFixture(world, f));
+        advance(world, comp);
+      }
+      if (!any) advance(world, comp);
+    }
+  }
+}
+
+// ---------- Jogos do utilizador ----------
+
+export function nationOf(state) {
+  return natId(state.player.nation);
+}
+
+// Convocatória: depende do overall (passado por quem chama) e da reputação
+export function calledUp(state, ovrValue, margin = 0) {
+  const p = state.player;
+  const nation = NATIONS.find((n) => n.id === p.nation);
+  if (!nation || p.injury) return false;
+  const threshold = nation.callup - margin - (p.reputation > 70 ? 2 : 0);
+  return ovrValue >= threshold && p.reputation >= 40 - margin * 2;
+}
+
+// Jogos do utilizador esta semana, além do jogo da liga (taça, Europa, seleção)
+export function userFixturesThisWeek(state, ovrValue) {
+  const world = state.world;
+  const club = state.player.contract.clubId;
+  const week = world.week;
+  const out = [];
+  for (const comp of Object.values(world.comps || {})) {
+    if (comp.national) continue;
+    for (const f of fixturesForWeek(comp, week)) if (f.h === club || f.a === club) out.push({ ...f, teamId: club });
+  }
+  if (NAT_BREAK_WEEKS.includes(week)) {
+    if (calledUp(state, ovrValue)) {
+      const nat = nationOf(state);
+      const nl = world.comps.nat_league;
+      const games = nl ? fixturesForWeek(nl, week).filter((f) => f.h === nat || f.a === nat) : [];
+      if (games.length) games.forEach((f) => out.push({ ...f, teamId: nat, national: true }));
+      else {
+        // seleções fora da Liga das Seleções: 2 amigáveis contra adversários aleatórios
+        const opps = shuffle(Object.keys(NAT_TEAMS).filter((id) => id !== nat)).slice(0, 2);
+        opps.forEach((o, i) => out.push({ compId: 'nat_friendly', kind: 'friendly', h: i ? o : nat, a: i ? nat : o, teamId: nat, national: true, roundName: 'Jogo particular' }));
+      }
+    }
+  }
+  return out;
+}
+
+// ---------- Torneios de verão (seleções) ----------
+
+// Ano de Europeu: 2028, 2032... (jogado no fim da época year/year+1 em que year % 4 === 3)
+export const isEuroSummer = (yearEnded) => yearEnded % 4 === 3;
+
+export function createSummer(world, yearEnded) {
+  const nl = world.comps?.nat_league;
+  if (isEuroSummer(yearEnded)) {
+    const teams = UEFA_TEAMS.slice(0, 16).map((t) => t.id);
+    const comp = makeGroupComp(world, 'nat_euro', `${NAT_DEFS.nat_euro.name} ${yearEnded + 1}`, 'natsummer', teams, 4,
+      [SUMMER, SUMMER + 1, SUMMER + 2], [SUMMER + 3, SUMMER + 4, SUMMER + 5], { singleRoundRobin: true, national: true, summer: true, neutral: true });
+    comp.cur = SUMMER;
+    return comp;
+  }
+  const winners = nl?.groupWinners || UEFA_TEAMS.slice(0, 4).map((t) => t.id);
+  const order = shuffle(winners);
+  return {
+    id: 'nat_finals', name: NAT_DEFS.nat_finals.name, type: 'natsummer', national: true, summer: true, neutral: true,
+    teams: order, roundWeeks: [SUMMER, SUMMER + 1], rounds: [{ name: 'Meias-finais', size: 4, week: SUMMER, ties: [{ h: order[0], a: order[1] }, { h: order[2], a: order[3] }] }],
+    champion: null, cur: SUMMER,
+  };
+}
+
+export function summerComp(world) {
+  return Object.values(world.comps || {}).find((c) => c.summer && !c.done) || null;
+}
+
+export function summerUserFixture(state) {
+  const comp = summerComp(state.world);
+  if (!comp || !state.summerCalled) return null;
+  const nat = nationOf(state);
+  const f = fixturesForWeek(comp, comp.cur).find((x) => x.h === nat || x.a === nat);
+  return f ? { ...f, teamId: nat, national: true, summer: true } : null;
+}
+
+// Joga o resto da "jornada" de verão e avança
+export function advanceSummer(world) {
+  const comp = summerComp(world);
+  if (!comp) return;
+  for (const f of fixturesForWeek(comp, comp.cur)) simulateFixture(world, f);
+  advance(world, comp);
+  comp.cur += 1;
+}
+
+export function finishSummer(world) {
+  let guard = 0;
+  while (summerComp(world) && guard++ < 20) advanceSummer(world);
+}
+
+// ---------- Ajuda para a interface ----------
+
+export function allCompsFor(world) {
+  return Object.values(world.comps || {});
+}
+
+export function teamName(id) {
+  return getTeam(id)?.name || id;
+}
+
+export { isNational };

@@ -7,7 +7,10 @@ import { form } from './match.js';
 import { clamp, rand, randInt, chance, pick, poisson, uid, money, avg, shuffle } from './utils.js';
 import { inbox, blockingMessage } from './inbox.js';
 import { ensureShop, shopWeekly, refreshShop } from './shop.js';
-import { weeklyNews, seasonEndNews, windowNews, isDerby, sponsorAd } from './news.js';
+import { weeklyNews, seasonEndNews, windowNews, isDerby, sponsorAd, addNews } from './news.js';
+import { simulateCompsWeek, finishComps, compInfo, createSummer, finishSummer, summerComp, advanceSummer, calledUp, nationOf, userFixturesThisWeek, EURO_DEFS, CUP_DEFS, NAT_DEFS } from './comps.js';
+import { computeSeasonAwards } from './awards.js';
+import { getTeam } from './data/nations.js';
 
 export { inbox, blockingMessage };
 
@@ -238,19 +241,22 @@ export function acceptOffer(state, offer) {
 
 export function updateReputation(state, match) {
   const p = state.player;
-  const lg = leagueById(match.fx.leagueId);
+  const lg = compInfo(match.compId || match.fx.leagueId);
   if (match.rating === null) {
+    if (match.national || match.fx.kind !== 'league') return 0;
     p.reputation = clamp(p.reputation - 0.25, 0, 100);
     return 0;
   }
   const before = p.reputation;
   let target = lg.repBase + (match.rating - 6.5) * 12 + match.stats.goals * 6 + match.stats.assists * 4 + (match.teamRating - 75) * 0.5;
+  // jogos europeus e da seleção têm mais visibilidade
+  const stage = lg.kind === 'euro' || lg.kind === 'national' ? 1.4 : lg.kind === 'cup' ? 0.9 : 1;
   const group = POSITIONS[p.position].group;
   if (group === 'DEF' && match.score.them === 0 && match.minutesPlayed >= 60) target += 6;
   if (group !== 'ATA') target += match.stats.tackles * 0.8 + match.stats.keyPasses * 1.5 + match.stats.aerials * 0.5;
   // dérbis contam mais para a reputação e a dobrar para os adeptos
   const derby = isDerby(match.fx.h, match.fx.a);
-  const w = 0.06 * clamp(match.minutesPlayed / 90, 0.3, 1) * (derby ? 1.5 : 1);
+  const w = 0.06 * clamp(match.minutesPlayed / 90, 0.3, 1) * (derby ? 1.5 : 1) * stage;
   p.reputation = clamp(p.reputation + (target - p.reputation) * w, 0, 100);
   p.fans = clamp(p.fans + ((match.rating - 6.5) * 1.5 + match.stats.goals) * (derby ? 2 : 1), 0, 100);
   return p.reputation - before;
@@ -533,31 +539,54 @@ function checkSponsorReputation(state) {
 
 // ---------- Seleção ----------
 
-function nationalBreak(state) {
-  const p = state.player;
-  const nation = NATIONS.find((n) => n.id === p.nation);
-  const threshold = nation.callup - (p.reputation > 70 ? 2 : 0);
-  if (p.injury || ovr(p) < threshold || p.reputation < 40) return;
-  const gp = { PL: 0.38, EXT: 0.26, MO: 0.22, MC: 0.09, LAT: 0.04, DC: 0.06 }[p.position] * clamp((ovr(p) - threshold + 5) / 8, 0.5, 1.6);
-  let goals = 0;
-  for (let i = 0; i < 2; i++) if (chance(gp)) goals++;
-  p.caps += 2; p.intGoals += goals;
-  p.reputation = clamp(p.reputation + 1.2 + goals, 0, 100);
-  p.energy = clamp(p.energy - 12, 0, 100);
-  inbox(state, `${nation.flag} Convocado pela seleção!`,
-    `Foste convocado para a **seleção de ${nation.name}** e jogaste 2 jogos${goals ? `, marcando **${goals} golo(s)**` : ''}. Contas agora com **${p.caps} internacionalizações**. Parabéns pela chamada!`, 'info', null, `Federação · ${nation.name}`);
+// Jogos extra da semana (taça, Europa, seleção). Envia a mensagem de convocatória quando há jogos da seleção.
+export function prepareWeekQueue(state) {
+  const queue = userFixturesThisWeek(state, ovr(state.player));
+  const nat = queue.filter((f) => f.national);
+  if (nat.length) {
+    const team = getTeam(nationOf(state));
+    inbox(state, `${team.name}: estás convocado!`,
+      `O selecionador chamou-te para os próximos jogos da **${team.name}** (${compInfo(nat[0].compId).name}): ${nat.map((f) => `**${getTeam(f.h === f.teamId ? f.a : f.h).name}**`).join(' e ')}. Apresenta-te depois do jogo do clube.`,
+      'info', null, `Federação · ${team.name}`);
+  }
+  return queue;
 }
 
 // ---------- Fluxo semanal ----------
 
 // Depois do jogo: finanças, reputação, treinador, eventos, janelas, avançar jornada.
+// Depois de cada jogo (liga, taça, Europa ou seleção)
+export function afterGame(state, match) {
+  const p = state.player;
+  const repDelta = updateReputation(state, match);
+  if (match.injury) {
+    state.injuredThisWeek = true;
+    inbox(state, '🚑 Lesão', `Os exames confirmam: **${match.injury.name}**. Tempo previsto de paragem: **${match.injury.weeks} semana(s)**. Faz sessões de Recuperação para tentar voltar mais cedo.`, 'info', null, 'Departamento Médico');
+  }
+  if (match.fx.kind === 'league') state.weekLeague = { h: match.fx.h, a: match.fx.a };
+  state.lastMatch = summarizeMatch(match, { repDelta });
+  state.lastGameRef = match;
+  // pequeno descanso entre jogos da mesma semana
+  p.energy = clamp(p.energy + 8, 0, 100);
+  return repDelta;
+}
+
+// Compatível com o fluxo antigo (um jogo por semana)
 export function afterMatch(state, match) {
+  afterGame(state, match);
+  endWeek(state);
+}
+
+// Fim da semana: resto da jornada, finanças, eventos, janelas, avançar
+export function endWeek(state) {
   const p = state.player;
   const world = state.world;
-  const summary = { repDelta: 0, income: 0, expenses: 0 };
-
-  summary.repDelta = updateReputation(state, match);
-  simulateRound(world, world.week, { h: match.fx.h, a: match.fx.a });
+  const match = state.lastGameRef || { rating: null, stats: { goals: 0 }, oppId: null, round: world.week };
+  const summary = { repDelta: state.lastMatch?.repDelta || 0 };
+  simulateRound(world, world.week, state.weekLeague || null);
+  simulateCompsWeek(world, world.week);
+  state.weekLeague = null;
+  state.lastGameRef = null;
 
   // finanças
   const agent = agentOf(p);
@@ -571,11 +600,11 @@ export function afterMatch(state, match) {
   Object.assign(summary, { wage, sponsorGross, commission, upkeep, net });
 
   // lesões
-  if (p.injury && !match.injury) {
+  if (p.injury && !state.injuredThisWeek) {
     p.injury.weeks--;
     if (p.injury.weeks <= 0) { inbox(state, 'Recuperado!', `Boas notícias: estás **totalmente recuperado** (${p.injury.name}) e podes voltar a treinar normalmente.`, 'info', null, 'Departamento Médico'); p.injury = null; }
   }
-  if (match.injury) inbox(state, '🚑 Lesão', `Os exames confirmam: **${match.injury.name}**. Tempo previsto de paragem: **${match.injury.weeks} semana(s)**. Faz sessões de Recuperação para tentar voltar mais cedo.`, 'info', null, 'Departamento Médico');
+  state.injuredThisWeek = false;
 
   // domingo de folga
   p.energy = clamp(p.energy + 15 + effects(p).recovery, 0, 100);
@@ -585,7 +614,6 @@ export function afterMatch(state, match) {
   maybeEvent(state, match);
   if (w % 4 === 3) { maybeSponsorOffer(state); checkSponsorReputation(state); }
   if (w % 3 === 1) maybeAgentApproach(state);
-  if ([7, 17, 27].includes(w)) nationalBreak(state);
 
   // expiração de propostas de patrocínio
   for (const m of state.inbox) {
@@ -614,7 +642,7 @@ export function afterMatch(state, match) {
     inbox(state, 'Janela de inverno fechada', 'O mercado de transferências **fechou até ao verão**.', 'info', null, 'O teu agente');
   }
 
-  state.lastMatch = summarizeMatch(match, summary);
+  if (state.lastMatch) Object.assign(state.lastMatch, summary);
   if (world.week >= rounds) {
     endSeason(state);
   } else {
@@ -624,6 +652,7 @@ export function afterMatch(state, match) {
 
 function summarizeMatch(match, summary) {
   return {
+    compId: match.compId, roundName: match.roundName, pens: match.pens || null,
     clubId: match.clubId, oppId: match.oppId, home: match.home, score: { ...match.score },
     rating: match.rating, minutes: match.minutesPlayed, status: match.lineup.status,
     stats: { ...match.stats }, result: match.result, ...summary,
@@ -636,6 +665,7 @@ export function endSeason(state) {
   const p = state.player;
   const world = state.world;
   finishRemainingRounds(world);
+  finishComps(world);
   const lid = playerLeague(state);
   const league = leagueById(lid);
   const table = standings(world.leagues[lid]);
@@ -665,11 +695,18 @@ export function endSeason(state) {
     p.awards.push({ name: `Jovem do ano da ${league.name}`, year: world.year });
     report.awards.push('Jovem do ano');
   }
-  if (league.tier === 1 && ovr(p) >= 88 && p.reputation >= 85 && avgR >= 7.6) {
-    p.awards.push({ name: 'Melhor Jogador do Mundo', year: world.year });
-    report.awards.push('🏆 Melhor Jogador do Mundo');
-    p.reputation = clamp(p.reputation + 4, 0, 100);
+  // taças e competições europeias ganhas pelo clube
+  for (const c of Object.values(world.comps || {})) {
+    if (c.national || !c.champion) continue;
+    addNews(state, 'resultado', `${getTeam(c.champion).name} vence a ${c.name}`, `O **${getTeam(c.champion).name}** conquistou a **${c.name}** ${seasonLabel(world.year)}.`);
+    if (c.champion === p.contract.clubId && p.season.apps > 0) {
+      p.trophies.push({ name: c.name, year: world.year, clubId: p.contract.clubId });
+      report.trophies.push(`Vencedor da ${c.name}`);
+      p.reputation = clamp(p.reputation + (c.type === 'euro' ? 5 : 2), 0, 100);
+    }
   }
+  // prémios mundiais (Bola d'Ouro, Jovem d'Ouro, Chuteira d'Ouro, Garçom d'Ouro, Mega Bola d'Ouro)
+  report.awards.push(...computeSeasonAwards(state, ovr(p), p.age));
 
   p.lastSeasonAvg = avgR || null;
   closeSeasonEntry(state, false);
@@ -688,7 +725,19 @@ export function endSeason(state) {
   const changes = endSeasonWorld(world); // world.year++ e nova época
   const myClub = p.contract.clubId;
   if (changes.relegated.includes(myClub)) report.notes.push(`O ${CLUBS[myClub].name} desceu de divisão.`);
-  if (changes.promoted.includes(myClub)) report.notes.push(`O ${CLUBS[myClub].name} subiu à Liga Lusa!`);
+  if (changes.promoted.includes(myClub)) report.notes.push(`O ${CLUBS[myClub].name} subiu de divisão!`);
+
+  // torneio de seleções no verão (Europeu de 4 em 4 anos, senão Final Four da Liga das Seleções)
+  const summer = createSummer(world, world.year - 1);
+  world.comps[summer.id] = summer;
+  const nat = nationOf(state);
+  state.summerCalled = summer.teams.includes(nat) && calledUp(state, ovr(p), 1);
+  if (state.summerCalled) {
+    inbox(state, `Convocado para o ${summer.name}!`, `Vais representar a **${getTeam(nat).name}** no **${summer.name}**. Os jogos são no verão, antes da nova época: joga-os no separador Semana.`, 'info', null, `Federação · ${getTeam(nat).name}`);
+  } else {
+    finishSummer(world);
+    if (summer.champion) addNews(state, 'resultado', `${getTeam(summer.champion).name} vence o ${summer.name}`, `A **${getTeam(summer.champion).name}** conquistou o **${summer.name}**.`);
+  }
 
   const aging = ageSeason(p);
   if (Object.keys(aging).length) report.notes.push('A idade começa a pesar: perdeste alguns pontos físicos.');
@@ -723,7 +772,24 @@ export function canStartSeason(state) {
   return p.contract && p.contract.endYear >= state.world.year;
 }
 
+// Depois de um jogo de verão: simula o resto dessa ronda e avança; quando acaba, guarda o troféu
+export function afterSummerGame(state) {
+  const world = state.world;
+  const comp = summerComp(world);
+  advanceSummer(world);
+  if (comp && comp.done && comp.champion) {
+    addNews(state, 'resultado', `${getTeam(comp.champion).name} vence o ${comp.name}`, `A **${getTeam(comp.champion).name}** conquistou o **${comp.name}**.`);
+    if (comp.champion === nationOf(state)) {
+      state.player.trophies.push({ name: comp.name, year: world.year, clubId: comp.champion });
+      state.player.reputation = clamp(state.player.reputation + 6, 0, 100);
+      inbox(state, `🏆 Campeão: ${comp.name}!`, `A **${getTeam(comp.champion).name}** é campeã e tu fizeste parte da história.`, 'info', null, 'Federação');
+    }
+  }
+}
+
 export function startNewSeason(state) {
+  if (summerComp(state.world)) { finishSummer(state.world); }
+  state.summerCalled = false;
   state.window = null;
   state.offers = [];
   state.phase = 'week';

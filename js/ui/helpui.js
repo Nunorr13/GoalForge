@@ -64,6 +64,16 @@ export function helpTab() {
         <li><b>Rumores 🗣️:</b> se um clube aparece nos rumores, tem mais hipóteses de fazer uma proposta na janela seguinte.</li>
       </ul>
     </div>
+    <div class="card"><h2>🏆 Competições e prémios</h2>
+      <ul class="small">
+        <li><b>12 ligas</b> com subidas e descidas (Portugal, Inglaterra e Brasil têm segunda divisão).</li>
+        <li><b>Taças nacionais</b> a eliminar (empate = penáltis) e três <b>competições europeias</b> — Liga Elite Europeia, Taça da Europa e Troféu Continental — com fase de grupos e eliminatórias. O apuramento europeu sai da classificação da época anterior.</li>
+        <li>Nas semanas com taça ou Europa jogas <b>dois jogos</b>: o cansaço acumula, por isso planeia mais descanso.</li>
+        <li><b>Seleção:</b> se fores convocado, jogas a Liga das Seleções (ou amigáveis, fora da Europa) nas paragens internacionais e, no verão, o Campeonato Europeu (de 4 em 4 anos) ou a Final Four.</li>
+        <li>Em cada competição há tabelas de melhores marcadores, assistências, jogos sem sofrer e <b>melhor média</b> (só conta quem jogou pelo menos 20% dos jogos).</li>
+        <li><b>Prémios:</b> Bola d'Ouro (+8 rep.), Chuteira d'Ouro (+5), Jovem d'Ouro (+3), Garçom d'Ouro (+3) e, no fim de cada década, a Mega Bola d'Ouro (+12).</li>
+      </ul>
+    </div>
     <div class="card"><h2>🤝 Agente e patrocínios</h2>
       <ul class="small">
         <li><b>Os agentes vêm ter contigo:</b> quando a tua reputação se aproxima do nível de um agente melhor, ele envia uma proposta (com a comissão e a duração) para as Mensagens. Podes aceitar, recusar ou dispensar o atual.</li>
