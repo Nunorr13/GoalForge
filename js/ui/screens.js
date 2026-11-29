@@ -9,7 +9,7 @@ import { createMatch, startChance, form } from '../match.js';
 import {
   agentOf, seasonRounds, playerLeague, marketValue, repLabel, reachInfo, negotiate, acceptOffer,
   blockingMessage, COACH_OPTIONS, resolveCoach, eventOptions, resolveEvent, acceptSponsor, rejectMessage,
-  fireAgent, requestTransfer, MAX_SPONSORS, prepareWeekQueue, firstTeamFixture, controversy, canStartSeason, startNewSeason, retire, sponsorAnnualValue,
+  fireAgent, requestTransfer, MAX_SPONSORS, prepareWeekQueue, firstTeamFixture, controversy, servePrison, canStartSeason, startNewSeason, retire, sponsorAnnualValue,
 } from '../career.js';
 import { money, avg, sum, clamp } from '../utils.js';
 import { exportSave, importSave, clearSave } from '../storage.js';
@@ -24,6 +24,7 @@ import { ensureSquads } from '../squads.js';
 import { compsTab } from './compsui.js';
 import { userFixturesThisWeek, summerUserFixture, summerComp, compInfo, simulateCompsWeek } from '../comps.js';
 import { ensureComps } from '../season.js';
+import { courtQuestion, answerCourt, COURT_TO_WIN } from '../legal.js';
 import { loadPrefs, savePrefs } from './theme.js';
 
 const TABS = [
@@ -82,7 +83,7 @@ export function renderMain() {
     case 'noticias': body = newsTab(s); break;
     case 'mensagens': body = inboxTab(s); break;
     case 'ajuda': body = helpTab(s); break;
-    default: body = s.phase === 'offseason' ? offseasonTab(s) : weekTab(s);
+    default: body = s.phase === 'offseason' ? offseasonTab(s) : s.phase === 'prison' ? prisonTab(s) : s.phase === 'freeagent' ? freeAgentTab(s) : weekTab(s);
   }
   return `<div class="shell layout">${sidebar(s)}<main class="main-col">${tabsNav(s)}${body}</main></div>`;
 }
@@ -274,7 +275,7 @@ function offerCard(s, o) {
   const lg = leagueById(s.world.clubLeague[o.clubId]);
   const agent = agentOf(s.player);
   return `<div class="card col ${o.renewal ? 'hl' : ''}">
-    <div class="offer">${badge(o.clubId, 40)}<div><b>${h(clubName(o.clubId))}</b><div class="tiny muted">${lg.flag} ${h(lg.name)} · Força ${Math.round(s.world.clubRating[o.clubId])}${o.renewal ? ' · <span class="green">Renovação</span>' : ''}</div>${lastPosition(s, o.clubId) ? `<div class="tiny">📍 Época passada: ${h(lastPosition(s, o.clubId))}</div>` : ''}</div></div>
+    <div class="offer">${badge(o.clubId, 40)}<div><b>${h(clubName(o.clubId))}</b><div class="tiny muted">${lg.flag} ${h(lg.name)} · Força ${Math.round(s.world.clubRating[o.clubId])}${o.renewal ? ' · <span class="green">Renovação</span>' : ''}${o.promotion ? ' · <span class="green">⬆️ Promoção à equipa principal</span>' : ''}</div>${lastPosition(s, o.clubId) ? `<div class="tiny">📍 Época passada: ${h(lastPosition(s, o.clubId))}</div>` : ''}</div></div>
     <div class="kv">
       <span>Papel prometido</span><b>${ROLES[o.role].name}</b>
       <span>Salário bruto</span><b>${money(o.wage)}/sem.</b>
@@ -439,6 +440,27 @@ export function careerModalHtml(s) {
   <tbody>${all.map((x) => `<tr class="${x.current ? 'me' : ''}"><td>${seasonLabel(x.year)}${x.partial ? ' <span class="tiny muted">(até inverno)</span>' : ''}${x.current ? ' <span class="tiny muted">(atual)</span>' : ''}</td><td>${badge(x.clubId, 16)} ${h(clubName(x.clubId))}</td><td>${h(leagueById(x.leagueId).name)}</td><td class="num">${x.ovr}</td><td class="num">${x.apps}</td><td class="num">${x.goals}</td><td class="num">${x.assists}</td><td class="num">${x.tackles}</td><td class="num">${x.aerials}</td><td class="num">${x.cleanSheets || 0}</td><td class="num">${x.avgRating ? ratingTag(x.avgRating) : '–'}</td></tr>`).join('') || '<tr><td colspan="11" class="muted">Sem jogos ainda.</td></tr>'}</tbody></table></div>`;
 }
 
+// ---------- Prisão e sem clube ----------
+
+function prisonTab(s) {
+  const pr = s.player.prison;
+  return `<div class="card hl center prison">
+    <div style="font-size:3rem">🔒</div>
+    <h2>Estás preso</h2>
+    <p>Pena: <b>${pr.total} semana(s)</b> · ainda faltam <b>${pr.weeks}</b>.</p>
+    <p class="small muted">Enquanto cumpres a pena, as competições continuam sem ti. O ${h(clubName(pr.clubId))} rescindiu o contrato e não te volta a contratar.</p>
+    <button class="btn primary big" data-action="serve-prison">⏩ Cumprir a pena</button>
+  </div>`;
+}
+
+function freeAgentTab(s) {
+  return `<div class="card hl">
+    <h2>🧳 Sem clube</h2>
+    <p>Estás livre para assinar por um novo clube. Os clubes que te despediram não voltam a contratar-te.</p>
+  </div>
+  ${s.offers.length ? `<h2 style="margin-top:16px">Propostas (${s.offers.length})</h2><div class="grid g3">${s.offers.map((o) => offerCard(s, o)).join('')}</div>` : '<p class="muted">Ainda sem propostas.</p>'}`;
+}
+
 // ---------- Defeso ----------
 
 const ordinal = (n) => `${n}.º`;
@@ -527,6 +549,14 @@ export function renderRetired(s) {
 // ---------- Decisões (modal) ----------
 
 export function showDecision(msg) {
+  if (msg.kind === 'court') {
+    const cq = courtQuestion(msg);
+    openModal(`<h2>⚖️ Tribunal · pergunta ${cq.n} de ${cq.total}</h2>
+      <p class="small muted">Precisas de pelo menos ${COURT_TO_WIN} respostas convincentes para seres ilibado.</p>
+      <p class="court-q">"${h(cq.q)}"</p>
+      <div class="opts">${cq.options.map((o) => `<button class="btn" data-action="court-answer" data-id="${msg.id}" data-opt="${o.id}">${h(o.label)}</button>`).join('')}</div>`);
+    return;
+  }
   let opts;
   if (msg.kind === 'coach') opts = COACH_OPTIONS[msg.data.kind];
   else opts = eventOptions(msg);
@@ -579,6 +609,7 @@ register({
     if (!o) return;
     acceptOffer(s, o);
     if (s.window === 'inverno') s.window = null;
+    if (s.phase === 'freeagent') s.phase = 'week';
     app.save(); app.render(); toast(`Assinaste pelo ${clubName(o.clubId)}!`);
   },
   'offer-negotiate': (d) => {
@@ -622,6 +653,25 @@ register({
     toast(txt, 3800);
   },
   'close-modal': () => closeModal(),
+  'court-answer': (d) => {
+    const s = app.state;
+    const m = s.inbox.find((x) => x.id === d.id);
+    if (!m) return;
+    const r = answerCourt(s, m, d.opt);
+    if (!r.done) { showDecision(m); app.save(); return; }
+    m.read = true;
+    closeModal();
+    app.tab = 'semana';
+    app.save(); app.render();
+    openModal(`<h2>${r.verdict === 'ilibado' ? '✅ Ilibado' : '🔒 Condenado'}</h2><p>${richText(r.text)}</p><div class="row" style="margin-top:12px"><button class="btn primary" data-action="close-modal">Continuar</button></div>`);
+  },
+  'serve-prison': () => {
+    const s = app.state;
+    servePrison(s);
+    app.tab = 'semana';
+    app.save(); app.render(); window.scrollTo(0, 0);
+    toast(s.phase === 'offseason' ? 'Saíste em liberdade no fim da época.' : 'Estás em liberdade. Escolhe um novo clube.');
+  },
   'summer-play': () => {
     const s = app.state;
     const f = summerUserFixture(s);

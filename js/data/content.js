@@ -17,17 +17,17 @@ export const POSITIONS = {
   PL: {
     name: 'Ponta de lança', group: 'ATA',
     weights: { rem: 0.3, cab: 0.12, dri: 0.15, vel: 0.15, fis: 0.13, pas: 0.12, def: 0.03 },
-    moments: { remate: 40, cabeca: 20, drible: 25, passe: 10, defesa: 5 },
+    moments: { remate: 32, cabeca: 16, drible: 20, desmarcacao: 22, passe: 6, defesa: 4 },
   },
   EXT: {
     name: 'Extremo', group: 'ATA',
     weights: { vel: 0.25, dri: 0.25, rem: 0.17, pas: 0.18, fis: 0.08, cab: 0.03, def: 0.04 },
-    moments: { drible: 30, remate: 20, passe: 22, cruzamento: 20, defesa: 8 },
+    moments: { drible: 27, remate: 17, passe: 19, cruzamento: 18, desmarcacao: 12, defesa: 7 },
   },
   MO: {
     name: 'Médio ofensivo', group: 'MED',
     weights: { pas: 0.28, dri: 0.22, rem: 0.18, vel: 0.12, fis: 0.08, def: 0.07, cab: 0.05 },
-    moments: { passe: 40, remate: 25, drible: 25, defesa: 10 },
+    moments: { passe: 38, remate: 23, drible: 23, desmarcacao: 7, defesa: 9 },
   },
   MC: {
     name: 'Médio centro', group: 'MED',

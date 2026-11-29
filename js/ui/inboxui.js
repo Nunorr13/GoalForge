@@ -42,10 +42,10 @@ function addressOf(m) {
   return `${slug(from)}@mail.goalforge`;
 }
 
-const KIND_ICON = { coach: '🧢', sponsor: '💼', event: '📣', repair: '🔧', agent: '🤝', firstteam: '⬆️', info: '✉️' };
+const KIND_ICON = { coach: '🧢', sponsor: '💼', event: '📣', repair: '🔧', agent: '🤝', firstteam: '⬆️', court: '⚖️', info: '✉️' };
 
 function needsAnswer(m) {
-  return !m.resolved && ['coach', 'event', 'sponsor', 'repair', 'agent', 'firstteam'].includes(m.kind);
+  return !m.resolved && ['coach', 'event', 'sponsor', 'repair', 'agent', 'firstteam', 'court'].includes(m.kind);
 }
 
 export function sponsorPlansHtml(m) {
@@ -71,7 +71,7 @@ function actionsFor(s, m) {
   if (m.kind === 'sponsor' && !m.resolved) return sponsorPlansHtml(m);
   if (m.kind === 'firstteam' && !m.resolved) return `<div class="row"><button class="btn primary" data-action="firstteam-accept" data-id="${m.id}">⬆️ Aceitar a promoção</button><button class="btn" data-action="msg-reject" data-id="${m.id}">Ficar na equipa B</button></div>`;
   if (m.kind === 'agent' && !m.resolved) return `<div class="row"><button class="btn primary" data-action="agent-accept" data-id="${m.id}">🤝 Aceitar (${Math.round(m.data.commission * 100)}% de comissão)</button><button class="btn danger" data-action="msg-reject" data-id="${m.id}">Recusar</button></div><p class="tiny muted" style="margin-top:6px">Expira na jornada ${m.data.expires + 1}.</p>`;
-  if ((m.kind === 'coach' || m.kind === 'event') && !m.resolved) return `<div class="row"><button class="btn primary" data-action="open-decision" data-id="${m.id}">Responder</button></div>`;
+  if ((m.kind === 'coach' || m.kind === 'event' || m.kind === 'court') && !m.resolved) return `<div class="row"><button class="btn primary" data-action="open-decision" data-id="${m.id}">Responder</button></div>`;
   if (m.kind === 'repair' && !m.resolved) {
     const it = s.player.items.find((x) => x.uid === m.data.uid);
     if (it && it.broken) {

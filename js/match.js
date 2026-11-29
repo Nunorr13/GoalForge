@@ -117,7 +117,7 @@ export function createMatch(state, fixture = null) {
   // jogo "combinado": a equipa joga pior (e o jogador também)
   const fixed = !!(state.fixing && !national);
   if (fixed) { lThem *= 1.4; }
-  const attackM = moments.filter((m) => ['remate', 'cabeca', 'drible', 'passe', 'cruzamento'].includes(m.type)).length;
+  const attackM = moments.filter((m) => ['remate', 'cabeca', 'drible', 'passe', 'cruzamento', 'desmarcacao'].includes(m.type)).length;
   const defM = moments.length - attackM;
   const usBg = poisson(Math.max(0.15, (fixed ? lUs * 0.6 : lUs) - 0.3 * attackM));
   const themBg = poisson(Math.max(0.1, lThem - 0.25 * defM));
@@ -257,16 +257,19 @@ export function resolveDribble(state, match) {
   return { ok };
 }
 
-// q: qualidade do timing (0..1) para o carrinho
-export function tackleOdds(state, match, choice, q = 0.5) {
+// q: qualidade do timing (0..1) para o carrinho; inZone: carregou dentro da zona verde
+export function tackleOdds(state, match, choice, q = 0.5, inZone = true) {
   const p = state.player;
   const skill = (p.attrs.def * 0.7 + p.attrs.vel * 0.3) * energyFactor(p);
-  if (choice === 'carrinho') return clamp(0.2 + q * 0.6 + (skill - match.oppRating) / 80, 0.05, 0.93);
+  if (choice === 'carrinho') {
+    // dentro do verde = contacto limpo na bola (o atributo só afina); fora do verde = quase sempre falha
+    return inZone ? clamp(0.8 + q * 0.15 + (skill - match.oppRating) / 200, 0.72, 0.97) : clamp(0.08 + (skill - match.oppRating) / 200, 0.03, 0.2);
+  }
   return clamp(0.6 + (skill - match.oppRating) / 90, 0.35, 0.88);
 }
 
-export function resolveTackle(state, match, choice, q) {
-  const ok = chance(tackleOdds(state, match, choice, q));
+export function resolveTackle(state, match, choice, q, inZone = true) {
+  const ok = chance(tackleOdds(state, match, choice, q, inZone));
   const out = { ok, choice, foul: false, card: null, penalty: false, conceded: false };
   if (ok) {
     match.stats.tackles++;
@@ -297,16 +300,33 @@ export function resolveTackle(state, match, choice, q) {
   return out;
 }
 
-// ---------- Cruzamento (extremos e laterais) ----------
-// zone: { defenders } da zona escolhida; q: qualidade do timing (0..1)
-export function crossOdds(state, match, zone, q = 0.7) {
+// ---------- Desmarcação nas costas da defesa ----------
+// timing: 'cedo' = fora de jogo, 'tarde' = o defesa chega primeiro, 'certo' = pode isolar-se
+export function runOdds(state, match, q = 0.7) {
   const p = state.player;
-  const skill = (p.attrs.pas * 0.7 + p.attrs.vel * 0.15 + p.attrs.dri * 0.15) * energyFactor(p);
-  return clamp(0.22 + q * 0.45 + (skill - match.oppRating) / 90 - zone.defenders * 0.1, 0.05, 0.9);
+  const skill = (p.attrs.vel * 0.6 + p.attrs.dri * 0.2 + p.attrs.rem * 0.2) * energyFactor(p);
+  return clamp(0.62 + q * 0.3 + (skill - match.oppRating) / 100, 0.55, 0.95);
 }
 
-export function resolveCross(state, match, zone, q) {
-  const ok = chance(crossOdds(state, match, zone, q));
+export function resolveRun(state, match, timing, q) {
+  if (timing === 'cedo') { match.stats.ratingDelta -= 0.15; match.stats.offsides = (match.stats.offsides || 0) + 1; return { result: 'foradejogo' }; }
+  if (timing === 'tarde') { match.stats.ratingDelta -= 0.2; return { result: 'tarde' }; }
+  if (!chance(runOdds(state, match, q))) { match.stats.ratingDelta -= 0.1; return { result: 'cortado' }; }
+  match.stats.ratingDelta += 0.6; // uma boa desmarcação vale muito na nota
+  return { result: 'isolado' };
+}
+
+// ---------- Cruzamento (extremos e laterais) ----------
+// zone: { defenders } da zona escolhida; q: qualidade do timing (0..1)
+export function crossOdds(state, match, zone, q = 0.7, inZone = true) {
+  const p = state.player;
+  const skill = (p.attrs.pas * 0.7 + p.attrs.vel * 0.15 + p.attrs.dri * 0.15) * energyFactor(p);
+  if (!inZone) return clamp(0.1 + (skill - match.oppRating) / 150, 0.03, 0.2);
+  return clamp(0.6 + q * 0.25 + (skill - match.oppRating) / 120 - zone.defenders * 0.08, 0.35, 0.95);
+}
+
+export function resolveCross(state, match, zone, q, inZone = true) {
+  const ok = chance(crossOdds(state, match, zone, q, inZone));
   const out = { ok, goal: false, scorer: null };
   if (!ok) { match.stats.ratingDelta -= 0.25; return out; }
   match.stats.keyPasses++;

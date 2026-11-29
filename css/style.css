@@ -371,3 +371,5 @@ td.z-up { box-shadow: inset 4px 0 0 var(--green); } td.z-down { box-shadow: inse
   .comp-list { position: static; max-height: 260px; }
 }
 .main-col > .tabs .tab { padding: 6px 9px; font-size: .86rem; }
+.court-q { font-size: 1.1rem; font-style: italic; margin: 12px 0; padding: 12px 14px; border-left: 4px solid var(--accent); background: var(--bg2); border-radius: 8px; }
+.prison { padding: 30px 20px; }
