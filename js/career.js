@@ -10,6 +10,7 @@ import { ensureShop, shopWeekly, refreshShop } from './shop.js';
 import { weeklyNews, seasonEndNews, windowNews, isDerby, sponsorAd, addNews } from './news.js';
 import { simulateCompsWeek, finishComps, compInfo, createSummer, finishSummer, summerComp, advanceSummer, calledUp, nationOf, userFixturesThisWeek, EURO_DEFS, CUP_DEFS, NAT_DEFS } from './comps.js';
 import { computeSeasonAwards } from './awards.js';
+import { checkBankruptcy, debtWeekly } from './legal.js';
 import { getTeam } from './data/nations.js';
 
 export { inbox, blockingMessage };
@@ -141,8 +142,10 @@ export function generateOffers(state, kind) {
   const countryNow = leagueById(leagueNow).country;
   const min = freeAgent ? max - 16 : cur - 4;
 
+  const blacklist = new Set(p.blacklist || []);
   let pool = Object.keys(state.world.clubRating).filter((id) => {
     if (p.contract && id === p.contract.clubId) return false;
+    if (blacklist.has(id)) return false;
     const r = clubRating(state, id);
     if (r > max || r < min) return false;
     if (ovr(p) < r - 11) return false;
@@ -177,7 +180,7 @@ export function generateOffers(state, kind) {
   // fallback: agente livre tem sempre alguma proposta
   if (freeAgent && offers.length < 2) {
     const fallback = Object.keys(state.world.clubRating)
-      .filter((id) => clubRating(state, id) <= ovr(p) + 2 && !offers.some((o) => o.clubId === id))
+      .filter((id) => clubRating(state, id) <= ovr(p) + 2 && !offers.some((o) => o.clubId === id) && !blacklist.has(id) && id !== p.contract?.clubId)
       .sort((a, b) => clubRating(state, b) - clubRating(state, a)).slice(0, 6);
     for (const id of shuffle(fallback).slice(0, 2 - offers.length)) offers.push(makeOffer(state, id, { free: true }));
   }
@@ -472,7 +475,7 @@ export function resolveEvent(state, msg, optId) {
 
 export function sponsorAnnualValue(state, brand) {
   const p = state.player;
-  return 800 * Math.exp(p.reputation / 12.5) * (1 + style(p) / 100) * brand.prestige * agentOf(p).sponsorMult * (1 + (brand.controversy || 0) / 60);
+  return 450 * Math.exp(p.reputation / 13.5) * (1 + style(p) / 150) * brand.prestige * agentOf(p).sponsorMult * (1 + (brand.controversy || 0) / 120);
 }
 
 function maybeSponsorOffer(state) {
@@ -591,13 +594,48 @@ export function prepareWeekQueue(state) {
 
 // Depois do jogo: finanças, reputação, treinador, eventos, janelas, avançar jornada.
 // ---------- Equipa B: chamadas à equipa principal ----------
+// Mérito na equipa B, conforme a posição (estatísticas da época). Ex.: ponta de lança com
+// mais de 0,7 golos por jogo e nota acima de 7,0. Devolve o motivo ou null.
+export function bTeamMerit(p) {
+  const s = p.season;
+  const n = s.apps;
+  if (n < 8) return null;
+  const r = avg(s.ratings);
+  const per = (x) => x / n;
+  const f2 = (x) => x.toFixed(2).replace('.', ',');
+  const ok = {
+    PL: per(s.goals) >= 0.7 && r >= 7.0 && `${f2(per(s.goals))} golos por jogo`,
+    EXT: (per(s.goals) >= 0.45 || per(s.goals + s.assists) >= 0.75) && r >= 7.0 && `${f2(per(s.goals + s.assists))} golos+assistências por jogo`,
+    MO: per(s.goals + s.assists) >= 0.6 && r >= 7.0 && `${f2(per(s.goals + s.assists))} golos+assistências por jogo`,
+    MC: r >= 7.1 && per(s.tackles + s.keyPasses) >= 2.5 && `${f2(per(s.tackles + s.keyPasses))} desarmes+passes-chave por jogo`,
+    LAT: r >= 7.0 && per(s.tackles + s.assists * 3) >= 2 && `${f2(per(s.tackles))} desarmes e ${s.assists} assistências`,
+    DC: r >= 7.0 && (per(s.tackles + s.aerials) >= 4 || per(s.cleanSheets) >= 0.35) && `${f2(per(s.tackles + s.aerials))} desarmes+duelos aéreos por jogo`,
+  }[p.position];
+  if (ok) return `${ok} e nota média ${r.toFixed(1).replace('.', ',')}`;
+  if (n >= 12 && r >= 7.4) return `nota média ${r.toFixed(1).replace('.', ',')} em ${n} jogos`;
+  return null;
+}
+
+function offerPromotion(state, parent, why) {
+  if (state.inbox.some((m) => m.kind === 'firstteam' && !m.resolved)) return;
+  const offer = makeOffer(state, parent, { years: 3, free: true });
+  offer.fee = 0;
+  inbox(state, `Promoção à equipa principal do ${CLUBS[parent].name}`,
+    `Os números não mentem: **${why}**. Queremos que subas de vez à equipa principal. Proposta: papel de **${ROLES[offer.role].name}**, **${money(offer.wage)}/semana** durante **${offer.years} épocas**.`,
+    'firstteam', { offer, expires: state.world.week + 4, expiresYear: state.world.year }, `Direção Desportiva · ${CLUBS[parent].name}`);
+}
+
 function maybeFirstTeamCall(state) {
   const p = state.player;
   const parent = B_PARENT[p.contract.clubId];
-  if (!parent || p.injury || state.firstTeamCall) return;
+  if (!parent || p.injury) return;
+  // promoção direta por mérito na equipa B (verificada a cada 3 jornadas)
+  const merit = bTeamMerit(p);
+  if (merit && state.world.week % 3 === 0 && chance(0.7)) offerPromotion(state, parent, merit);
+  if (state.firstTeamCall) return;
   const f = form(p);
-  if (p.recentRatings.length < 3 || f < 6.9 || ovr(p) < clubRating(state, parent) - 13) return;
-  if (!chance(clamp(0.2 + (f - 6.9) * 0.5, 0.1, 0.7))) return;
+  if (p.recentRatings.length < 3 || f < 6.8 || ovr(p) < clubRating(state, parent) - 16) return;
+  if (!chance(clamp(0.25 + (f - 6.8) * 0.5, 0.15, 0.75))) return;
   state.firstTeamCall = parent;
   inbox(state, 'Chamado à equipa principal!', `As tuas exibições na equipa B não passaram despercebidas. Esta semana vais treinar e **jogar pela equipa principal do ${CLUBS[parent].name}**. Se continuares assim, pode ser para ficar.`,
     'info', null, `Treinador · ${CLUBS[parent].name}`);
@@ -617,14 +655,7 @@ function afterFirstTeamGame(state, match) {
   p.firstTeam = p.firstTeam || { games: 0, ratings: [] };
   if (match.rating !== null) { p.firstTeam.games++; p.firstTeam.ratings.push(match.rating); }
   const last = p.firstTeam.ratings.slice(-3);
-  if (last.length >= 3 && avg(last) >= 6.8 && !state.inbox.some((m) => m.kind === 'firstteam' && !m.resolved)) {
-    const parent = match.clubId;
-    const offer = makeOffer(state, parent, { years: 3, free: true });
-    offer.fee = 0;
-    inbox(state, `Promoção à equipa principal do ${CLUBS[parent].name}`,
-      `Depois de **${p.firstTeam.games} jogos** pela equipa principal com nota média **${avg(last).toFixed(1)}** nos últimos 3, queremos que fiques connosco de vez. Proposta: papel de **${ROLES[offer.role].name}**, **${money(offer.wage)}/semana** durante **${offer.years} épocas**.`,
-      'firstteam', { offer, expires: state.world.week + 4, expiresYear: state.world.year }, `Direção Desportiva · ${CLUBS[parent].name}`);
-  }
+  if (last.length >= 3 && avg(last) >= 6.8) offerPromotion(state, match.clubId, `${p.firstTeam.games} jogos pela equipa principal com nota média ${avg(last).toFixed(1).replace('.', ',')} nos últimos 3`);
 }
 
 export function acceptFirstTeam(state, msg) {
@@ -740,6 +771,8 @@ export function endWeek(state) {
   world.week++;
   const rounds = seasonRounds(state);
   shopWeekly(state);
+  debtWeekly(state);
+  checkBankruptcy(state);
   weeklyNews(state, match, reachInfo(state));
 
   // janela de inverno
@@ -824,6 +857,8 @@ export function endSeason(state) {
   report.awards.push(...computeSeasonAwards(state, ovr(p), p.age));
 
   p.lastSeasonAvg = avgR || null;
+  const bParent = B_PARENT[p.contract.clubId];
+  const bMerit = bParent ? bTeamMerit(p) : null;
   closeSeasonEntry(state, false);
 
   // patrocínios anuais e expirados
@@ -865,8 +900,14 @@ export function endSeason(state) {
   // contrato
   const expiredContract = p.contract.endYear < world.year;
   state.offers = generateOffers(state, 'verao');
+  if (bMerit) {
+    const promo = makeOffer(state, bParent, { years: 3, free: true });
+    promo.fee = 0; promo.promotion = true;
+    state.offers = [promo, ...state.offers.filter((o) => o.clubId !== bParent)];
+    report.notes.push(`O ${CLUBS[bParent].name} quer promover-te à equipa principal (${bMerit}).`);
+  }
   const rating = clubRating(state, myClub);
-  const clubWants = ovr(p) >= rating - 8 || avgR >= 6.8;
+  const clubWants = (ovr(p) >= rating - 8 || avgR >= 6.8) && !(p.blacklist || []).includes(myClub);
   if ((expiredContract || p.contract.endYear === world.year) && clubWants && p.age < 38) {
     const ren = makeOffer(state, myClub, { renewal: true, free: true, years: p.age >= 31 ? randInt(1, 2) : randInt(2, 4) });
     ren.fee = 0;
@@ -880,6 +921,30 @@ export function endSeason(state) {
   inbox(state, `Fim da época ${seasonLabel(world.year - 1)}`,
     `A época terminou com o ${CLUBS[p.contract.clubId].name} em **${pos}.º lugar** na ${league.name}. ${report.trophies.concat(report.awards).map((t) => `**${t}**`).join(' · ')}\n\nO mercado de verão está aberto.`, 'info', null, league.name);
   windowNews(state);
+}
+
+// Prisão: o mundo avança sem o jogador. No fim, fica livre para assinar por outro clube.
+export function servePrison(state) {
+  const p = state.player;
+  const world = state.world;
+  while (p.prison && p.prison.weeks > 0 && world.week < seasonRounds(state)) {
+    simulateRound(world, world.week, null);
+    simulateCompsWeek(world, world.week);
+    world.week++;
+    p.prison.weeks--;
+  }
+  const served = p.prison ? p.prison.total - p.prison.weeks : 0;
+  p.prison = null;
+  p.energy = 100;
+  p.injury = null;
+  p.suspended = 0;
+  p.recentRatings = [];
+  state.weekQueue = [];
+  state.firstTeamCall = null;
+  inbox(state, '🔓 Saíste em liberdade', `Cumpriste ${served} semana(s) de pena. Estás sem clube: escolhe uma das propostas para recomeçar.`, 'info', null, 'O teu agente');
+  if (world.week >= seasonRounds(state)) { endSeason(state); return; }
+  state.phase = 'freeagent';
+  state.offers = generateOffers(state, 'livre');
 }
 
 export function canStartSeason(state) {

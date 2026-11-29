@@ -37,7 +37,7 @@ export function ageFactor(age) {
 
 function growthFactor(p, attrVal) {
   const capOvr = clamp((p.potential + 3 - overall(p.attrs, p.position)) / 22, 0.03, 1.1);
-  const attrF = clamp((102 - attrVal) / 35, 0.04, 1);
+  const attrF = attrVal <= 65 ? 1 : Math.max(0.06, Math.exp(-(attrVal - 65) / 15));
   return capOvr * attrF;
 }
 

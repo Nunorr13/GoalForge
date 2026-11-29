@@ -41,6 +41,7 @@ export function helpTab() {
     </div>
     <h3 style="margin-top:14px">Intensidade</h3>
     <table><thead><tr><th>Intensidade</th><th class="num">Energia/dia</th><th class="num">Evolução</th><th>Risco de lesão</th></tr></thead><tbody>${ints}</tbody></table>
+    <p class="small" style="margin-top:8px">📈 <b>Evoluir fica cada vez mais difícil:</b> até cerca de 65 num atributo, cada treino rende o mesmo; a partir daí, cada ponto custa mais (exponencialmente), mas nunca deixa de ser possível.</p>
     <p class="small" style="margin-top:8px">⚠ <b>Intensidade máxima precisa de descanso:</b> se a semana não tiver pelo menos um dia de Descanso ou Recuperação, os treinos intensos contam como normais — mesmo com os melhores equipamentos.</p>
     <p class="small" style="margin-top:8px">Treinar com <b>menos de 45% de energia</b> pode causar lesões, e abaixo de 40% evoluis menos. No dia do jogo, a energia afeta o teu rendimento, a precisão do remate e a decisão do treinador de te pôr a titular.</p>
   </div>
@@ -51,6 +52,8 @@ export function helpTab() {
       <ul class="small">
         <li><b>Remate e cabeceamento:</b> clica na baliza. O círculo amarelo é a tua margem de erro. O guarda-redes tenta adivinhar o lado: os cantos são difíceis de defender, mas é mais fácil falhar.</li>
         <li><b>Passe:</b> o simples é seguro, o de rutura cria grandes ocasiões mas falha mais.</li>
+        <li><b>Desmarcação nas costas (avançados, extremos):</b> arranca no momento certo. Cedo demais é fora de jogo, tarde demais o defesa chega primeiro. Se acertares, ficas isolado frente ao guarda-redes e a tua nota sobe bastante.</li>
+        <li><b>Carrinho:</b> se carregares com o marcador dentro da zona verde, o desarme sai quase sempre limpo. Fora do verde, quase sempre falhas ou fazes falta.</li>
         <li><b>Cruzamento (extremos e laterais):</b> escolhe a zona da área (1.º poste, penálti ou 2.º poste) conforme a marcação e acerta no tempo do cruzamento. Se o colega marcar, é assistência tua.</li>
         <li><b>Remates de longe</b> são muito mais difíceis de converter do que dentro da área.</li>
         <li><b>Defesa:</b> o carrinho depende do teu tempo de reação (zona verde) e pode dar falta, cartão ou penálti. Manter a posição é mais seguro.</li>
@@ -62,7 +65,8 @@ export function helpTab() {
         <li><b>Papel na equipa:</b> decide a probabilidade de seres titular. O treinador revê-o de 6 em 6 jornadas e fala contigo antes de mudar.</li>
         <li><b>Reputação:</b> sobe com boas notas, golos, assistências e (nos defesas) jogos sem sofrer. Ligas maiores valem mais.</li>
         <li><b>Transferências:</b> há janela no inverno (a meio da época, sobretudo clubes do mesmo país) e no verão. O salto máximo depende da reputação, do teu nível e da tua época.</li>
-        <li><b>Equipa B:</b> se jogas numa equipa B e estás em grande forma, o treinador da equipa principal pode chamar-te para alguns jogos. Com 3 boas exibições lá, recebes uma proposta para ficar de vez.</li>
+        <li><b>Equipa B:</b> as equipas B não jogam as taças nacionais. O clube principal promove-te quando os teus números o justificam, conforme a posição: por exemplo, um ponta de lança com mais de 0,7 golos por jogo e nota acima de 7,0. Também podes ser chamado a alguns jogos da equipa principal: com 3 boas exibições lá, sobes.</li>
+        <li><b>Falência:</b> se o saldo ficar muito negativo, o banco apreende os teus bens e cria uma dívida (quanto maior, mais tempo para pagar), descontada todas as semanas. Ao fim de 3 prestações em falta vais a tribunal: 4 perguntas, e precisas de 3 respostas convincentes. Se fores condenado, és preso (mais tempo com mais dívida) e o clube despede-te. Depois podes assinar por outro clube.</li>
         <li><b>Lesões:</b> vão de uma simples dor muscular (sem paragem) a uma rotura do ligamento cruzado (20 a 34 semanas). Sessões de Recuperação podem encurtar a paragem, sobretudo nas lesões longas.</li>
         <li><b>Manipulação de resultados:</b> podes ser abordado para perder um jogo a troco de dinheiro. Se aceitares, há 5 a 20% de hipótese de seres apanhado (12 jogos de castigo, multa e fim dos patrocínios). Denunciar melhora a tua imagem.</li>
         <li><b>Rumores 🗣️:</b> se um clube aparece nos rumores, tem mais hipóteses de fazer uma proposta na janela seguinte.</li>

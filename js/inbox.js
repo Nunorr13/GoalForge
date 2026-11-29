@@ -11,4 +11,4 @@ export function inbox(state, title, body, kind = 'info', data = null, from = nul
   return msg;
 }
 
-export const blockingMessage = (state) => state.inbox.find((m) => !m.resolved && (m.kind === 'coach' || m.kind === 'event'));
+export const blockingMessage = (state) => state.inbox.find((m) => !m.resolved && (m.kind === 'coach' || m.kind === 'event' || m.kind === 'court'));

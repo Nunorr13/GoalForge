@@ -5,12 +5,12 @@ import { compInfo } from '../comps.js';
 import { ROLES } from '../data/content.js';
 import {
   GOAL_W, GOAL_H, advanceTo, finalizeMatch, resolveShot, shotSigma, resolvePass, passOdds,
-  resolveDribble, dribbleOdds, resolveTackle, tackleOdds, resolveAerial, aerialOdds, crossOdds, resolveCross,
+  resolveDribble, dribbleOdds, resolveTackle, tackleOdds, resolveAerial, aerialOdds, crossOdds, resolveCross, runOdds, resolveRun,
 } from '../match.js';
 import { afterGame, endWeek, afterSummerGame, seasonRounds } from '../career.js';
 import { createMatch as newMatch } from '../match.js';
 import { checkBlocking } from './screens.js';
-import { clamp, rand, randInt } from '../utils.js';
+import { clamp, rand, randInt, chance } from '../utils.js';
 
 const TICK_MS = 80;
 let timer = null;
@@ -78,6 +78,7 @@ function openMoment(m, mo) {
     defesa: `Contra-ataque do ${opp}! O avançado vem lançado na tua direção.`,
     corte: `Cruzamento perigoso do ${opp} para a tua área!`,
     cruzamento: 'Chegas à linha de fundo com espaço para cruzar. Escolhe a zona da área e acerta no tempo do cruzamento!',
+    desmarcacao: `Vês espaço nas costas da defesa do ${opp}! Arriscas a corrida? Cuidado com o fora de jogo.`,
   }[mo.type];
   const stage = mo.type === 'remate' || mo.type === 'cabeca' ? 'shoot' : 'choose';
   m.active = { type: mo.type, stage, kind: mo.type === 'cabeca' ? 'cabeca' : 'remate', intro, minute: mo.minute, fresh: true };
@@ -87,7 +88,7 @@ function openMoment(m, mo) {
     d[randInt(0, 2)] = randInt(0, 1);
     m.active.zones = [{ name: '1.º poste', defenders: d[0] }, { name: 'Marca de penálti', defenders: d[1] }, { name: '2.º poste', defenders: d[2] }];
   }
-  m.feed.push({ minute: mo.minute, text: `⚡ MOMENTO DECISIVO — ${{ remate: 'oportunidade de remate', cabeca: 'cabeceamento', drible: 'um contra um', passe: 'decisão de passe', defesa: 'lance defensivo', corte: 'bola aérea na área', cruzamento: 'cruzamento' }[mo.type]}`, team: 'moment' });
+  m.feed.push({ minute: mo.minute, text: `⚡ MOMENTO DECISIVO — ${{ remate: 'oportunidade de remate', cabeca: 'cabeceamento', drible: 'um contra um', passe: 'decisão de passe', defesa: 'lance defensivo', corte: 'bola aérea na área', cruzamento: 'cruzamento', desmarcacao: 'desmarcação nas costas' }[mo.type]}`, team: 'moment' });
 }
 
 function closeMoment(m, text, good) {
@@ -213,7 +214,7 @@ function momentHtml(s, m) {
   const res = a.stage === 'result' ? `<div class="outcome ${a.good ? 'green' : 'red'}" style="${a.shot ? 'animation: pop .3s .55s both' : ''}">${h(a.outcome)}</div>
     <button class="btn primary" data-action="m-resume" style="${a.shot ? 'animation: pop .3s .6s both' : ''}">Continuar jogo →</button>` : '';
   return `<div class="moment-box" style="${a.fresh ? '' : 'animation:none'}">
-    <div class="row between"><h2>⚡ Momento decisivo · ${a.minute}'</h2><span class="pill y">${{ remate: 'Remate', cabeca: 'Cabeceamento', drible: 'Um contra um', passe: 'Passe', defesa: 'Defesa', corte: 'Bola aérea', cruzamento: 'Cruzamento' }[a.type]}</span></div>
+    <div class="row between"><h2>⚡ Momento decisivo · ${a.minute}'</h2><span class="pill y">${{ remate: 'Remate', cabeca: 'Cabeceamento', drible: 'Um contra um', passe: 'Passe', defesa: 'Defesa', corte: 'Bola aérea', cruzamento: 'Cruzamento', desmarcacao: 'Desmarcação' }[a.type]}</span></div>
     <p>${h(a.intro)}</p>
     ${inner}
     ${res}
@@ -276,8 +277,12 @@ function chooseHtml(s, m, a) {
         <button class="btn" data-action="m-choice" data-c="arriscado">🔴 Passe de rutura<small>Sucesso ${oddsTxt(passOdds(s, m, 'arriscado'))} · grande ocasião de golo</small></button>`;
       break;
     case 'defesa':
-      choices = `<button class="btn" data-action="m-choice" data-c="carrinho">🦵 Carrinho<small>Depende do timing · risco de falta, cartão ou penálti</small></button>
+      choices = `<button class="btn" data-action="m-choice" data-c="carrinho">🦵 Carrinho<small>Acerta no verde: ${oddsTxt(tackleOdds(s, m, 'carrinho', 0.6, true))} · fora do verde: falta ou cartão</small></button>
         <button class="btn" data-action="m-choice" data-c="posicao">🛡️ Manter posição e marcar<small>Sucesso ${oddsTxt(tackleOdds(s, m, 'posicao'))} · mais seguro, menos brilho</small></button>`;
+      break;
+    case 'desmarcacao':
+      choices = `<button class="btn" data-action="m-choice" data-c="arriscar">🏃 Arriscar a corrida nas costas<small>Acerta no tempo: cedo = fora de jogo, tarde = não chegas · se acertares, ficas isolado (${oddsTxt(runOdds(s, m, 0.7))}) e a nota sobe muito</small></button>
+        <button class="btn" data-action="m-choice" data-c="apoio">🤝 Pedir a bola no pé<small>Mais seguro (${oddsTxt(passOdds(s, m, 'seguro'))}), pode dar remate à entrada da área</small></button>`;
       break;
     case 'cruzamento':
       choices = a.zones.map((z, i) => `<button class="btn" data-action="m-choice" data-c="zona" data-z="${i}">🎯 ${z.name}<small>${z.defenders === 0 ? 'Colega sozinho' : `${z.defenders} defesa${z.defenders > 1 ? 's' : ''} a marcar`} · sucesso ${oddsTxt(crossOdds(s, m, z, 0.75))} com bom timing</small></button>`).join('');
@@ -301,6 +306,10 @@ function pitchSvg(s, m, type) {
       + arrow(155, 162, 215, 128, '#3ddc84') + arrow(158, 160, 415, 78, '#ff5d5d');
   } else if (type === 'drible') {
     content = me(160, 140) + dot(260, 140, them.c1, them.c2) + dot(380, 90, them.c1, them.c2) + dot(250, 220, us.c1, us.c2, 'colega') + arrow(175, 140, 330, 120, '#f5c542');
+  } else if (type === 'desmarcacao') {
+    content = `<line x1="360" y1="20" x2="360" y2="230" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="6 5"/><text x="366" y="34" font-size="11" fill="#ff9b9b">linha do fora de jogo</text>`
+      + me(330, 130) + dot(370, 80, them.c1, them.c2) + dot(372, 140, them.c1, them.c2) + dot(368, 195, them.c1, them.c2)
+      + dot(180, 190, us.c1, us.c2, 'colega') + arrow(345, 125, 470, 95, '#f5c542') + arrow(195, 182, 455, 102, '#ffffff');
   } else if (type === 'cruzamento') {
     const zs = (s.match.active && s.match.active.zones) || [];
     const zp = [[468, 72], [492, 126], [468, 182]];
@@ -333,6 +342,13 @@ function pitchSvg(s, m, type) {
 }
 
 function timingHtml(s, m, a) {
+  if (a.type === 'desmarcacao') {
+    return `${pitchSvg(s, m, 'desmarcacao')}
+    <p class="center"><b>Arranca no momento certo!</b> Carrega quando o marcador estiver na zona verde. Antes = <span class="red">fora de jogo</span>, depois = <span class="yellow">o defesa chega primeiro</span>.</p>
+    <div class="timing" id="timing"><div class="zone" style="left:${a.zone.left}%;width:${a.zone.width}%"></div><div class="perfect" style="left:calc(${a.zone.left + a.zone.width / 2}% - 2px)"></div><div class="marker" id="timing-marker" style="left:0%"></div></div>
+    <div class="row between tiny muted" style="margin-top:-6px"><span>◀ cedo (fora de jogo)</span><span>tarde ▶</span></div>
+    <p class="center"><button class="btn primary big" data-action="m-tackle-now">ARRANCAR!</button></p>`;
+  }
   const cross = a.type === 'cruzamento';
   return `${pitchSvg(s, m, cross ? 'cruzamento' : 'defesa')}
     <p class="center">${cross ? `<b>Cruza para o ${h(a.zone.target)}!</b> Carrega quando o marcador estiver na zona verde.` : '<b>Carrinho!</b> Carrega no botão (ou Espaço) quando o marcador estiver na zona verde — o centro é perfeito.'}</p>
@@ -452,20 +468,37 @@ function tackleNow() {
   cancelAnimationFrame(timing.raf);
   const center = a.zone.left + a.zone.width / 2;
   const dist = Math.abs(timing.pos - center);
-  const q = clamp(1 - dist / (a.zone.width / 2), 0, 1);
+  // margem de 1,5% para o marcador (tem 6px de largura): se tocar no verde, conta como dentro
+  const inZone = timing.pos >= a.zone.left - 1.5 && timing.pos <= a.zone.left + a.zone.width + 1.5;
+  a._pos = timing.pos;
+  const q = clamp(1 - dist / (a.zone.width / 2 + 1.5), 0, 1);
   timing = null;
+  if (a.type === 'desmarcacao') {
+    const t = inZone ? 'certo' : (a.zone && a._pos < a.zone.left ? 'cedo' : 'tarde');
+    const r = resolveRun(s, m, t, q);
+    if (r.result === 'isolado') {
+      a.stage = 'shoot'; a.kind = 'perto';
+      a.intro = 'Desmarcação perfeita! Estás isolado frente ao guarda-redes — escolhe onde rematar!';
+    } else {
+      const text = { foradejogo: 'Arrancaste cedo demais: fora de jogo.', tarde: 'Arrancaste tarde e o defesa chegou primeiro.', cortado: 'Boa corrida, mas o defesa conseguiu cortar no último instante.' }[r.result];
+      closeMoment(m, text, false);
+    }
+    app.save(); app.render();
+    return;
+  }
   if (a.type === 'cruzamento') {
     const z = a.zones[a.zone.idx];
-    const r = resolveCross(s, m, z, q);
+    const r = resolveCross(s, m, z, q, inZone);
     const text = !r.ok ? (q < 0.3 ? 'Cruzamento mal medido, a bola saiu pela linha de fundo.' : 'O cruzamento foi cortado pela defesa.')
       : r.goal ? `Cruzamento perfeito para o ${z.name}... ${r.scorer} cabeceia para GOLO! Assistência tua!` : `Grande cruzamento para o ${z.name}, mas o cabeceamento saiu por cima.`;
     closeMoment(m, text, r.ok);
     app.save(); app.render();
     return;
   }
-  const r = resolveTackle(s, m, 'carrinho', q);
+  const r = resolveTackle(s, m, 'carrinho', q, inZone);
   let text;
   if (r.ok) text = q > 0.8 ? 'Carrinho perfeito! Bola limpa recuperada.' : 'Carrinho certeiro! Bola recuperada.';
+  else if (inZone && !r.foul && !r.conceded) text = 'Bom tempo de entrada, mas o avançado ainda conseguiu fugir...';
   else if (r.foul) {
     text = `Falta${r.card === 'vermelho' ? ' — CARTÃO VERMELHO! Estás expulso.' : r.card === 'amarelo' ? ' — cartão amarelo.' : '.'}`;
     if (r.penalty) text += r.conceded ? ' Penálti... e golo do adversário.' : ' Penálti! Mas o guarda-redes defendeu!';
@@ -528,6 +561,16 @@ register({
       } else {
         const r = resolveTackle(s, m, 'posicao');
         closeMoment(m, r.ok ? 'Fechaste bem o espaço e recuperaste a bola.' : r.conceded ? 'O avançado passou por ti e marcou.' : 'Foste ultrapassado, mas o remate saiu ao lado.', r.ok);
+      }
+    } else if (a.type === 'desmarcacao') {
+      if (c === 'arriscar') {
+        const width = clamp(10 + (s.player.attrs.vel - 40) * 0.3, 8, 28);
+        a.zone = { left: rand(25, 80 - width), width };
+        a.stage = 'timing';
+      } else {
+        const r = resolvePass(s, m, 'seguro');
+        if (r.ok && chance(0.45)) { a.stage = 'shoot'; a.kind = 'remate'; a.intro = 'Recebes no pé à entrada da área e rodas — remata!'; }
+        else closeMoment(m, r.ok ? 'Recebeste no pé e a equipa manteve a posse.' : 'O passe para o teu pé foi intercetado.', r.ok);
       }
     } else if (a.type === 'cruzamento') {
       const p = s.player;

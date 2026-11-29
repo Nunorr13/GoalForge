@@ -1,7 +1,7 @@
 // Competições além das ligas: taças nacionais, competições europeias e seleções.
 // Cada competição vive em world.comps[id] com grupos (tabela) e/ou eliminatórias (rounds).
 // Os jogos acontecem em semanas fixas do calendário; o jogo do utilizador é jogado com momentos decisivos.
-import { leagueById } from './data/leagues.js';
+import { leagueById, B_PARENT } from './data/leagues.js';
 import { NAT_TEAMS, UEFA_TEAMS, natId, getTeam, isNational } from './data/nations.js';
 import { NATIONS } from './data/content.js';
 import { buildFixtures, simScore, standings } from './season.js';
@@ -84,7 +84,8 @@ function makeGroups(teams, size, ratingOf) {
 
 function makeCup(world, def) {
   const ratingOf = (id) => teamRating(world, id);
-  const teams = Object.keys(world.clubLeague).filter((id) => def.leagues.includes(world.clubLeague[id])).sort((a, b) => ratingOf(b) - ratingOf(a));
+  // equipas B não jogam as taças nacionais
+  const teams = Object.keys(world.clubLeague).filter((id) => def.leagues.includes(world.clubLeague[id]) && !B_PARENT[id]).sort((a, b) => ratingOf(b) - ratingOf(a));
   let N = 2;
   while (N < teams.length) N *= 2;
   const nRounds = Math.log2(N);
