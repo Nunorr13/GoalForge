@@ -14,6 +14,20 @@ const nameFor = (world, clubId) => pickScorer(world, clubId)?.name || pick(TEAMM
 export const GOAL_W = 7.32;
 export const GOAL_H = 2.44;
 
+// [ALTERADO] Quão defensivo é o jogo de cada posição.
+// mult  = multiplicador dos momentos defensivos (defesa/corte) em todos os momentos.
+// boost = peso defensivo extra nos momentos que não são de finalização.
+// Defesas: maioritariamente defensivos. Atacantes: muito poucos. Para ajustar, mexe só aqui.
+const DEF_BIAS = {
+  DC: { mult: 1, boost: 6 },
+  LAT: { mult: 1, boost: 4 },
+  MC: { mult: 0.6, boost: 2 },
+  MO: { mult: 0.1, boost: 0.4 },
+  EXT: { mult: 0.1, boost: 0.4 },
+  PL: { mult: 0.08, boost: 0.3 },
+};
+const biasOf = (pos) => DEF_BIAS[pos] || { mult: 0.6, boost: 2 };
+
 export function effectiveOvr(p) {
   // boost: confiança (ou pressão) ganha numa entrevista antes do jogo
   return overall(p.attrs, p.position) * (0.8 + 0.2 * (p.energy / 100)) + (p.boost?.v || 0) + ((p.doping?.weeks || 0) > 0 ? 3 : 0);
@@ -61,9 +75,12 @@ function decideLineup(state, natRating = null) {
 
 function momentTypes(p, diff) {
   const mix = { ...POSITIONS[p.position].moments };
+  const bias = biasOf(p.position); // [ALTERADO]
   for (const k of Object.keys(mix)) {
     const def = k === 'defesa' || k === 'corte';
-    if (diff > 0 && def) mix[k] *= 1 + diff / 10;
+    if (def) mix[k] *= bias.mult; // [ALTERADO] atacantes quase sem momentos defensivos
+    // [ALTERADO] contra equipas mais fortes só quem defende de facto vê mais lances defensivos
+    if (diff > 0 && def && bias.mult >= 0.6) mix[k] *= 1 + diff / 10;
     if (diff < 0 && !def) mix[k] *= 1 + -diff / 12;
   }
   return mix;
@@ -104,6 +121,7 @@ export function createMatch(state, fixture = null) {
     nMoments = clamp(nMoments, 3, 7);
   }
   const mix = momentTypes(p, diff);
+  const bias = biasOf(p.position); // [ALTERADO]
   const moments = [];
   const usedMinutes = new Set();
   for (let i = 0; i < nMoments; i++) {
@@ -113,7 +131,8 @@ export function createMatch(state, fixture = null) {
     usedMinutes.add(m);
     // momentos extra (além dos de finalização): sobretudo passes, cruzamentos e lances defensivos
     const EXTRA_W = { remate: 0.03, cabeca: 0.03, desmarcacao: 0.03, drible: 0.12, cruzamento: 0.5, passe: 1.6, defesa: 1.8, corte: 1.8 };
-    const w = i < scoring ? mix : Object.fromEntries(Object.entries({ ...mix, defesa: (mix.defesa || 0) + 6 }).map(([k, v]) => [k, v * (EXTRA_W[k] ?? 1)]));
+    // [ALTERADO] o bónus defensivo depende da posição (antes era +6 para toda a gente)
+    const w = i < scoring ? mix : Object.fromEntries(Object.entries({ ...mix, defesa: (mix.defesa || 0) + bias.boost }).map(([k, v]) => [k, v * (EXTRA_W[k] ?? 1)]));
     moments.push({ minute: m, type: weightedPick(w), done: false });
   }
   moments.sort((a, b) => a.minute - b.minute);
