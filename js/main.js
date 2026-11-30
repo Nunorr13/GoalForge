@@ -15,6 +15,7 @@ import { applyCustomNames } from './names.js';
 
 const root = document.getElementById('app');
 
+let lastTab = null;
 function render() {
   const s = app.state;
   applyTheme(s);
@@ -30,7 +31,14 @@ function render() {
     return;
   }
   if (['prematch', 'match', 'postmatch'].includes(s.phase) && !s.match) s.phase = 'week';
+  // sem "piscar": a animação de entrada só acontece quando se muda de separador, e as listas mantêm o scroll
+  const keep = [...root.querySelectorAll('.mail-items, .keep-scroll')].map((el) => el.scrollTop);
   root.innerHTML = renderMain();
+  root.querySelectorAll('.mail-items, .keep-scroll').forEach((el, i) => { if (keep[i]) el.scrollTop = keep[i]; });
+  if (app.tab !== lastTab) {
+    lastTab = app.tab;
+    root.querySelector('.main-col')?.classList.add('tab-enter');
+  }
   setTimeout(checkCelebrations, 200);
   // marcar mensagens como lidas ao abrir o separador
   if (app.tab === 'mensagens') {

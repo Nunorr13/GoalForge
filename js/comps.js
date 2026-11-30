@@ -33,20 +33,27 @@ export const CUP_DEFS = [
   { id: 'cup_mex', name: 'Taça Mexicana', flag: '🇲🇽', leagues: ['mex'] },
   { id: 'cup_col', name: 'Taça Colombiana', flag: '🇨🇴', leagues: ['col'] },
   { id: 'cup_can', name: 'Taça Canadiana', flag: '🇨🇦', leagues: ['can'] },
+  { id: 'cup_cro', name: 'Taça Croata', flag: '🇭🇷', leagues: ['cro'] },
+  { id: 'cup_chi', name: 'Taça Chilena', flag: '🇨🇱', leagues: ['chi'] },
+  { id: 'cup_ecu', name: 'Taça Equatoriana', flag: '🇪🇨', leagues: ['ecu'] },
 ];
 
 // Supertaças: 1.º jogo da época, campeão da liga x vencedor da taça (se for o mesmo, joga o finalista vencido da taça)
 export const SUPER_DEFS = CUP_DEFS.map((c) => ({ id: c.id.replace('cup_', 'sup_'), cupId: c.id, name: c.name.replace('Taça', 'Supertaça'), flag: c.flag, league: c.leagues[0] }));
 
 // Competições continentais (região: eu = Europa, sa = América do Sul, na = América do Norte).
-// Europa: 32 equipas (8 grupos), oitavos/quartos/meias a duas mãos. Libertadores e CONCACAF: 16 equipas, quartos e meias a duas mãos.
+// Europa: formato atual (36 equipas numa fase de liga de 8 jornadas; 1.º-8.º direto aos oitavos, 9.º-24.º play-off,
+// 25.º-36.º eliminados), eliminatórias a duas mãos e final num jogo só.
+// Libertadores: 32 equipas (8 grupos), oitavos/quartos/meias a duas mãos. CONCACAF: 16 equipas, quartos e meias a duas mãos.
 export const EURO_KO_2LEGS = [[16, 19], [21, 22], [24, 25], 29];
 export const CONT_KO_2LEGS = [[21, 22], [24, 25], 29];
+export const LEAGUE_PHASE_WEEKS = [1, 3, 5, 7, 10, 12, 14, 15];
+export const LEAGUE_PHASE_KO = [[16, 19], [21, 22], [24, 25], [27, 28], 29]; // play-off, oitavos, quartos, meias, final
 export const EURO_DEFS = [
-  { id: 'eu1', region: 'eu', name: 'Liga Elite Europeia', icon: '⭐', tier: 1, repBase: 70, alloc: { eng: 4, esp: 4, ita: 4, ger: 4, fra: 3, pt1: 3, ned: 2, bel: 2, tur: 2, sco: 1, gre: 1, sui: 1, cze: 1 } },
-  { id: 'eu2', region: 'eu', name: 'Taça da Europa', icon: '🟠', tier: 2, repBase: 58, alloc: { eng: 2, esp: 2, ita: 2, ger: 2, fra: 2, pt1: 2, ned: 2, bel: 2, tur: 2, gre: 2, sco: 2, sui: 2, cze: 1, den: 2, pol: 2, nor: 1, swe: 1, irl: 1 } },
-  { id: 'eu3', region: 'eu', name: 'Troféu Continental', icon: '🟢', tier: 3, repBase: 50, alloc: { eng: 1, esp: 1, ita: 1, ger: 1, fra: 2, pt1: 2, ned: 2, bel: 2, tur: 2, gre: 2, sco: 2, sui: 2, cze: 2, den: 2, pol: 2, nor: 2, swe: 2, irl: 2 } },
-  { id: 'sa1', region: 'sa', name: 'Taça dos Libertadores', icon: '🏆', tier: 1, repBase: 60, koWeeks: CONT_KO_2LEGS, alloc: { bra: 6, arg: 6, col: 4 } },
+  { id: 'eu1', region: 'eu', format: 'league', name: 'Liga Elite Europeia', icon: '⭐', tier: 1, repBase: 70, alloc: { eng: 5, esp: 5, ita: 5, ger: 5, fra: 4, pt1: 3, ned: 2, bel: 2, tur: 1, sco: 1, cze: 1, sui: 1, cro: 1 } },
+  { id: 'eu2', region: 'eu', format: 'league', name: 'Taça da Europa', icon: '🟠', tier: 2, repBase: 58, alloc: { eng: 3, esp: 3, ita: 3, ger: 2, fra: 2, pt1: 2, ned: 2, bel: 2, tur: 2, sco: 2, gre: 2, cze: 2, den: 2, nor: 2, pol: 2, sui: 1, swe: 1, cro: 1 } },
+  { id: 'eu3', region: 'eu', format: 'league', name: 'Troféu Continental', icon: '🟢', tier: 3, repBase: 50, alloc: { eng: 1, esp: 1, ita: 1, ger: 1, fra: 1, pt1: 2, ned: 2, bel: 2, tur: 2, sco: 2, gre: 2, sui: 2, cze: 2, den: 2, nor: 2, cro: 2, pol: 3, swe: 3, irl: 3 } },
+  { id: 'sa1', region: 'sa', name: 'Taça dos Libertadores', icon: '🏆', tier: 1, repBase: 60, koWeeks: EURO_KO_2LEGS, alloc: { bra: 9, arg: 8, col: 5, chi: 5, ecu: 5 } },
   { id: 'na1', region: 'na', name: 'Taça dos Campeões da América do Norte', icon: '🦅', tier: 2, repBase: 50, koWeeks: CONT_KO_2LEGS, alloc: { mex: 7, usa: 6, can: 3 } },
 ];
 export const REGION_LABEL = { eu: 'Competições europeias', sa: 'Competições sul-americanas', na: 'Competições norte-americanas' };
@@ -168,6 +175,13 @@ function euroQualifiers(world) {
   return out;
 }
 
+// Fase de liga (formato europeu atual): uma tabela única, cada equipa joga 8 jogos contra adversários diferentes
+function makeLeaguePhaseComp(world, def, teams) {
+  const fixtures = buildFixtures(teams, 1).slice(0, LEAGUE_PHASE_WEEKS.length);
+  const g = { name: 'Fase de liga', teams, table: Object.fromEntries(teams.map((t) => [t, emptyRow()])), fixtures, played: {} };
+  return { id: def.id, name: def.name, type: 'euro', format: 'league', region: def.region, teams, groups: [g], groupWeeks: LEAGUE_PHASE_WEEKS, koWeeks: LEAGUE_PHASE_KO, rounds: [], seeds: [], champion: null };
+}
+
 function makeGroupComp(world, id, name, type, teams, groupSize, groupWeeks, koWeeks, extra = {}) {
   // segurança: só grupos completos (nº de equipas múltiplo do tamanho do grupo)
   teams = teams.slice(0, Math.floor(teams.length / groupSize) * groupSize);
@@ -185,7 +199,11 @@ export function setupComps(world) {
   for (const def of CUP_DEFS) comps[def.id] = makeCup(world, def);
   for (const def of SUPER_DEFS) { const sc = makeSuperCup(world, def); if (sc) comps[def.id] = sc; }
   const q = euroQualifiers(world);
-  for (const def of EURO_DEFS) comps[def.id] = makeGroupComp(world, def.id, def.name, 'euro', q[def.id], 4, EURO_GROUP_WEEKS, def.koWeeks || EURO_KO_2LEGS, { region: def.region });
+  for (const def of EURO_DEFS) {
+    comps[def.id] = def.format === 'league'
+      ? makeLeaguePhaseComp(world, def, q[def.id])
+      : makeGroupComp(world, def.id, def.name, 'euro', q[def.id], 4, EURO_GROUP_WEEKS, def.koWeeks || EURO_KO_2LEGS, { region: def.region });
+  }
   // Liga das Seleções: 16 seleções europeias, 2 jogos por paragem
   const nl = UEFA_TEAMS.slice(0, 16).map((t) => t.id);
   comps.nat_league = makeGroupComp(world, 'nat_league', NAT_DEFS.nat_league.name, 'natleague', nl, 4,
@@ -205,7 +223,7 @@ export function fixturesForWeek(comp, week) {
       comp.groups.forEach((g, gi) => {
         for (const [h, a] of g.fixtures[md] || []) {
           const key = `${md}:${h}:${a}`;
-          if (!g.played[key]) out.push({ compId: comp.id, kind: 'group', gi, md, key, h, a, roundName: `Grupo ${g.name} · Jornada ${md + 1}` });
+          if (!g.played[key]) out.push({ compId: comp.id, kind: 'group', gi, md, key, h, a, roundName: comp.format === 'league' ? `Fase de liga · Jornada ${md + 1}` : `Grupo ${g.name} · Jornada ${md + 1}` });
         }
       });
     });
@@ -280,6 +298,15 @@ function advance(world, comp) {
       comp.done = true;
       return;
     }
+    if (comp.format === 'league') {
+      // 1.º-8.º esperam nos oitavos; 9.º-24.º jogam o play-off (o mais bem classificado joga a 2.ª mão em casa)
+      const st = groupStandings(comp.groups[0]).map((r) => r.id);
+      comp.seeds = st.slice(0, 8);
+      const ties = [];
+      for (let i = 0; i < 8; i++) ties.push({ h: st[23 - i], a: st[8 + i] });
+      comp.rounds.push(newRound('Play-off', ties, comp.koWeeks[0]));
+      return;
+    }
     const st = comp.groups.map((g) => groupStandings(g));
     const ties = [];
     for (let i = 0; i < st.length; i += 2) {
@@ -295,6 +322,12 @@ function advance(world, comp) {
   if (last.name === 'Final' || winners.length === 1 && !(comp.waiting && comp.waiting.length)) {
     comp.champion = winners[0];
     comp.done = true;
+    return;
+  }
+  if (comp.format === 'league' && last.name === 'Play-off') {
+    // oitavos: cada um dos 8 primeiros recebe o vencedor de um play-off (1.º contra o vencedor do 16.º x 17.º, ...)
+    const ties = comp.seeds.map((seed, i) => ({ h: winners[7 - i], a: seed }));
+    comp.rounds.push(newRound(ROUND_NAMES[16], ties, comp.koWeeks[1]));
     return;
   }
   let next = [...winners, ...(comp.waiting || [])];

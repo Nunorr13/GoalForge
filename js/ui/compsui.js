@@ -13,7 +13,7 @@ const POS_SHORT = { GR: 'GR', PL: 'PL', EXT: 'EXT', MO: 'MO', MC: 'MC', DC: 'DC'
 function eliminated(comp, teamId) {
   if (comp.champion) return comp.champion !== teamId;
   for (const r of comp.rounds || []) for (const t of r.ties) if (t.played && (t.h === teamId || t.a === teamId) && t.winner !== teamId) return true;
-  if (comp.groups && comp.rounds && comp.rounds.length) return !comp.rounds[0].ties.some((t) => t.h === teamId || t.a === teamId);
+  if (comp.groups && comp.rounds && comp.rounds.length) return !(comp.seeds || []).includes(teamId) && !comp.rounds.some((r) => r.ties.some((t) => t.h === teamId || t.a === teamId));
   return false;
 }
 
@@ -129,6 +129,17 @@ function groupTable(g, highlight) {
     <tbody>${st.map((r, i) => `<tr class="${highlight.includes(r.id) ? 'me' : ''}"><td class="${i < 2 ? 'z-up' : ''}">${i + 1}</td><td>${badge(r.id, 14)} <span class="ellipsis-inline">${h(clubName(r.id))}</span></td><td class="num">${r.p}</td><td class="num">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="num"><b>${r.pts}</b></td></tr>`).join('')}</tbody></table></div>`;
 }
 
+// Tabela única da fase de liga (36 equipas): verde = oitavos, amarelo = play-off
+function leaguePhaseTable(c, highlight) {
+  const st = groupStandings(c.groups[0]);
+  const zone = (i) => (i < 8 ? 'z-up' : i < 24 ? 'z-po' : '');
+  return `<div class="card" style="margin-top:12px;overflow:auto"><h3>Fase de liga</h3>
+    <table><thead><tr><th>#</th><th>Equipa</th><th class="num">J</th><th class="num">V</th><th class="num">E</th><th class="num">D</th><th class="num">DG</th><th class="num">Pts</th></tr></thead>
+    <tbody>${st.map((r, i) => `<tr class="${highlight.includes(r.id) ? 'me' : ''}"><td class="${zone(i)}">${i + 1}</td><td>${badge(r.id, 16)} ${h(clubName(r.id))}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td><td class="num">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="num"><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>
+    <div class="legend tiny muted"><span><i class="z-up"></i>1.º-8.º: oitavos de final</span><span><i class="z-po"></i>9.º-24.º: play-off (duas mãos)</span><span>25.º-36.º: eliminados</span></div>
+  </div>`;
+}
+
 function tieHtml(t, highlight) {
   const mine = highlight.includes(t.h) || highlight.includes(t.a);
   const side = (id, win) => `<span class="${win ? 'tie-win' : ''}">${badge(id, 14)} ${h(clubName(id))}</span>`;
@@ -145,14 +156,14 @@ function cupDetail(s, compId) {
   const highlight = [s.player.contract.clubId, nationOf(s)];
   const prev = s.world.lastSeason?.champions?.[compId];
   const status = c.champion ? `🏆 Vencedor: <b>${h(clubName(c.champion))}</b>`
-    : c.rounds && c.rounds.length ? `Fase atual: <b>${h(c.rounds[c.rounds.length - 1].name)}</b>` : c.groups ? 'Fase de grupos' : '';
+    : c.rounds && c.rounds.length ? `Fase atual: <b>${h(c.rounds[c.rounds.length - 1].name)}</b>` : c.format === 'league' ? 'Fase de liga' : c.groups ? 'Fase de grupos' : '';
   const weeks = (c.summer ? [] : [...(c.groupWeeks || []), ...((c.rounds || []).flatMap((r) => (r.week2 != null ? [r.week, r.week2] : [r.week])))]).filter((x) => x >= w.week);
   return `<div class="card has-info">${c.type === 'friendly' ? '' : infoBtn(compId)}<h2>${info.icon} ${h(c.name)} <span class="muted small">${c.summer ? 'verão' : seasonLabel(w.year)}</span></h2>
       <p>${status}${!c.champion && weeks.length ? ` · próximo jogo na jornada ${Math.min(...weeks) + 1}` : ''}${c.summer ? ' · torneio de verão (jogado antes da nova época)' : ''}</p>
       ${prev && !c.summer ? `<p class="small muted">Vencedor da época passada (${seasonLabel(s.world.lastSeason.year)}): ${badge(prev, 14)} <b>${h(clubName(prev))}</b></p>` : ''}
       ${c.waiting && c.waiting.length && c.rounds.length === 1 ? `<p class="tiny muted">${c.waiting.length} equipas entram diretamente na ronda seguinte.</p>` : ''}
     </div>
-    ${c.groups ? `<div class="grid groups-grid" style="margin-top:12px">${c.groups.map((g) => groupTable(g, highlight)).join('')}</div>` : ''}
+    ${c.format === 'league' ? leaguePhaseTable(c, highlight) : c.groups ? `<div class="grid groups-grid" style="margin-top:12px">${c.groups.map((g) => groupTable(g, highlight)).join('')}</div>` : ''}
     ${(c.rounds || []).slice().reverse().map((r) => `<div class="card" style="margin-top:12px"><h3>${h(r.name)}${r.week < 100 ? ` <span class="tiny muted">· ${r.legs === 2 ? `duas mãos: jornadas ${r.week + 1} e ${r.week2 + 1}` : `jornada ${r.week + 1}`}</span>` : ''}</h3><div class="ties">${r.ties.map((t) => tieHtml(t, highlight)).join('')}</div></div>`).join('')}
     ${c.type === 'friendly' ? `<div class="card" style="margin-top:12px"><h3>Jogos</h3>${(c.games || []).slice(-20).reverse().map((g) => tieHtml({ ...g, played: true, winner: g.gh > g.ga ? g.h : g.ga > g.gh ? g.a : null }, highlight)).join('') || '<p class="muted small">Ainda sem jogos.</p>'}</div>` : ''}
     ${leadersHtml(s, compId)}`;

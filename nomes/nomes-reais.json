@@ -1,5 +1,5 @@
 {
- "_info": "GoalForge - nomes reais. Carrega este ficheiro em Opções > Carregar nomes personalizados. Formato: \"clubes\": { id: [nome, sigla] } (ou só \"nome\"), \"ligas\": { id: nome }, \"competicoes\": { id: nome }. Podes editar à vontade e apagar o que não quiseres mudar.",
+ "_info": "GoalForge - nomes reais. Carrega este ficheiro em Opções > Carregar nomes personalizados. Formato: \"clubes\": { id: [nome, sigla] } (ou só \"nome\"), \"ligas\": { id: nome }, \"competicoes\": { id: nome }, \"media\": { id: nome } (TVs, rádios e jornais das entrevistas). Podes editar à vontade e apagar o que não quiseres mudar.",
  "clubes": {
   "farense": [
    "SC Farense",
@@ -2160,6 +2160,174 @@
   "entella": [
    "Virtus Entella",
    "ENT"
+  ],
+  "dinamozagreb": [
+   "GNK Dinamo Zagreb",
+   "DIN"
+  ],
+  "hajduk": [
+   "HNK Hajduk Split",
+   "HAJ"
+  ],
+  "rijeka": [
+   "HNK Rijeka",
+   "RIJ"
+  ],
+  "osijek": [
+   "NK Osijek",
+   "OSI"
+  ],
+  "lokomotiva": [
+   "NK Lokomotiva Zagreb",
+   "LOK"
+  ],
+  "varazdin": [
+   "NK Varaždin",
+   "VAR"
+  ],
+  "slavenbelupo": [
+   "NK Slaven Belupo",
+   "SLB"
+  ],
+  "istra": [
+   "NK Istra 1961",
+   "IST"
+  ],
+  "gorica": [
+   "HNK Gorica",
+   "GOR"
+  ],
+  "vukovar": [
+   "HNK Vukovar 1991",
+   "VUK"
+  ],
+  "colocolo": [
+   "Colo-Colo",
+   "CC"
+  ],
+  "uchile": [
+   "Universidad de Chile",
+   "UCH"
+  ],
+  "ucatolica": [
+   "Universidad Católica",
+   "UC"
+  ],
+  "coquimbo": [
+   "Coquimbo Unido",
+   "COQ"
+  ],
+  "palestino": [
+   "Palestino",
+   "PAL"
+  ],
+  "huachipato": [
+   "Huachipato",
+   "HUA"
+  ],
+  "ohiggins": [
+   "O'Higgins",
+   "OHI"
+  ],
+  "cobresal": [
+   "Cobresal",
+   "COB"
+  ],
+  "audax": [
+   "Audax Italiano",
+   "AUD"
+  ],
+  "evertonchi": [
+   "Everton de Viña del Mar",
+   "EVE"
+  ],
+  "calera": [
+   "Unión La Calera",
+   "ULC"
+  ],
+  "nublense": [
+   "Ñublense",
+   "NUB"
+  ],
+  "unionespanola": [
+   "Unión Española",
+   "UES"
+  ],
+  "iquique": [
+   "Deportes Iquique",
+   "IQQ"
+  ],
+  "laserena": [
+   "Deportes La Serena",
+   "DLS"
+  ],
+  "limache": [
+   "Deportes Limache",
+   "LIM"
+  ],
+  "idv": [
+   "Independiente del Valle",
+   "IDV"
+  ],
+  "ldu": [
+   "LDU Quito",
+   "LDU"
+  ],
+  "barcelonasc": [
+   "Barcelona SC",
+   "BSC"
+  ],
+  "emelec": [
+   "Emelec",
+   "EME"
+  ],
+  "aucas": [
+   "Aucas",
+   "AUC"
+  ],
+  "catolicaecu": [
+   "Universidad Católica (Equador)",
+   "UCE"
+  ],
+  "cuenca": [
+   "Deportivo Cuenca",
+   "CUE"
+  ],
+  "orense": [
+   "Orense SC",
+   "ORE"
+  ],
+  "elnacional": [
+   "El Nacional",
+   "NAC"
+  ],
+  "macara": [
+   "Macará",
+   "MAC"
+  ],
+  "delfin": [
+   "Delfín SC",
+   "DEL"
+  ],
+  "mushucruna": [
+   "Mushuc Runa",
+   "MUS"
+  ],
+  "tecnico": [
+   "Técnico Universitario",
+   "TEC"
+  ],
+  "libertadloja": [
+   "Libertad FC",
+   "LIB"
+  ],
+  "vinotinto": [
+   "Vinotinto",
+   "VIN"
+  ],
+  "manta": [
+   "Manta FC",
+   "MAN"
   ]
  },
  "ligas": {
@@ -2193,7 +2361,10 @@
   "swe": "Allsvenskan",
   "mex": "Liga MX",
   "col": "Liga BetPlay",
-  "can": "Canadian Premier League"
+  "can": "Canadian Premier League",
+  "cro": "SuperSport HNL",
+  "chi": "Liga de Primera",
+  "ecu": "LigaPro"
  },
  "competicoes": {
   "cup_pt": "Taça de Portugal",
@@ -2244,6 +2415,12 @@
   "sup_mex": "Campeón de Campeones",
   "sup_col": "Superliga de Colombia",
   "sup_can": "Supertaça do Canadá",
+  "cup_cro": "Taça da Croácia",
+  "cup_chi": "Copa Chile",
+  "cup_ecu": "Copa Ecuador",
+  "sup_cro": "Supertaça da Croácia",
+  "sup_chi": "Supercopa de Chile",
+  "sup_ecu": "Supercopa de Ecuador",
   "sa1": "Copa Libertadores",
   "na1": "Taça dos Campeões da CONCACAF",
   "eu1": "Liga dos Campeões",
@@ -2253,5 +2430,43 @@
   "nat_finals": "Final Four da Liga das Nações",
   "nat_euro": "Euro",
   "nat_friendly": "Amigáveis internacionais"
+ },
+ "media": {
+  "pt_tv": "Sport TV",
+  "pt_rtp": "RTP",
+  "pt_esfera": "A Bola",
+  "pt_recorde": "Record",
+  "pt_lance": "O Jogo",
+  "pt_radio": "TSF",
+  "en_sky": "Sky Sports",
+  "en_bbc": "BBC Sport",
+  "en_talk": "talkSPORT",
+  "es_marca": "Marca",
+  "es_as": "AS",
+  "es_cope": "Cadena COPE",
+  "es_movi": "Movistar Plus+",
+  "it_gazzetta": "La Gazzetta dello Sport",
+  "it_sky": "Sky Sport Italia",
+  "it_dazn": "DAZN",
+  "de_kicker": "kicker",
+  "de_bild": "Bild",
+  "fr_equipe": "L'Équipe",
+  "fr_canal": "Canal+",
+  "fr_rmc": "RMC Sport",
+  "br_globo": "Globo Esporte",
+  "br_espn": "ESPN Brasil",
+  "br_lance": "Lance!",
+  "ar_ole": "Olé",
+  "ar_tyc": "TyC Sports",
+  "nl_vi": "Voetbal International",
+  "tr_fanatik": "Fanatik",
+  "us_espn": "ESPN",
+  "us_apple": "Apple TV",
+  "mx_tudn": "TUDN",
+  "mx_record": "Récord",
+  "la_espn": "ESPN Latinoamérica",
+  "int_golo": "Eurosport",
+  "int_radio": "BBC World Service",
+  "int_442": "FourFourTwo"
  }
 }
