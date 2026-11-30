@@ -1,6 +1,10 @@
 // Efeitos: sons sintetizados (Web Audio, sem ficheiros), festejo de golo e ecrã de troféu.
 import { loadPrefs } from './theme.js';
-import { h, app, register } from './app.js';
+import { h, app, register, badge, clubName } from './app.js';
+import { avatarSvg } from '../avatar.js';
+import { CLUBS } from '../data/leagues.js';
+import { getTeam } from '../data/nations.js';
+import { seasonLabel } from '../season.js';
 
 let ctx = null;
 let master = null;
@@ -142,18 +146,88 @@ export function showCelebration(c) {
 
 export function closeCelebration() {
   document.querySelector('.celebration')?.remove();
+  galaTimers.forEach(clearTimeout);
+  galaTimers = [];
+}
+
+// Rufar de tambores antes de abrir o envelope
+export function playDrumroll(dur = 1.6) {
+  if (!soundOn()) return;
+  const ac = audio(); if (!ac) return;
+  for (let t = 0; t < dur; t += 0.06) tone(ac, 90 + Math.random() * 20, t, 0.08, { type: 'triangle', vol: 0.05 + (t / dur) * 0.08 });
+}
+
+// ---------- Gala da Bola d'Ouro ----------
+let galaTimers = [];
+const later = (ms, fn) => galaTimers.push(setTimeout(fn, ms));
+
+function nomineeCard(n, i) {
+  const club = CLUBS[n.teamId];
+  return `<div class="gala-nominee" style="animation-delay:${0.3 + i * 0.45}s">
+    <div class="gala-avatar">${avatarSvg(n.avatar, { size: 110, shirt: club?.c1 || '#888', shirt2: club?.c2 || '#fff' })}</div>
+    <b>${h(n.name)}</b>
+    <span class="tiny">${badge(n.teamId, 14)} ${h(getTeam(n.teamId)?.name || clubName(n.teamId))}</span>
+    <span class="tiny gala-stats">${n.g} golos · ${n.a} assist. · ${Number(n.avg).toFixed(2)}</span>
+  </div>`;
+}
+
+export function showGala(c) {
+  if (document.querySelector('.celebration')) return;
+  const winner = c.nominees.find((n) => n.winner);
+  const el = document.createElement('div');
+  el.className = 'celebration gala';
+  el.innerHTML = `<div class="gala-box">
+      <div class="celebration-kicker">Gala da Bola d'Ouro · ${seasonLabel(c.year)}</div>
+      <h1 class="gala-title">Os 3 finalistas</h1>
+      <div class="gala-nominees">${c.nominees.map(nomineeCard).join('')}</div>
+      <div class="gala-stage"></div>
+      <button class="btn big gala-skip" data-action="celebration-next">Saltar</button>
+    </div>`;
+  document.body.appendChild(el);
+  const stage = el.querySelector('.gala-stage');
+  // 1) apresentador
+  later(2400, () => {
+    stage.innerHTML = `<div class="gala-presenter"><div class="presenter-fig">🤵</div><div class="speech">E o vencedor da Bola d'Ouro é...</div></div>`;
+    playDrumroll(1.8);
+  });
+  // 2) envelope aberto
+  later(4600, () => {
+    stage.innerHTML = `<div class="gala-paper"><span class="tiny">O vencedor é</span><b>${h(winner.name)}</b></div>`;
+    el.querySelectorAll('.gala-nominee').forEach((n, i) => n.classList.toggle(c.nominees[i].winner ? 'won' : 'lost', true));
+  });
+  // 3) final: o jogador com a bola d'ouro nas mãos, ou regresso normal
+  later(6400, () => {
+    const box = el.querySelector('.gala-box');
+    if (winner.me) {
+      const club = CLUBS[winner.teamId];
+      box.innerHTML = `<div class="celebration-kicker">Bola d'Ouro ${seasonLabel(c.year)}</div>
+        <div class="gala-champion">${avatarSvg(winner.avatar, { size: 190, shirt: club?.c1 || '#888', shirt2: club?.c2 || '#fff' })}<div class="ballon">⚽</div></div>
+        <h1>${h(winner.name)}</h1><p>És o melhor jogador do mundo!</p>
+        <button class="btn primary big" data-action="celebration-next">Continuar</button>`;
+      confetti(el, 120);
+      playFanfare();
+    } else {
+      stage.insertAdjacentHTML('beforeend', `<p class="gala-consolation">Ficaste no pódio — ${h(c.nominees.find((n) => n.me).name)}, para o ano há mais!</p>`);
+      el.querySelector('.gala-skip').textContent = 'Continuar';
+      el.querySelector('.gala-skip').classList.add('primary');
+    }
+  });
 }
 
 // Mostra a próxima celebração pendente (chamado depois de cada render)
 export function checkCelebrations() {
   const list = app.state?.celebrations;
-  if (list && list.length && !document.querySelector('.celebration')) showCelebration(list[0]);
+  if (list && list.length && !document.querySelector('.celebration')) (list[0].type === 'gala' ? showGala : showCelebration)(list[0]);
 }
 
 register({
   'celebration-next': () => {
     closeCelebration();
     if (app.state?.celebrations) { app.state.celebrations.shift(); app.save(); }
-    setTimeout(checkCelebrations, 150);
+    setTimeout(() => {
+      checkCelebrations();
+      // sem mais celebrações: mostra as decisões pendentes (se houver)
+      if (!app.state?.celebrations?.length) app.afterCelebrations?.();
+    }, 150);
   },
 });

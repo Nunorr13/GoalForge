@@ -40,6 +40,7 @@ function render() {
   }
 }
 app.render = render;
+app.afterCelebrations = () => checkBlocking();
 
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');

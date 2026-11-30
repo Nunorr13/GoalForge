@@ -5,14 +5,15 @@ import { clamp, rand, chance, pick, randInt } from './utils.js';
 
 // Overall = média ponderada pela posição + bónus de "estrela": os atributos principais
 // da posição (peso >= 0,15) acima de 80 contam a dobrar (um finalizador de 93 sobe bastante).
-export function overall(attrs, pos) {
+// noBonus: média ponderada pura (usada para o teto de evolução, que está na escala do potencial)
+export function overall(attrs, pos, noBonus = false) {
   const w = POSITIONS[pos].weights;
   let s = 0, bonus = 0;
   for (const k of ATTR_KEYS) {
     if (!w[k]) continue;
     const v = attrs[k] ?? 50;
     s += w[k] * v;
-    if (w[k] >= 0.15 && v > 80) bonus += (v - 80) * 0.18;
+    if (!noBonus && w[k] >= 0.15 && v > 80) bonus += (v - 80) * 0.18;
   }
   return Math.min(99, s + bonus);
 }
@@ -56,8 +57,10 @@ export function ageFactor(age) {
 }
 
 function growthFactor(p, attrVal) {
-  const capOvr = clamp((p.potential + 3 - overall(p.attrs, p.position)) / 22, 0.03, 1.1);
-  const attrF = attrVal <= 65 ? 1 : Math.max(0.06, Math.exp(-(attrVal - 65) / 15));
+  // o teto compara o potencial com o overall sem o bónus de elite (o bónus não deve travar a evolução)
+  const capOvr = clamp((p.potential + 5 - overall(p.attrs, p.position, true)) / 20, 0.05, 1.1);
+  // até 80 igual; acima de 80 a dificuldade cresce mais devagar (de 93 para 96+ em 2-3 épocas)
+  const attrF = attrVal <= 65 ? 1 : attrVal <= 80 ? Math.exp(-(attrVal - 65) / 15) : Math.max(0.12, Math.exp(-1) * Math.exp(-(attrVal - 80) / 32));
   return capOvr * attrF;
 }
 

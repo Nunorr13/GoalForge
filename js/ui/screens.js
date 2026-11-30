@@ -409,6 +409,9 @@ export function careerModalHtml(s) {
   const tot = { apps: sum(all.map((x) => x.apps)), goals: sum(all.map((x) => x.goals)), assists: sum(all.map((x) => x.assists)), clean: sum(all.map((x) => x.cleanSheets || 0)) };
   const rated = all.filter((x) => x.avgRating);
   const best = rated.length ? rated.reduce((a, b) => (b.avgRating > a.avgRating ? b : a)) : null;
+  // média total da carreira (ponderada pelos jogos de cada época)
+  const ratedApps = rated.reduce((t, x) => t + x.apps, 0);
+  const careerAvg = ratedApps ? rated.reduce((t, x) => t + x.avgRating * x.apps, 0) / ratedApps : null;
   const ctx = { charisma: style(p) };
   const styles = playStyles(p, ctx);
   const ms = mainStyle(p, ctx);
@@ -439,6 +442,7 @@ export function careerModalHtml(s) {
     <div class="stat-box"><b>${p.trophies.length}</b><span>Troféus</span></div>
     <div class="stat-box"><b>${best ? best.avgRating.toFixed(2) : '–'}</b><span>Melhor nota média${best ? ` (${seasonLabel(best.year)})` : ''}</span></div>
     <div class="stat-box"><b>${money(p.careerEarnings)}</b><span>Ganhos na carreira</span></div>
+    <div class="stat-box"><b>${careerAvg ? careerAvg.toFixed(2) : '–'}</b><span>Média total da carreira</span></div>
   </div>
   <h3 style="margin-top:14px">🏆 Estante de troféus</h3>
   ${trophyShelf(s)}
@@ -630,6 +634,8 @@ export function showDecision(msg) {
 export function checkBlocking() {
   const s = app.state;
   if (!s || s.phase !== 'week' && s.phase !== 'offseason') return;
+  // primeiro as celebrações (troféus, gala); as decisões aparecem depois
+  if ((s.celebrations || []).length || document.querySelector('.celebration')) return;
   const m = blockingMessage(s);
   if (m && !document.querySelector('.modal')) showDecision(m);
 }

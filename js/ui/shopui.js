@@ -23,6 +23,7 @@ function ownedCard(s, x) {
     <div class="col grow" style="gap:4px">
       <div class="row between"><b>${h(d.name)}</b><span class="pill ${x.mode === 'compra' ? 'g' : x.mode === 'aluguer' ? 'y' : ''} tiny">${mode}</span></div>
       <span class="tiny muted">${effectText(d)}</span>
+      ${spaceLine(d)}
       <span class="tiny">${cost ? `${money(cost)}/sem. ${x.mode === 'aluguer' ? '(renda)' : x.mode === 'contrato' ? '(salário)' : '(manutenção)'}` : 'Sem custos semanais'}</span>
       <div class="row">
         ${x.broken ? `<button class="btn sm primary" data-action="repair" data-uid="${x.uid}" ${s.player.money < x.repairCost ? 'disabled' : ''}>🔧 Reparar ${money(x.repairCost)}</button>` : ''}
@@ -43,6 +44,38 @@ function ownedByCat(s) {
     <div class="item-grid owned-grid">${groups[cat].map((x) => ownedCard(s, x)).join('')}</div>`).join('');
 }
 
+// Espaço de uma casa (equipamentos de treino e carros)
+const spaceLine = (d) => (d.space ? `<span class="tiny space-info">🏋️ ${d.space.gym} equipamento(s) · 🚗 ${d.space.car} carro(s)</span>` : '');
+
+// Compara com o que o jogador já tem, para não haver confusões (só conta o melhor carro/casa, ginásio por níveis)
+function compareNote(s, d) {
+  const owned = s.player.items.map((x) => ({ x, def: itemDef(x.itemId) })).filter((o) => o.def);
+  if (d.line) {
+    const same = owned.filter((o) => o.def.line === d.line);
+    if (!same.length) return '';
+    const best = same.sort((a, b) => b.def.tier - a.def.tier)[0].def;
+    return best.tier < d.tier
+      ? `<div class="cmp-note up">⬆️ Seria um upgrade em relação ao teu ${h(best.name)} atual!</div>`
+      : `<div class="cmp-note same">Já tens um nível igual ou superior (${h(best.name)}).</div>`;
+  }
+  if (!SHOP_CATS[d.cat]?.slot) return '';
+  const cur = owned.filter((o) => o.def.cat === d.cat && !o.x.broken).sort((a, b) => b.def.price - a.def.price)[0]?.def;
+  if (!cur) return d.cat === 'house' ? '<div class="cmp-note up">⬆️ Seria um upgrade em relação à residência do clube!</div>' : '';
+  const diff = Object.entries(d.effects).map(([k, v]) => [k, v - (cur.effects[k] || 0)]).filter(([, v]) => v);
+  const diffTxt = diff.map(([k, v]) => (k === 'style' ? `${v > 0 ? '+' : ''}${v} carisma` : k === 'recovery' ? `${v > 0 ? '+' : ''}${v} energia/dia` : '')).filter(Boolean).join(', ');
+  if (d.price > cur.price) {
+    let warn = '';
+    if (d.cat === 'house') {
+      const u = spaceUsage(s.player);
+      if (d.space.gym < u.gym || d.space.car < u.car) warn = ` ⚠️ Só cabem ${d.space.gym} equipamento(s) e ${d.space.car} carro(s) — tens ${u.gym} e ${u.car}.`;
+    }
+    return `<div class="cmp-note up">⬆️ Seria um upgrade em relação ${d.cat === 'house' ? 'à tua casa' : 'ao teu carro'} atual (${h(cur.name)})!${diffTxt ? ` ${diffTxt}.` : ''}${warn}</div>`;
+  }
+  return d.cat === 'car'
+    ? `<div class="cmp-note same">Não substitui o teu ${h(cur.name)}: só conta o melhor carro (este daria +1 de carisma como carro extra).</div>`
+    : `<div class="cmp-note same">Não é um upgrade: só conta a melhor casa (${h(cur.name)}).</div>`;
+}
+
 function offerCard(s, o) {
   const d = itemDef(o.itemId);
   if (!d) return '';
@@ -55,6 +88,8 @@ function offerCard(s, o) {
     <div class="col grow" style="gap:4px">
       <b>${h(d.name)}</b>
       <span class="tiny muted">${effectText(d)}</span>
+      ${spaceLine(d)}
+      ${compareNote(s, d)}
       <div class="row">${breakLabel(d)}${d.requires ? '<span class="pill tiny">Substitui o nível anterior</span>' : ''}</div>
       ${staff
         ? `<span class="small">Salário: <b>${money(o.upkeep)}/sem.</b></span>

@@ -6,7 +6,8 @@ import { EURO_DEFS, CUP_DEFS } from './comps.js';
 import { standings, seasonLabel } from './season.js';
 import { inbox } from './inbox.js';
 import { addNews } from './news.js';
-import { clamp } from './utils.js';
+import { clamp, shuffle } from './utils.js';
+import { randomAvatar } from './avatar.js';
 
 export const AWARDS = {
   bola: { name: "Bola d'Ouro", icon: '🏆', rep: 8, desc: 'Melhor jogador do mundo na época' },
@@ -27,7 +28,7 @@ function honours(world) {
     const top = world.leagues[l.id] && standings(world.leagues[l.id])[0];
     if (top) add(top.id, { 1: 6, 2: 4, 3: 2, 4: 1 }[l.tier]);
   }
-  for (const d of EURO_DEFS) add(world.comps?.[d.id]?.champion, { 1: 12, 2: 6, 3: 3 }[d.tier]);
+  for (const d of EURO_DEFS) add(world.comps?.[d.id]?.champion, { 1: 12, 2: 6, 3: 3 }[d.tier] * ((d.region || 'eu') === 'eu' ? 1 : 0.6));
   for (const d of CUP_DEFS) add(world.comps?.[d.id]?.champion, 3);
   return bonus;
 }
@@ -76,6 +77,14 @@ export function computeSeasonAwards(state, userOvr, userAge) {
     world.decade = {};
   }
 
+  // Gala: se o jogador estiver no top 3 da Bola d'Ouro, há cerimónia animada (os outros 2 nomeados são genéricos)
+  const podium = [...cands].sort((a, b) => b.score - a.score).slice(0, 3);
+  const inGala = podium.some((c) => c.me);
+  if (inGala) {
+    const nominees = shuffle(podium.map((c) => ({ name: c.me ? p.name : c.name, teamId: c.teamId, me: !!c.me, winner: c === podium[0], avatar: c.me ? p.avatar : randomAvatar(), g: c.g, a: c.a, avg: Math.round(c.avg * 100) / 100 })));
+    (state.celebrations = state.celebrations || []).push({ type: 'gala', year, nominees });
+  }
+
   const entry = { year, winners: {} };
   const userLines = [];
   for (const [k, w] of Object.entries(winners)) {
@@ -89,7 +98,8 @@ export function computeSeasonAwards(state, userOvr, userAge) {
       `${a.desc}: **${w.me ? p.name : w.name}** (${team}) — ${value}.`);
     if (w.me) {
       p.awards.push({ name: a.name, year });
-      (state.celebrations = state.celebrations || []).push({ kicker: 'Parabéns!', title: `Venceste a ${a.name}`, sub: `${a.desc} · ${seasonLabel(year)}`, icon: a.icon });
+      // a Bola d'Ouro já tem a cerimónia da gala; os outros prémios têm o ecrã de troféu normal
+      if (!(k === 'bola' && inGala)) (state.celebrations = state.celebrations || []).push({ kicker: 'Parabéns!', title: `Venceste a ${a.name}`, sub: `${a.desc} · ${seasonLabel(year)}`, icon: a.icon });
       p.reputation = clamp(p.reputation + a.rep, 0, 100);
       userLines.push(`${a.icon} ${a.name}`);
       inbox(state, `${a.icon} Venceste a ${a.name}!`,
