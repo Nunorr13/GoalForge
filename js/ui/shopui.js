@@ -32,6 +32,17 @@ function ownedCard(s, x) {
   </div>`;
 }
 
+// Os teus bens separados pelas categorias da loja, em grelha compacta (5 por linha)
+function ownedByCat(s) {
+  const groups = {};
+  for (const x of s.player.items) {
+    const d = itemDef(x.itemId);
+    if (d) (groups[d.cat] = groups[d.cat] || []).push(x);
+  }
+  return Object.entries(SHOP_CATS).filter(([cat]) => groups[cat]).map(([cat, info]) => `<h3 style="margin-top:12px">${info.icon} ${info.name} <span class="tiny muted">(${groups[cat].length})</span></h3>
+    <div class="item-grid owned-grid">${groups[cat].map((x) => ownedCard(s, x)).join('')}</div>`).join('');
+}
+
 function offerCard(s, o) {
   const d = itemDef(o.itemId);
   if (!d) return '';
@@ -79,7 +90,7 @@ export function shopTab(s) {
   }
   return `<div class="card shop-summary">
     <div class="kv"><span>Dinheiro</span><b>${money(p.money)}</b><span>Custo de vida</span><b>${money(livingCost(p))}/sem.</b><span>Bens, rendas e staff</span><b>${money(weeklyUpkeep(p) - livingCost(p))}/sem.</b></div>
-    <div class="kv"><span>Estilo</span><b>${style(p)}/100</b><span>Bónus de treino</span><b>+${Math.round(fx.trainXp * 100)}%</b><span>Energia extra/dia</span><b>+${fx.recovery}</b><span>Risco de lesão</span><b>${Math.round(fx.injury * 100)}%</b></div>
+    <div class="kv"><span>Carisma</span><b>${style(p)}/100</b><span>Bónus de treino</span><b>+${Math.round(fx.trainXp * 100)}%</b><span>Energia extra/dia</span><b>+${fx.recovery}</b><span>Risco de lesão</span><b>${Math.round(fx.injury * 100)}%</b></div>
     <div class="col" style="gap:6px;max-width:300px">
       <span class="small"><b>Comprar</b> — pagas tudo de uma vez, só manutenção depois. Podes revender (60%), mas as avarias são por tua conta.</span>
       <span class="small"><b>Alugar</b> — pagas por semana, sem gastar as poupanças. Mais caro a longo prazo, mas as avarias ficam com a empresa.</span>
@@ -88,7 +99,7 @@ export function shopTab(s) {
 
   ${spaceHtml(p)}
   <h2 style="margin-top:16px">Os teus bens (${p.items.length})</h2>
-  ${p.items.length ? `<div class="item-grid">${p.items.map((x) => ownedCard(s, x)).join('')}</div>` : '<p class="muted small">Ainda não tens nada. Começa por algo que te ajude a treinar ou a recuperar.</p>'}
+  ${p.items.length ? ownedByCat(s) : '<p class="muted small">Ainda não tens nada. Começa por algo que te ajude a treinar ou a recuperar.</p>'}
 
   <div class="row between" style="margin-top:18px">
     <h2 style="margin:0">🛍️ Montra do mês</h2>

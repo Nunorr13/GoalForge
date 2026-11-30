@@ -1,0 +1,1713 @@
+{
+ "_info": "GoalForge - nomes reais. Carrega este ficheiro em Opções > Carregar nomes personalizados. Formato: \"clubes\": { id: [nome, sigla] } (ou só \"nome\"), \"ligas\": { id: nome }, \"competicoes\": { id: nome }. Podes editar à vontade e apagar o que não quiseres mudar.",
+ "clubes": {
+  "farense": [
+   "SC Farense",
+   "FAR"
+  ],
+  "maritimo": [
+   "CS Marítimo",
+   "MAR"
+  ],
+  "chaves": [
+   "GD Chaves",
+   "CHA"
+  ],
+  "vizela": [
+   "FC Vizela",
+   "VIZ"
+  ],
+  "pacos": [
+   "FC Paços de Ferreira",
+   "PFE"
+  ],
+  "portimonense": [
+   "Portimonense SC",
+   "POR"
+  ],
+  "viseu": [
+   "Académico de Viseu",
+   "ACV"
+  ],
+  "feirense": [
+   "CD Feirense",
+   "FEI"
+  ],
+  "leixoes": [
+   "Leixões SC",
+   "LEI"
+  ],
+  "penafiel": [
+   "FC Penafiel",
+   "PEN"
+  ],
+  "oliveirense": [
+   "UD Oliveirense",
+   "OLI"
+  ],
+  "torreense": [
+   "SCU Torreense",
+   "TOR"
+  ],
+  "leiria": [
+   "UD Leiria",
+   "UDL"
+  ],
+  "benficab": [
+   "Benfica B",
+   "SLB B"
+  ],
+  "portob": [
+   "FC Porto B",
+   "FCP B"
+  ],
+  "sportingb": [
+   "Sporting CP B",
+   "SCP B"
+  ],
+  "felgueiras": [
+   "FC Felgueiras 1932",
+   "FEL"
+  ],
+  "lourosa": [
+   "Lusitânia FC Lourosa",
+   "LOU"
+  ],
+  "benfica": [
+   "SL Benfica",
+   "SLB"
+  ],
+  "porto": [
+   "FC Porto",
+   "FCP"
+  ],
+  "sporting": [
+   "Sporting CP",
+   "SCP"
+  ],
+  "braga": [
+   "SC Braga",
+   "SCB"
+  ],
+  "vitoria": [
+   "Vitória SC",
+   "VSC"
+  ],
+  "famalicao": [
+   "FC Famalicão",
+   "FAM"
+  ],
+  "gilvicente": [
+   "Gil Vicente FC",
+   "GVI"
+  ],
+  "santaclara": [
+   "CD Santa Clara",
+   "STC"
+  ],
+  "moreirense": [
+   "Moreirense FC",
+   "MOR"
+  ],
+  "estoril": [
+   "GD Estoril Praia",
+   "EST"
+  ],
+  "rioave": [
+   "Rio Ave FC",
+   "RAV"
+  ],
+  "arouca": [
+   "FC Arouca",
+   "ARO"
+  ],
+  "casapia": [
+   "Casa Pia AC",
+   "CPA"
+  ],
+  "estrela": [
+   "CF Estrela da Amadora",
+   "EAM"
+  ],
+  "nacional": [
+   "CD Nacional",
+   "NAC"
+  ],
+  "alverca": [
+   "FC Alverca",
+   "ALV"
+  ],
+  "avs": [
+   "AVS Futebol SAD",
+   "AVS"
+  ],
+  "tondela": [
+   "CD Tondela",
+   "TON"
+  ],
+  "mancity": [
+   "Manchester City",
+   "MCI"
+  ],
+  "arsenal": [
+   "Arsenal",
+   "ARS"
+  ],
+  "liverpool": [
+   "Liverpool",
+   "LIV"
+  ],
+  "chelsea": [
+   "Chelsea",
+   "CHE"
+  ],
+  "manutd": [
+   "Manchester United",
+   "MUN"
+  ],
+  "tottenham": [
+   "Tottenham Hotspur",
+   "TOT"
+  ],
+  "newcastle": [
+   "Newcastle United",
+   "NEW"
+  ],
+  "astonvilla": [
+   "Aston Villa",
+   "AVL"
+  ],
+  "brighton": [
+   "Brighton & Hove Albion",
+   "BHA"
+  ],
+  "nforest": [
+   "Nottingham Forest",
+   "NFO"
+  ],
+  "crystalpalace": [
+   "Crystal Palace",
+   "CRY"
+  ],
+  "brentford": [
+   "Brentford",
+   "BRE"
+  ],
+  "fulham": [
+   "Fulham",
+   "FUL"
+  ],
+  "bournemouth": [
+   "AFC Bournemouth",
+   "BOU"
+  ],
+  "everton": [
+   "Everton",
+   "EVE"
+  ],
+  "westham": [
+   "West Ham United",
+   "WHU"
+  ],
+  "wolves": [
+   "Wolverhampton Wanderers",
+   "WOL"
+  ],
+  "leeds": [
+   "Leeds United",
+   "LEE"
+  ],
+  "sunderland": [
+   "Sunderland",
+   "SUN"
+  ],
+  "burnley": [
+   "Burnley",
+   "BUR"
+  ],
+  "leicester": [
+   "Leicester City",
+   "LEI"
+  ],
+  "southampton": [
+   "Southampton",
+   "SOU"
+  ],
+  "ipswich": [
+   "Ipswich Town",
+   "IPS"
+  ],
+  "sheffutd": [
+   "Sheffield United",
+   "SHU"
+  ],
+  "middlesbrough": [
+   "Middlesbrough",
+   "MID"
+  ],
+  "westbrom": [
+   "West Bromwich Albion",
+   "WBA"
+  ],
+  "coventry": [
+   "Coventry City",
+   "COV"
+  ],
+  "norwich": [
+   "Norwich City",
+   "NOR"
+  ],
+  "birmingham": [
+   "Birmingham City",
+   "BIR"
+  ],
+  "watford": [
+   "Watford",
+   "WAT"
+  ],
+  "hull": [
+   "Hull City",
+   "HUL"
+  ],
+  "bristolcity": [
+   "Bristol City",
+   "BRC"
+  ],
+  "stoke": [
+   "Stoke City",
+   "STO"
+  ],
+  "millwall": [
+   "Millwall",
+   "MIL"
+  ],
+  "blackburn": [
+   "Blackburn Rovers",
+   "BLB"
+  ],
+  "swansea": [
+   "Swansea City",
+   "SWA"
+  ],
+  "wrexham": [
+   "Wrexham",
+   "WRE"
+  ],
+  "preston": [
+   "Preston North End",
+   "PNE"
+  ],
+  "derby": [
+   "Derby County",
+   "DER"
+  ],
+  "qpr": [
+   "Queens Park Rangers",
+   "QPR"
+  ],
+  "portsmouth": [
+   "Portsmouth",
+   "POR"
+  ],
+  "sheffwed": [
+   "Sheffield Wednesday",
+   "SHW"
+  ],
+  "charlton": [
+   "Charlton Athletic",
+   "CHA"
+  ],
+  "oxford": [
+   "Oxford United",
+   "OXF"
+  ],
+  "realmadrid": [
+   "Real Madrid",
+   "RMA"
+  ],
+  "barcelona": [
+   "FC Barcelona",
+   "BAR"
+  ],
+  "atletico": [
+   "Atlético de Madrid",
+   "ATM"
+  ],
+  "athletic": [
+   "Athletic Club",
+   "ATH"
+  ],
+  "villarreal": [
+   "Villarreal CF",
+   "VIL"
+  ],
+  "betis": [
+   "Real Betis",
+   "BET"
+  ],
+  "realsociedad": [
+   "Real Sociedad",
+   "RSO"
+  ],
+  "sevilla": [
+   "Sevilla FC",
+   "SEV"
+  ],
+  "valencia": [
+   "Valencia CF",
+   "VAL"
+  ],
+  "girona": [
+   "Girona FC",
+   "GIR"
+  ],
+  "celta": [
+   "RC Celta",
+   "CEL"
+  ],
+  "osasuna": [
+   "CA Osasuna",
+   "OSA"
+  ],
+  "mallorca": [
+   "RCD Mallorca",
+   "MLL"
+  ],
+  "getafe": [
+   "Getafe CF",
+   "GET"
+  ],
+  "rayo": [
+   "Rayo Vallecano",
+   "RAY"
+  ],
+  "espanyol": [
+   "RCD Espanyol",
+   "ESP"
+  ],
+  "alaves": [
+   "Deportivo Alavés",
+   "ALA"
+  ],
+  "elche": [
+   "Elche CF",
+   "ELC"
+  ],
+  "levante": [
+   "Levante UD",
+   "LEV"
+  ],
+  "oviedo": [
+   "Real Oviedo",
+   "OVI"
+  ],
+  "inter": [
+   "Inter",
+   "INT"
+  ],
+  "napoli": [
+   "Napoli",
+   "NAP"
+  ],
+  "juventus": [
+   "Juventus",
+   "JUV"
+  ],
+  "milan": [
+   "AC Milan",
+   "MIL"
+  ],
+  "atalanta": [
+   "Atalanta",
+   "ATA"
+  ],
+  "roma": [
+   "AS Roma",
+   "ROM"
+  ],
+  "lazio": [
+   "Lazio",
+   "LAZ"
+  ],
+  "como": [
+   "Como 1907",
+   "COM"
+  ],
+  "bologna": [
+   "Bologna",
+   "BOL"
+  ],
+  "fiorentina": [
+   "Fiorentina",
+   "FIO"
+  ],
+  "torino": [
+   "Torino",
+   "TOR"
+  ],
+  "udinese": [
+   "Udinese",
+   "UDI"
+  ],
+  "genoa": [
+   "Genoa",
+   "GEN"
+  ],
+  "sassuolo": [
+   "Sassuolo",
+   "SAS"
+  ],
+  "cagliari": [
+   "Cagliari",
+   "CAG"
+  ],
+  "parma": [
+   "Parma",
+   "PAR"
+  ],
+  "verona": [
+   "Hellas Verona",
+   "VER"
+  ],
+  "lecce": [
+   "Lecce",
+   "LEC"
+  ],
+  "cremonese": [
+   "Cremonese",
+   "CRE"
+  ],
+  "pisa": [
+   "Pisa",
+   "PIS"
+  ],
+  "bayern": [
+   "Bayern München",
+   "FCB"
+  ],
+  "leverkusen": [
+   "Bayer Leverkusen",
+   "B04"
+  ],
+  "dortmund": [
+   "Borussia Dortmund",
+   "BVB"
+  ],
+  "leipzig": [
+   "RB Leipzig",
+   "RBL"
+  ],
+  "frankfurt": [
+   "Eintracht Frankfurt",
+   "SGE"
+  ],
+  "stuttgart": [
+   "VfB Stuttgart",
+   "VFB"
+  ],
+  "freiburg": [
+   "SC Freiburg",
+   "SCF"
+  ],
+  "wolfsburg": [
+   "VfL Wolfsburg",
+   "WOB"
+  ],
+  "gladbach": [
+   "Borussia Mönchengladbach",
+   "BMG"
+  ],
+  "hoffenheim": [
+   "TSG Hoffenheim",
+   "TSG"
+  ],
+  "mainz": [
+   "Mainz 05",
+   "M05"
+  ],
+  "bremen": [
+   "Werder Bremen",
+   "SVW"
+  ],
+  "union": [
+   "Union Berlin",
+   "FCU"
+  ],
+  "augsburg": [
+   "FC Augsburg",
+   "FCA"
+  ],
+  "koln": [
+   "1. FC Köln",
+   "KOE"
+  ],
+  "hamburg": [
+   "Hamburger SV",
+   "HSV"
+  ],
+  "stpauli": [
+   "FC St. Pauli",
+   "STP"
+  ],
+  "heidenheim": [
+   "1. FC Heidenheim",
+   "HDH"
+  ],
+  "schalke": [
+   "Schalke 04",
+   "S04"
+  ],
+  "hertha": [
+   "Hertha BSC",
+   "BSC"
+  ],
+  "hannover": [
+   "Hannover 96",
+   "H96"
+  ],
+  "kaiserslautern": [
+   "1. FC Kaiserslautern",
+   "FCK"
+  ],
+  "dusseldorf": [
+   "Fortuna Düsseldorf",
+   "F95"
+  ],
+  "bochum": [
+   "VfL Bochum",
+   "BOC"
+  ],
+  "kiel": [
+   "Holstein Kiel",
+   "KSV"
+  ],
+  "darmstadt": [
+   "Darmstadt 98",
+   "D98"
+  ],
+  "nurnberg": [
+   "1. FC Nürnberg",
+   "FCN"
+  ],
+  "paderborn": [
+   "SC Paderborn",
+   "SCP"
+  ],
+  "karlsruhe": [
+   "Karlsruher SC",
+   "KSC"
+  ],
+  "magdeburg": [
+   "1. FC Magdeburg",
+   "FCM"
+  ],
+  "elversberg": [
+   "SV Elversberg",
+   "SVE"
+  ],
+  "furth": [
+   "Greuther Fürth",
+   "SGF"
+  ],
+  "bielefeld": [
+   "Arminia Bielefeld",
+   "DSC"
+  ],
+  "braunschweig": [
+   "Eintracht Braunschweig",
+   "EBS"
+  ],
+  "dresden": [
+   "Dynamo Dresden",
+   "SGD"
+  ],
+  "munster": [
+   "Preußen Münster",
+   "PRM"
+  ],
+  "valladolid": [
+   "Real Valladolid",
+   "VLL"
+  ],
+  "laspalmas": [
+   "UD Las Palmas",
+   "LPA"
+  ],
+  "leganes": [
+   "CD Leganés",
+   "LEG"
+  ],
+  "deportivo": [
+   "Deportivo de La Coruña",
+   "DEP"
+  ],
+  "granada": [
+   "Granada CF",
+   "GRA"
+  ],
+  "almeria": [
+   "UD Almería",
+   "ALM"
+  ],
+  "malaga": [
+   "Málaga CF",
+   "MAL"
+  ],
+  "sportinggijon": [
+   "Sporting de Gijón",
+   "SPG"
+  ],
+  "zaragoza": [
+   "Real Zaragoza",
+   "ZAR"
+  ],
+  "racingsantander": [
+   "Racing de Santander",
+   "RAC"
+  ],
+  "cadiz": [
+   "Cádiz CF",
+   "CAD"
+  ],
+  "eibar": [
+   "SD Eibar",
+   "EIB"
+  ],
+  "huesca": [
+   "SD Huesca",
+   "HUE"
+  ],
+  "albacete": [
+   "Albacete Balompié",
+   "ALB"
+  ],
+  "burgos": [
+   "Burgos CF",
+   "BUR"
+  ],
+  "castellon": [
+   "CD Castellón",
+   "CAS"
+  ],
+  "mirandes": [
+   "CD Mirandés",
+   "MIR"
+  ],
+  "cordoba": [
+   "Córdoba CF",
+   "COR"
+  ],
+  "andorra": [
+   "FC Andorra",
+   "AND"
+  ],
+  "leonesa": [
+   "Cultural Leonesa",
+   "CUL"
+  ],
+  "ceuta": [
+   "AD Ceuta",
+   "CEU"
+  ],
+  "realsociedadb": [
+   "Real Sociedad B",
+   "RSO B"
+  ],
+  "psg": [
+   "Paris Saint-Germain",
+   "PSG"
+  ],
+  "marseille": [
+   "Olympique de Marseille",
+   "OM"
+  ],
+  "monaco": [
+   "AS Monaco",
+   "ASM"
+  ],
+  "lille": [
+   "LOSC Lille",
+   "LIL"
+  ],
+  "lyon": [
+   "Olympique Lyonnais",
+   "OL"
+  ],
+  "nice": [
+   "OGC Nice",
+   "NIC"
+  ],
+  "lens": [
+   "RC Lens",
+   "RCL"
+  ],
+  "rennes": [
+   "Stade Rennais",
+   "REN"
+  ],
+  "strasbourg": [
+   "RC Strasbourg",
+   "STR"
+  ],
+  "brest": [
+   "Stade Brestois",
+   "BRE"
+  ],
+  "toulouse": [
+   "Toulouse FC",
+   "TFC"
+  ],
+  "nantes": [
+   "FC Nantes",
+   "NAN"
+  ],
+  "auxerre": [
+   "AJ Auxerre",
+   "AJA"
+  ],
+  "angers": [
+   "Angers SCO",
+   "ANG"
+  ],
+  "lehavre": [
+   "Le Havre AC",
+   "HAC"
+  ],
+  "lorient": [
+   "FC Lorient",
+   "LOR"
+  ],
+  "metz": [
+   "FC Metz",
+   "MET"
+  ],
+  "parisfc": [
+   "Paris FC",
+   "PFC"
+  ],
+  "psv": [
+   "PSV",
+   "PSV"
+  ],
+  "feyenoord": [
+   "Feyenoord",
+   "FEY"
+  ],
+  "ajax": [
+   "Ajax",
+   "AJA"
+  ],
+  "az": [
+   "AZ Alkmaar",
+   "AZ"
+  ],
+  "twente": [
+   "FC Twente",
+   "TWE"
+  ],
+  "utrecht": [
+   "FC Utrecht",
+   "UTR"
+  ],
+  "nec": [
+   "NEC Nijmegen",
+   "NEC"
+  ],
+  "goahead": [
+   "Go Ahead Eagles",
+   "GAE"
+  ],
+  "heerenveen": [
+   "SC Heerenveen",
+   "HEE"
+  ],
+  "groningen": [
+   "FC Groningen",
+   "GRO"
+  ],
+  "sparta": [
+   "Sparta Rotterdam",
+   "SPA"
+  ],
+  "fortuna": [
+   "Fortuna Sittard",
+   "FOR"
+  ],
+  "heracles": [
+   "Heracles Almelo",
+   "HER"
+  ],
+  "pec": [
+   "PEC Zwolle",
+   "PEC"
+  ],
+  "nac": [
+   "NAC Breda",
+   "NAC"
+  ],
+  "excelsior": [
+   "Excelsior",
+   "EXC"
+  ],
+  "volendam": [
+   "FC Volendam",
+   "VOL"
+  ],
+  "telstar": [
+   "Telstar",
+   "TEL"
+  ],
+  "clubbrugge": [
+   "Club Brugge",
+   "CLU"
+  ],
+  "unionsg": [
+   "Union Saint-Gilloise",
+   "USG"
+  ],
+  "anderlecht": [
+   "RSC Anderlecht",
+   "AND"
+  ],
+  "genk": [
+   "KRC Genk",
+   "GNK"
+  ],
+  "gent": [
+   "KAA Gent",
+   "GNT"
+  ],
+  "antwerp": [
+   "Royal Antwerp",
+   "ANT"
+  ],
+  "standard": [
+   "Standard Liège",
+   "STA"
+  ],
+  "mechelen": [
+   "KV Mechelen",
+   "KVM"
+  ],
+  "charleroi": [
+   "Sporting Charleroi",
+   "CHA"
+  ],
+  "cercle": [
+   "Cercle Brugge",
+   "CER"
+  ],
+  "westerlo": [
+   "KVC Westerlo",
+   "WES"
+  ],
+  "ohl": [
+   "OH Leuven",
+   "OHL"
+  ],
+  "sinttruiden": [
+   "Sint-Truiden",
+   "STV"
+  ],
+  "zultewaregem": [
+   "Zulte Waregem",
+   "ZWA"
+  ],
+  "dender": [
+   "FCV Dender",
+   "DEN"
+  ],
+  "lalouviere": [
+   "RAAL La Louvière",
+   "RAAL"
+  ],
+  "flamengo": [
+   "Flamengo",
+   "FLA"
+  ],
+  "palmeiras": [
+   "Palmeiras",
+   "PAL"
+  ],
+  "botafogo": [
+   "Botafogo",
+   "BOT"
+  ],
+  "cruzeiro": [
+   "Cruzeiro",
+   "CRU"
+  ],
+  "atleticomg": [
+   "Atlético Mineiro",
+   "CAM"
+  ],
+  "fluminense": [
+   "Fluminense",
+   "FLU"
+  ],
+  "saopaulo": [
+   "São Paulo",
+   "SAO"
+  ],
+  "internacional": [
+   "Internacional",
+   "INT"
+  ],
+  "corinthians": [
+   "Corinthians",
+   "COR"
+  ],
+  "gremio": [
+   "Grêmio",
+   "GRE"
+  ],
+  "bahia": [
+   "Bahia",
+   "BAH"
+  ],
+  "bragantino": [
+   "Red Bull Bragantino",
+   "RBB"
+  ],
+  "vasco": [
+   "Vasco da Gama",
+   "VAS"
+  ],
+  "santos": [
+   "Santos",
+   "SAN"
+  ],
+  "mirassol": [
+   "Mirassol",
+   "MIR"
+  ],
+  "athleticopr": [
+   "Athletico Paranaense",
+   "CAP"
+  ],
+  "vitoriaba": [
+   "Vitória",
+   "VIT"
+  ],
+  "coritiba": [
+   "Coritiba",
+   "CFC"
+  ],
+  "chapecoense": [
+   "Chapecoense",
+   "CHA"
+  ],
+  "remo": [
+   "Remo",
+   "REM"
+  ],
+  "fortaleza": [
+   "Fortaleza",
+   "FOR"
+  ],
+  "ceara": [
+   "Ceará",
+   "CEA"
+  ],
+  "sport": [
+   "Sport Recife",
+   "SPT"
+  ],
+  "juventude": [
+   "Juventude",
+   "JUV"
+  ],
+  "goias": [
+   "Goiás",
+   "GOI"
+  ],
+  "novorizontino": [
+   "Novorizontino",
+   "NOV"
+  ],
+  "crb": [
+   "CRB",
+   "CRB"
+  ],
+  "criciuma": [
+   "Criciúma",
+   "CRI"
+  ],
+  "cuiaba": [
+   "Cuiabá",
+   "CUI"
+  ],
+  "atleticogo": [
+   "Atlético Goianiense",
+   "ACG"
+  ],
+  "americamg": [
+   "América Mineiro",
+   "AME"
+  ],
+  "avai": [
+   "Avaí",
+   "AVA"
+  ],
+  "vilanova": [
+   "Vila Nova",
+   "VIL"
+  ],
+  "operario": [
+   "Operário Ferroviário",
+   "OPE"
+  ],
+  "pontepreta": [
+   "Ponte Preta",
+   "PON"
+  ],
+  "botafogosp": [
+   "Botafogo-SP",
+   "BSP"
+  ],
+  "londrina": [
+   "Londrina",
+   "LON"
+  ],
+  "nautico": [
+   "Náutico",
+   "NAU"
+  ],
+  "paysandu": [
+   "Paysandu",
+   "PAY"
+  ],
+  "saobernardo": [
+   "São Bernardo",
+   "SBE"
+  ],
+  "river": [
+   "River Plate",
+   "RIV"
+  ],
+  "boca": [
+   "Boca Juniors",
+   "BOC"
+  ],
+  "racingarg": [
+   "Racing Club",
+   "RAC"
+  ],
+  "independiente": [
+   "Independiente",
+   "IND"
+  ],
+  "estudiantes": [
+   "Estudiantes de La Plata",
+   "EST"
+  ],
+  "velez": [
+   "Vélez Sarsfield",
+   "VEL"
+  ],
+  "sanlorenzo": [
+   "San Lorenzo",
+   "SLO"
+  ],
+  "talleres": [
+   "Talleres",
+   "TAL"
+  ],
+  "lanus": [
+   "Lanús",
+   "LAN"
+  ],
+  "rosario": [
+   "Rosario Central",
+   "ROS"
+  ],
+  "newells": [
+   "Newell's Old Boys",
+   "NOB"
+  ],
+  "argentinos": [
+   "Argentinos Juniors",
+   "ARG"
+  ],
+  "huracan": [
+   "Huracán",
+   "HUR"
+  ],
+  "defensa": [
+   "Defensa y Justicia",
+   "DYJ"
+  ],
+  "belgrano": [
+   "Belgrano",
+   "BEL"
+  ],
+  "godoycruz": [
+   "Godoy Cruz",
+   "GOD"
+  ],
+  "tigre": [
+   "Tigre",
+   "TIG"
+  ],
+  "platense": [
+   "Platense",
+   "PLA"
+  ],
+  "banfield": [
+   "Banfield",
+   "BAN"
+  ],
+  "gimnasia": [
+   "Gimnasia y Esgrima La Plata",
+   "GEL"
+  ],
+  "unionsf": [
+   "Unión de Santa Fe",
+   "UNI"
+  ],
+  "instituto": [
+   "Instituto",
+   "INS"
+  ],
+  "belenenses": [
+   "CF Os Belenenses",
+   "BEL"
+  ],
+  "academica": [
+   "Académica de Coimbra",
+   "AAC"
+  ],
+  "varzim": [
+   "Varzim SC",
+   "VAR"
+  ],
+  "mafra": [
+   "CD Mafra",
+   "MAF"
+  ],
+  "trofense": [
+   "CD Trofense",
+   "TRO"
+  ],
+  "amora": [
+   "Amora FC",
+   "AMO"
+  ],
+  "sanjoanense": [
+   "AD Sanjoanense",
+   "SAN"
+  ],
+  "covilha": [
+   "SC Covilhã",
+   "COV"
+  ],
+  "fafe": [
+   "AD Fafe",
+   "FAF"
+  ],
+  "caldas": [
+   "Caldas SC",
+   "CAL"
+  ],
+  "anadia": [
+   "Anadia FC",
+   "ANA"
+  ],
+  "alcantara": [
+   "Atlético Clube de Portugal",
+   "ACP"
+  ],
+  "evora": [
+   "Lusitano GC Évora",
+   "LUS"
+  ],
+  "vilaverde": [
+   "Vilaverdense FC",
+   "VVF"
+  ],
+  "paredes": [
+   "USC Paredes",
+   "PAR"
+  ],
+  "moncarapachense": [
+   "Moncarapachense",
+   "MON"
+  ],
+  "montalegre": [
+   "CD Montalegre",
+   "MTL"
+  ],
+  "oliveirahospital": [
+   "FC Oliveira do Hospital",
+   "OHO"
+  ],
+  "celtic": [
+   "Celtic",
+   "CEL"
+  ],
+  "rangers": [
+   "Rangers",
+   "RAN"
+  ],
+  "hearts": [
+   "Heart of Midlothian",
+   "HEA"
+  ],
+  "hibernian": [
+   "Hibernian",
+   "HIB"
+  ],
+  "aberdeen": [
+   "Aberdeen",
+   "ABE"
+  ],
+  "motherwell": [
+   "Motherwell",
+   "MOT"
+  ],
+  "dundeeutd": [
+   "Dundee United",
+   "DDU"
+  ],
+  "stmirren": [
+   "St Mirren",
+   "STM"
+  ],
+  "kilmarnock": [
+   "Kilmarnock",
+   "KIL"
+  ],
+  "dundee": [
+   "Dundee FC",
+   "DUN"
+  ],
+  "livingston": [
+   "Livingston",
+   "LIV"
+  ],
+  "falkirk": [
+   "Falkirk",
+   "FAL"
+  ],
+  "youngboys": [
+   "BSC Young Boys",
+   "YB"
+  ],
+  "basel": [
+   "FC Basel",
+   "BAS"
+  ],
+  "servette": [
+   "Servette FC",
+   "SER"
+  ],
+  "lugano": [
+   "FC Lugano",
+   "LUG"
+  ],
+  "stgallen": [
+   "FC St. Gallen",
+   "SGA"
+  ],
+  "luzern": [
+   "FC Luzern",
+   "LUZ"
+  ],
+  "zurich": [
+   "FC Zürich",
+   "FCZ"
+  ],
+  "lausanne": [
+   "Lausanne-Sport",
+   "LS"
+  ],
+  "sion": [
+   "FC Sion",
+   "SIO"
+  ],
+  "grasshoppers": [
+   "Grasshopper Club",
+   "GCZ"
+  ],
+  "thun": [
+   "FC Thun",
+   "THU"
+  ],
+  "winterthur": [
+   "FC Winterthur",
+   "WIN"
+  ],
+  "slavia": [
+   "Slavia Praha",
+   "SLA"
+  ],
+  "spartaprague": [
+   "Sparta Praha",
+   "SPA"
+  ],
+  "plzen": [
+   "Viktoria Plzeň",
+   "PLZ"
+  ],
+  "banik": [
+   "Baník Ostrava",
+   "BAN"
+  ],
+  "liberec": [
+   "Slovan Liberec",
+   "LIB"
+  ],
+  "olomouc": [
+   "Sigma Olomouc",
+   "SIG"
+  ],
+  "boleslav": [
+   "Mladá Boleslav",
+   "MBO"
+  ],
+  "hradec": [
+   "Hradec Králové",
+   "HKR"
+  ],
+  "jablonec": [
+   "FK Jablonec",
+   "JAB"
+  ],
+  "bohemians": [
+   "Bohemians 1905",
+   "BOH"
+  ],
+  "teplice": [
+   "FK Teplice",
+   "TEP"
+  ],
+  "karvina": [
+   "MFK Karviná",
+   "KAR"
+  ],
+  "zlin": [
+   "FC Zlín",
+   "ZLI"
+  ],
+  "pardubice": [
+   "FK Pardubice",
+   "PAR"
+  ],
+  "slovacko": [
+   "1. FC Slovácko",
+   "SLO"
+  ],
+  "dukla": [
+   "Dukla Praha",
+   "DUK"
+  ],
+  "copenhaga": [
+   "FC København",
+   "FCK"
+  ],
+  "midtjylland": [
+   "FC Midtjylland",
+   "FCM"
+  ],
+  "brondby": [
+   "Brøndby IF",
+   "BIF"
+  ],
+  "agf": [
+   "AGF Aarhus",
+   "AGF"
+  ],
+  "nordsjaelland": [
+   "FC Nordsjælland",
+   "FCN"
+  ],
+  "silkeborg": [
+   "Silkeborg IF",
+   "SIF"
+  ],
+  "randers": [
+   "Randers FC",
+   "RFC"
+  ],
+  "viborg": [
+   "Viborg FF",
+   "VFF"
+  ],
+  "odense": [
+   "OB Odense",
+   "OB"
+  ],
+  "sonderjyske": [
+   "SønderjyskE",
+   "SJE"
+  ],
+  "vejle": [
+   "Vejle BK",
+   "VB"
+  ],
+  "fredericia": [
+   "FC Fredericia",
+   "FCF"
+  ],
+  "lech": [
+   "Lech Poznań",
+   "LPO"
+  ],
+  "legia": [
+   "Legia Warszawa",
+   "LEG"
+  ],
+  "rakow": [
+   "Raków Częstochowa",
+   "RCZ"
+  ],
+  "jagiellonia": [
+   "Jagiellonia Białystok",
+   "JAG"
+  ],
+  "pogon": [
+   "Pogoń Szczecin",
+   "POG"
+  ],
+  "gornik": [
+   "Górnik Zabrze",
+   "GZA"
+  ],
+  "cracovia": [
+   "Cracovia",
+   "CRA"
+  ],
+  "widzew": [
+   "Widzew Łódź",
+   "WID"
+  ],
+  "lechia": [
+   "Lechia Gdańsk",
+   "LGD"
+  ],
+  "wislaplock": [
+   "Wisła Płock",
+   "WPL"
+  ],
+  "gkskatowice": [
+   "GKS Katowice",
+   "GKS"
+  ],
+  "motor": [
+   "Motor Lublin",
+   "MOT"
+  ],
+  "zaglebie": [
+   "Zagłębie Lubin",
+   "ZAG"
+  ],
+  "piast": [
+   "Piast Gliwice",
+   "PIA"
+  ],
+  "korona": [
+   "Korona Kielce",
+   "KOR"
+  ],
+  "radomiak": [
+   "Radomiak Radom",
+   "RAD"
+  ],
+  "arka": [
+   "Arka Gdynia",
+   "ARK"
+  ],
+  "termalica": [
+   "Bruk-Bet Termalica",
+   "TER"
+  ],
+  "shamrock": [
+   "Shamrock Rovers",
+   "SHA"
+  ],
+  "shelbourne": [
+   "Shelbourne",
+   "SHE"
+  ],
+  "derry": [
+   "Derry City",
+   "DER"
+  ],
+  "bohemiansirl": [
+   "Bohemians",
+   "BOH"
+  ],
+  "stpats": [
+   "St Patrick's Athletic",
+   "STP"
+  ],
+  "sligo": [
+   "Sligo Rovers",
+   "SLI"
+  ],
+  "corkcity": [
+   "Cork City",
+   "COR"
+  ],
+  "waterford": [
+   "Waterford FC",
+   "WAT"
+  ],
+  "drogheda": [
+   "Drogheda United",
+   "DRO"
+  ],
+  "galway": [
+   "Galway United",
+   "GAL"
+  ],
+  "miami": [
+   "Inter Miami",
+   "MIA"
+  ],
+  "lafc": [
+   "Los Angeles FC",
+   "LAFC"
+  ],
+  "lagalaxy": [
+   "LA Galaxy",
+   "LAG"
+  ],
+  "seattle": [
+   "Seattle Sounders",
+   "SEA"
+  ],
+  "columbus": [
+   "Columbus Crew",
+   "CLB"
+  ],
+  "cincinnati": [
+   "FC Cincinnati",
+   "CIN"
+  ],
+  "nycfc": [
+   "New York City FC",
+   "NYC"
+  ],
+  "philadelphia": [
+   "Philadelphia Union",
+   "PHI"
+  ],
+  "atlanta": [
+   "Atlanta United",
+   "ATL"
+  ],
+  "nyrb": [
+   "New York Red Bulls",
+   "NYRB"
+  ],
+  "orlando": [
+   "Orlando City",
+   "ORL"
+  ],
+  "nashville": [
+   "Nashville SC",
+   "NSH"
+  ],
+  "vancouver": [
+   "Vancouver Whitecaps",
+   "VAN"
+  ],
+  "austin": [
+   "Austin FC",
+   "ATX"
+  ],
+  "portland": [
+   "Portland Timbers",
+   "POR"
+  ],
+  "rsl": [
+   "Real Salt Lake",
+   "RSL"
+  ],
+  "charlotte": [
+   "Charlotte FC",
+   "CLT"
+  ],
+  "minnesota": [
+   "Minnesota United",
+   "MIN"
+  ],
+  "toronto": [
+   "Toronto FC",
+   "TOR"
+  ],
+  "sandiego": [
+   "San Diego FC",
+   "SD"
+  ]
+ },
+ "ligas": {
+  "pt1": "Liga Portugal",
+  "pt2": "Liga Portugal 2",
+  "pt3": "Liga 3",
+  "eng": "Premier League",
+  "eng2": "Championship",
+  "esp": "LaLiga",
+  "esp2": "Segunda División",
+  "ita": "Serie A",
+  "ger": "Bundesliga",
+  "ger2": "2. Bundesliga",
+  "fra": "Ligue 1",
+  "ned": "Eredivisie",
+  "bel": "Pro League",
+  "bra": "Brasileirão Série A",
+  "bra2": "Brasileirão Série B",
+  "arg": "Liga Profesional Argentina",
+  "sco": "Scottish Premiership",
+  "sui": "Super League Suíça",
+  "cze": "Chance Liga",
+  "den": "Superliga Dinamarquesa",
+  "pol": "Ekstraklasa",
+  "irl": "League of Ireland Premier Division",
+  "usa": "MLS"
+ },
+ "competicoes": {
+  "cup_pt": "Taça de Portugal",
+  "cup_eng": "FA Cup",
+  "cup_esp": "Copa del Rey",
+  "cup_ita": "Coppa Italia",
+  "cup_ger": "DFB-Pokal",
+  "cup_fra": "Coupe de France",
+  "cup_ned": "KNVB Beker",
+  "cup_bel": "Taça da Bélgica",
+  "cup_bra": "Copa do Brasil",
+  "cup_arg": "Copa Argentina",
+  "cup_sco": "Scottish Cup",
+  "cup_sui": "Taça da Suíça",
+  "cup_cze": "Taça da Chéquia",
+  "cup_den": "Taça da Dinamarca",
+  "cup_pol": "Puchar Polski",
+  "cup_irl": "FAI Cup",
+  "cup_usa": "U.S. Open Cup",
+  "sup_pt": "Supertaça Cândido de Oliveira",
+  "sup_eng": "Community Shield",
+  "sup_esp": "Supercopa de España",
+  "sup_ita": "Supercoppa Italiana",
+  "sup_ger": "DFL-Supercup",
+  "sup_fra": "Trophée des Champions",
+  "sup_ned": "Johan Cruijff Schaal",
+  "sup_bel": "Supertaça da Bélgica",
+  "sup_bra": "Supercopa do Brasil",
+  "sup_arg": "Supercopa Argentina",
+  "sup_sco": "Supertaça da Escócia",
+  "sup_sui": "Supertaça da Suíça",
+  "sup_cze": "Supertaça da Chéquia",
+  "sup_den": "Supertaça da Dinamarca",
+  "sup_pol": "Superpuchar Polski",
+  "sup_irl": "President of Ireland's Cup",
+  "sup_usa": "Supertaça dos EUA",
+  "eu1": "Liga dos Campeões",
+  "eu2": "Liga Europa",
+  "eu3": "Liga Conferência",
+  "nat_league": "Liga das Nações",
+  "nat_finals": "Final Four da Liga das Nações",
+  "nat_euro": "Euro",
+  "nat_friendly": "Amigáveis internacionais"
+ }
+}

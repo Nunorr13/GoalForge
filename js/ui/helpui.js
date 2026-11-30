@@ -2,6 +2,7 @@
 import { TRAININGS, INTENSITIES, ATTRS } from '../data/content.js';
 import { RENT_RATE } from '../data/shop.js';
 import { CAREER_PHASES } from '../player.js';
+import { PLAY_STYLES } from '../playstyle.js';
 
 const TRAINING_TEXT = {
   descanso: 'Dia de folga total. É o que mais energia devolve, mas não fazes evoluir nada. Ideal antes de um jogo grande ou depois de uma semana pesada.',
@@ -66,7 +67,7 @@ export function helpTab() {
       <ul class="small">
         <li><b>Fases da carreira:</b> ${CAREER_PHASES.map((ph, i) => `${ph.icon} ${ph.name} (${i === 0 ? 'até aos ' : ''}${i > 0 ? `${CAREER_PHASES[i - 1].max + 1}-` : ''}${ph.max < 99 ? ph.max : '+'} anos)`).join(' · ')}. Em formação há menos oportunidades e menos frieza à frente da baliza — nada de 30 golos logo no início. No auge (20-27) tens mais oportunidades e mais golos: é aí que podes tornar-te o melhor de sempre. Depois vem o declínio.</li>
         <li><b>Papel na equipa:</b> decide a probabilidade de seres titular. O treinador revê-o de 6 em 6 jornadas e fala contigo antes de mudar.</li>
-        <li><b>Reputação:</b> sobe com boas notas, golos, assistências e (nos defesas) jogos sem sofrer. Ligas maiores valem mais.</li>
+        <li><b>Reputação:</b> é preciso tempo para a construir. Sobe com boas notas, golos, assistências e (nos defesas) jogos sem sofrer. Ligas maiores valem mais.</li>
         <li><b>Transferências:</b> há janela no inverno (a meio da época, sobretudo clubes do mesmo país) e no verão. O salto máximo depende da reputação, do teu nível e da tua época.</li>
         <li><b>Equipa B:</b> as equipas B não jogam as taças nacionais. O clube principal promove-te quando os teus números o justificam, conforme a posição: por exemplo, um ponta de lança com mais de 0,7 golos por jogo e nota acima de 7,0. Também podes ser chamado a alguns jogos da equipa principal: com 3 boas exibições lá, sobes.</li>
         <li><b>Falência:</b> se o saldo ficar muito negativo, o banco apreende os teus bens e cria uma dívida (quanto maior, mais tempo para pagar), descontada todas as semanas. Ao fim de 3 prestações em falta vais a tribunal: 4 perguntas, e precisas de 3 respostas convincentes. Se fores condenado, és preso (mais tempo com mais dívida) e o clube despede-te. Depois podes assinar por outro clube.</li>
@@ -93,12 +94,24 @@ export function helpTab() {
     </div>
     <div class="card"><h2>🤝 Agente e patrocínios</h2>
       <ul class="small">
-        <li><b>Os agentes vêm ter contigo:</b> quando a tua reputação se aproxima do nível de um agente melhor, ele envia uma proposta (com a comissão e a duração) para as Mensagens. Podes aceitar, recusar ou dispensar o atual.</li>
+        <li><b>Os agentes vêm ter contigo:</b> há 9 agentes, do amigo da família à superagência, mas não sabes quem são até te contactarem. Quando a tua reputação chama a atenção de um agente melhor, recebes primeiro a mensagem <b>"Um agente está de olho em ti"</b> e, mais tarde, a proposta dele (comissão e duração). Podes aceitar, recusar ou dispensar o atual.</li>
         <li>Um agente melhor cobra mais comissão (do salário e dos patrocínios), mas traz mais propostas, clubes melhores e salários mais altos. Só podes negociar propostas com um agente.</li>
         <li><b>Patrocínios estranhos</b> (funerária, criptomoedas, app de encontros...) pagam mais, mas têm uma % de <b>controvérsia</b>: baixam a relação com os adeptos e tornam os clubes de topo mais desconfiados. Os patrocínios normais não têm efeito.</li>
         <li>No máximo <b>5 patrocinadores</b>, e só uma marca por categoria (sem conflitos de interesses). Os contratos duram 2 a 5 épocas.</li>
         <li>Patrocínios: semanal (seguro), mensal (+3%), anual (+12%, recebes no fim da época) ou entrada + mensal (35% já, total 8% menor). A marca rescinde se a tua reputação cair abaixo do mínimo.</li>
-        <li>O <b>estilo</b> (carros, casa, luxo, gestor de imagem) aumenta as propostas e o valor dos patrocínios.</li>
+        <li>O <b>carisma</b> (carros, casa, luxo, gestor de imagem) aumenta as propostas e o valor dos patrocínios.</li>
+      </ul>
+    </div>
+    <div class="card"><h2>🎭 Estilo de jogador</h2>
+      <p class="small muted">Aparece na Carreira (clica na tua foto), por baixo do Carisma. O primeiro desta lista que desbloqueares é o teu estilo principal; os outros aparecem como medalhas.</p>
+      <ul class="small">${PLAY_STYLES.map((x) => `<li>${x.icon} <b>${x.name}:</b> ${x.req}</li>`).join('')}</ul>
+    </div>
+    <div class="card"><h2>🏷️ Nomes personalizados</h2>
+      <ul class="small">
+        <li>Em <b>Opções → Carregar nomes personalizados</b> podes mudar os nomes dos clubes, ligas e competições com um ficheiro JSON.</li>
+        <li>O jogo traz o ficheiro <b>nomes/nomes-reais.json</b>, com os nomes reais de todos os clubes, ligas e competições.</li>
+        <li>Para criar o teu, usa <b>Descarregar modelo</b>, edita os nomes (sem mudar os ids) e carrega-o. Podes apagar o que não quiseres mudar.</li>
+        <li><b>Repor nomes originais</b> volta aos nomes do jogo. A tua carreira não é afetada.</li>
       </ul>
     </div>
     <div class="card"><h2>🏠 Bens</h2>
@@ -107,8 +120,8 @@ export function helpTab() {
         <li>A <b>montra muda todos os meses</b> (4 jornadas) e no início da época, com promoções que aparecem nas Notícias.</li>
         <li><b>Comprar:</b> pagas tudo, depois só manutenção. Podes revender a 60% (40% se estiver avariado).</li>
         <li><b>Alugar:</b> pagas ${Math.round(RENT_RATE * 100)}% do preço por semana (~${Math.round(1 / RENT_RATE)} semanas = preço de compra). Ideal enquanto não tens poupanças, e as avarias são por conta da empresa.</li>
-        <li><b>Avarias 🔧:</b> carros, iates e jatos comprados podem avariar. Enquanto não os reparares, não contam para o estilo.</li>
-        <li>Só o melhor carro e a melhor casa contam para os efeitos principais. Cada carro extra dá +1 de estilo.</li>
+        <li><b>Avarias 🔧:</b> carros, iates e jatos comprados podem avariar. Enquanto não os reparares, não contam para o carisma.</li>
+        <li>Só o melhor carro e a melhor casa contam para os efeitos principais. Cada carro extra dá +1 de carisma.</li>
         <li><b>Novidades:</b> casa de praia, chalé na montanha, apartamento em Nova Iorque, pick-up, descapotável dos anos 60, banheira de gelo, sala de vídeo, psicólogo desportivo, segurança pessoal, coleção de arte, cavalo de corrida, drone, simulador de corridas e cinema em casa.</li>
       </ul>
     </div>

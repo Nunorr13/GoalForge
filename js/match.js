@@ -462,7 +462,14 @@ export function finalizeMatch(state, match) {
   }
 
   if (match.national) {
-    if (plays) { p.caps++; p.intGoals += s.goals; }
+    if (plays) {
+      p.caps++; p.intGoals += s.goals;
+      // estatísticas da seleção por época (os torneios de verão contam para a época que acabou)
+      const y = state.phase === 'offseason' ? world.year - 1 : world.year;
+      if (!p.natSeasons) p.natSeasons = {};
+      const ns = p.natSeasons[y] || (p.natSeasons[y] = { apps: 0, goals: 0, assists: 0, rs: 0, team: match.clubId });
+      ns.apps++; ns.goals += s.goals; ns.assists += s.assists; ns.rs += rating || 0;
+    }
     match.rating = rating; match.minutesPlayed = minutes; match.result = result;
     recordGame(world, match.compId, match.fx.h, match.fx.a, gh, ga, {
       goals: goalsFromLog(world, match, match.clubId, match.oppId),

@@ -5,6 +5,7 @@ import { isDerby } from './news.js';
 import { fixturesForWeek, compInfo } from './comps.js';
 import { findFixture } from './season.js';
 import { clamp, chance, pick, randInt } from './utils.js';
+import { addTrait } from './playstyle.js';
 
 const cn = (id) => getTeam(id)?.name || id;
 
@@ -181,6 +182,8 @@ export function maybeInterview(state) {
 export function resolveInterview(state, msg, optId) {
   const p = state.player;
   const fx = msg.data.fx?.[optId] || {};
+  addTrait(p, 'interviews');
+  if (['colegas', 'provocar', 'arbitro'].includes(optId)) addTrait(p, 'clashes');
   const r = (k, v) => { if (v) p[k] = clamp(p[k] + v * (p.captain && k === 'reputation' ? 1.2 : 1), 0, 100); };
   r('reputation', fx.rep);
   r('fans', fx.fans);
