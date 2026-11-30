@@ -1,30 +1,30 @@
 :root {
-  --bg: #0d1512;
-  --bg2: #132019;
-  --card: #18271f;
-  --card2: #1f3328;
-  --line: #2a4235;
-  --text: #e8f1ec;
-  --muted: #8fa89a;
+  --bg: #141414;
+  --bg2: #1b1b1b;
+  --card: #1e1e1e;
+  --card2: #262626;
+  --line: #333333;
+  --text: #ececec;
+  --muted: #9a9a9a;
   --green: #3ddc84;
   --green2: #23a55f;
   --yellow: #f5c542;
   --red: #ff5d5d;
   --blue: #5aa9ff;
   --accent: #3ddc84;
-  --accent-ink: #0b130f;
+  --accent-ink: #111111;
   --accent2: color-mix(in srgb, var(--accent) 78%, #000);
-  --tint: color-mix(in srgb, var(--accent) 14%, var(--card));
-  --tint2: color-mix(in srgb, var(--accent) 24%, var(--card));
+  --tint: color-mix(in srgb, var(--accent) 10%, var(--card));
+  --tint2: color-mix(in srgb, var(--accent) 18%, var(--card));
   --hl-text: color-mix(in srgb, var(--accent) 45%, var(--text));
-  --hover: color-mix(in srgb, var(--accent) 10%, var(--card2));
-  --glow: color-mix(in srgb, var(--accent) 18%, var(--bg));
-  --good-bg: #12402a;
+  --hover: color-mix(in srgb, var(--accent) 6%, var(--card2));
+  --glow: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  --good-bg: #173d27;
   --warn-bg: #3a3110; --warn-line: #8a6d1a;
   --bad-bg: #401515; --bad-line: #8a2a2a; --bad-soft: #3a1a1a; --broken-bg: #2a1717;
   --danger-bg: #4a1d1d; --danger-line: #7a2c2c;
-  --overlay: #0d1512cc;
-  --check1: #1a2b22; --check2: #16241d;
+  --overlay: #141414cc;
+  --check1: #1f1f1f; --check2: #1a1a1a;
   --radius: 14px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: dark;
@@ -458,3 +458,14 @@ table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 6%, trans
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ===== Logótipos de marcas ===== */
+.brand-logo { flex: none; display: inline-block; vertical-align: middle; filter: drop-shadow(0 2px 4px rgba(0,0,0,.25)); }
+.brand-cell { display: inline-flex; align-items: center; gap: 10px; }
+.news-ico .brand-logo, .mail-avatar .brand-logo, .mail-ico .brand-logo { display: block; }
+
+/* ===== Volume e capitão ===== */
+.volume-row { align-items: center; gap: 10px; }
+.volume-row input[type=range] { flex: 1; max-width: 220px; accent-color: var(--accent); padding: 0; background: none; border: 0; }
+.volume-row input[type=range]:disabled { opacity: .4; }
+.captain-pill { align-self: flex-start; margin-top: 3px; }

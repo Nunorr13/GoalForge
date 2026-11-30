@@ -58,7 +58,8 @@ export function helpTab() {
         <li><b>Cruzamento (extremos e laterais):</b> escolhe a zona da área (1.º poste, penálti ou 2.º poste) conforme a marcação e acerta no tempo do cruzamento. Se o colega marcar, é assistência tua.</li>
         <li><b>Remates de longe</b> são muito mais difíceis de converter do que dentro da área.</li>
         <li><b>Defesa:</b> o carrinho depende do teu tempo de reação (zona verde) e pode dar falta, cartão ou penálti. Manter a posição é mais seguro.</li>
-        <li><b>Dérbis 🔥:</b> contam mais para a reputação e a dobrar para os adeptos.</li>
+        <li><b>Dérbis 🔥:</b> contam mais para a reputação e a dobrar para os adeptos. Se fores decisivo num dérbi ganho (golo, assistência ou nota 7,5+), o treinador ou o presidente mandam-te os parabéns: +2 de reputação, +5 adeptos e melhor relação com o treinador.</li>
+        <li><b>Overall:</b> depende da posição. Atributos acima de 80 nos pontos fortes da posição valem um bónus extra — um ponta de lança com Remate 93, Velocidade 83, Resistência 82 e Drible 79 anda pelos 85.</li>
       </ul>
     </div>
     <div class="card"><h2>📝 Carreira</h2>
@@ -72,11 +73,17 @@ export function helpTab() {
         <li><b>Lesões:</b> vão de uma simples dor muscular (sem paragem) a uma rotura do ligamento cruzado (20 a 34 semanas). Sessões de Recuperação podem encurtar a paragem, sobretudo nas lesões longas.</li>
         <li><b>Manipulação de resultados:</b> podes ser abordado para perder um jogo a troco de dinheiro. Se aceitares, há 5 a 20% de hipótese de seres apanhado (12 jogos de castigo, multa e fim dos patrocínios). Denunciar melhora a tua imagem.</li>
         <li><b>Rumores 🗣️:</b> se um clube aparece nos rumores, tem mais hipóteses de fazer uma proposta na janela seguinte.</li>
+        <li><b>Valor de mercado:</b> cresce exponencialmente com o overall e depende da idade, da reputação e da época (golos, assistências e nota média). Um avançado de 85 com uma época de 48 golos vale bem mais de 100 M€.</li>
+        <li><b>Renovações:</b> o teu clube nunca te oferece menos tempo de jogo (nem menos salário) do que o contrato atual.</li>
+        <li><b>Sem clube:</b> se recusares todas as propostas, pede ao agente novas propostas — nunca ficas preso no defeso.</li>
+        <li><b>Capitão ©️:</b> sendo dos melhores do plantel (overall 2+ acima da força do clube), titular, com 21+ anos, 20+ jogos no clube, relação com o treinador 70+ e adeptos 65+, podes receber a braçadeira (+3 rep.). O capitão dá mais entrevistas, as suas palavras valem mais e a reputação cresce mais depressa. Perdes a braçadeira se a relação com o treinador ou os adeptos cair muito, se perderes a titularidade ou se mudares de clube.</li>
+        <li><b>Entrevistas 🎙️:</b> 1 a cada 5-10 jogos — mais cedo em jogos grandes (dérbis, finais, Europa, seleção) e se fores capitão. Antes do jogo (antevisão) ou depois (flash interview). As respostas mexem na reputação, nos adeptos, na relação com o treinador e podem dar-te confiança (ou pressão) para o jogo seguinte.</li>
       </ul>
     </div>
     <div class="card"><h2>🏆 Competições e prémios</h2>
       <ul class="small">
-        <li><b>12 ligas</b> com subidas e descidas (Portugal, Inglaterra e Brasil têm segunda divisão).</li>
+        <li><b>23 ligas</b> em 17 países: Portugal (3 divisões), Inglaterra, Espanha, Alemanha e Brasil (2 divisões cada), França, Itália, Países Baixos, Bélgica, Escócia, Suíça, Chéquia, Dinamarca, Polónia, Irlanda, Estados Unidos e Argentina. As ligas pequenas jogam 3 ou 4 voltas para terem uma época de tamanho normal.</li>
+        <li><b>Supertaças 🛡️:</b> são o primeiro jogo da época, entre o campeão e o vencedor da taça. Se for o mesmo clube, joga o finalista vencido da taça.</li>
         <li><b>Taças nacionais</b> a eliminar (empate = penáltis) e três <b>competições europeias</b> — Liga Elite Europeia, Taça da Europa e Troféu Continental — com fase de grupos e eliminatórias. O apuramento europeu sai da classificação da época anterior.</li>
         <li>Nas semanas com taça ou Europa jogas <b>dois jogos</b>: o cansaço acumula, por isso planeia mais descanso.</li>
         <li><b>Seleção:</b> se fores convocado, jogas a Liga das Seleções (ou amigáveis, fora da Europa) nas paragens internacionais e, no verão, o Campeonato Europeu (de 4 em 4 anos) ou a Final Four.</li>
@@ -102,6 +109,7 @@ export function helpTab() {
         <li><b>Alugar:</b> pagas ${Math.round(RENT_RATE * 100)}% do preço por semana (~${Math.round(1 / RENT_RATE)} semanas = preço de compra). Ideal enquanto não tens poupanças, e as avarias são por conta da empresa.</li>
         <li><b>Avarias 🔧:</b> carros, iates e jatos comprados podem avariar. Enquanto não os reparares, não contam para o estilo.</li>
         <li>Só o melhor carro e a melhor casa contam para os efeitos principais. Cada carro extra dá +1 de estilo.</li>
+        <li><b>Novidades:</b> casa de praia, chalé na montanha, apartamento em Nova Iorque, pick-up, descapotável dos anos 60, banheira de gelo, sala de vídeo, psicólogo desportivo, segurança pessoal, coleção de arte, cavalo de corrida, drone, simulador de corridas e cinema em casa.</li>
       </ul>
     </div>
   </div>

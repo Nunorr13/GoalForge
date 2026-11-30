@@ -1,7 +1,7 @@
 // Separador Competições: lista à esquerda (ligas, taças, Europa, seleções, prémios) e detalhe à direita.
 import { app, register, h, badge, clubName } from './app.js';
 import { LEAGUES, PROMOTION } from '../data/leagues.js';
-import { CUP_DEFS, EURO_DEFS, NAT_DEFS, COMING_SOON, groupStandings, compInfo, nationOf } from '../comps.js';
+import { CUP_DEFS, SUPER_DEFS, EURO_DEFS, NAT_DEFS, COMING_SOON, groupStandings, compInfo, nationOf } from '../comps.js';
 import { standings, findFixture, seasonLabel } from '../season.js';
 import { compLeaders } from '../stats.js';
 import { AWARDS } from '../awards.js';
@@ -159,9 +159,11 @@ function regionItems(s, region) {
   const country = MAP_COUNTRIES.find((c) => c.id === region) || MAP_COUNTRIES[0];
   const myLeague = w.clubLeague[club];
   const cup = CUP_DEFS.find((c) => c.id === country.cup);
+  const sup = SUPER_DEFS.find((c) => c.cupId === country.cup && w.comps?.[c.id]);
   return [
     ...country.leagues.map((lid) => { const l = LEAGUES.find((x) => x.id === lid); return { id: lid, icon: l.flag, label: l.name, mine: lid === myLeague }; }),
     ...(cup ? [{ id: cup.id, icon: '🏆', label: cup.name, mine: inComp(w.comps?.[cup.id]), out: outOf(w.comps?.[cup.id]) }] : []),
+    ...(sup ? [{ id: sup.id, icon: '🛡️', label: sup.name, mine: inComp(w.comps[sup.id]), out: outOf(w.comps[sup.id]) }] : []),
   ];
 }
 
@@ -178,7 +180,7 @@ export function compsTab(s) {
   const title = region === 'intl' ? '🌍 Internacional' : MAP_COUNTRIES.find((c) => c.id === region)?.name;
   return `<div class="comps-map">
     <div class="card map-card">${mapSvg({ selected: region === 'intl' ? null : region, mine: myCountry, intl: region === 'intl' })}
-      <p class="tiny muted">Clica num país para ver as ligas e a taça, ou em <b>🌍 Internacional</b> para as competições europeias, seleções e prémios. ⚽ = o país onde jogas.</p>
+      <p class="tiny muted">Clica num país para ver as ligas, a taça e a supertaça, ou em <b>🌍 Internacional</b> para as competições europeias, seleções e prémios. ⚽ = o país onde jogas.</p>
     </div>
     <div class="comp-chips"><b class="chips-title">${h(title || '')}</b>${items.map((i) => `<button class="chip ${i.id === sel.id ? 'sel' : ''} ${i.soon ? 'soon' : ''}" ${i.soon ? 'disabled' : `data-action="comp-open" data-id="${i.id}"`}>${i.icon} ${h(i.label)}${i.soon ? ' <span class="pill tiny">Em breve</span>' : i.mine ? ` <span class="pill ${i.out ? '' : 'g'} tiny">${i.out ? 'Eliminado' : 'Tu'}</span>` : ''}</button>`).join('')}</div>
     <section class="comp-detail">${detail}</section>

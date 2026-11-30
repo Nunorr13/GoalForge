@@ -3,6 +3,7 @@ import { app, register, h } from './app.js';
 import { NEWS_TYPES } from '../news.js';
 import { seasonLabel } from '../season.js';
 import { richText } from './inboxui.js';
+import { brandLogo } from './logos.js';
 
 export function newsTab(s) {
   const news = s.news || [];
@@ -14,7 +15,7 @@ export function newsTab(s) {
     </div>
     <div class="news-list">
       ${list.map((n) => `<article class="news-card ${n.read ? '' : 'new'} t-${n.type}">
-        <div class="news-ico">${NEWS_TYPES[n.type]?.icon || '📰'}</div>
+        <div class="news-ico">${n.brandId ? brandLogo(n.brandId, 40) : NEWS_TYPES[n.type]?.icon || '📰'}</div>
         <div class="col grow" style="gap:4px">
           <div class="row between"><span class="tiny muted">${NEWS_TYPES[n.type]?.label || ''} · ${seasonLabel(n.year)} · Jornada ${n.week + 1}</span>${n.read ? '' : '<span class="pill g tiny">Nova</span>'}</div>
           <h3 class="news-title">${h(n.title)}</h3>

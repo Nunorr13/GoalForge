@@ -15,7 +15,8 @@ export const GOAL_W = 7.32;
 export const GOAL_H = 2.44;
 
 export function effectiveOvr(p) {
-  return overall(p.attrs, p.position) * (0.8 + 0.2 * (p.energy / 100));
+  // boost: confiança (ou pressão) ganha numa entrevista antes do jogo
+  return overall(p.attrs, p.position) * (0.8 + 0.2 * (p.energy / 100)) + (p.boost?.v || 0);
 }
 
 export function form(p) {

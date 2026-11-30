@@ -9,7 +9,7 @@ import { createMatch, startChance, form } from '../match.js';
 import {
   agentOf, seasonRounds, playerLeague, marketValue, repLabel, reachInfo, negotiate, acceptOffer,
   blockingMessage, COACH_OPTIONS, resolveCoach, eventOptions, resolveEvent, acceptSponsor, rejectMessage,
-  fireAgent, requestTransfer, MAX_SPONSORS, prepareWeekQueue, firstTeamFixture, controversy, servePrison, canStartSeason, startNewSeason, retire, sponsorAnnualValue,
+  fireAgent, requestTransfer, askAgentForOffers, MAX_SPONSORS, prepareWeekQueue, firstTeamFixture, controversy, servePrison, canStartSeason, startNewSeason, retire, sponsorAnnualValue,
 } from '../career.js';
 import { money, avg, sum, clamp } from '../utils.js';
 import { exportSave, importSave, clearSave } from '../storage.js';
@@ -22,10 +22,12 @@ import { isDerby } from '../news.js';
 import { ensureShop } from '../shop.js';
 import { ensureSquads } from '../squads.js';
 import { compsTab } from './compsui.js';
+import { brandLogo } from './logos.js';
 import { userFixturesThisWeek, summerUserFixture, summerComp, compInfo, simulateCompsWeek } from '../comps.js';
 import { ensureComps } from '../season.js';
 import { courtQuestion, answerCourt, COURT_TO_WIN } from '../legal.js';
 import { loadPrefs, savePrefs } from './theme.js';
+import { previewVolume } from './fx.js';
 
 const TABS = [
   ['semana', '📅 Semana'], ['jogador', '🧍 Jogador'], ['liga', '🏆 Competições'], ['contrato', '📝 Contrato'],
@@ -47,7 +49,7 @@ function sidebar(s) {
       <div class="ovr-badge">${ovr(p)}<small>${p.position}</small></div>
       <div class="col" style="gap:2px;min-width:0"><b class="ellipsis">${h(p.name)}</b>
         <span class="small muted ellipsis">${badge(club.id, 16)} ${h(club.name)}</span>
-        <span class="tiny muted ellipsis">${lg.flag} ${h(lg.name)}</span></div>
+        <span class="tiny muted ellipsis">${lg.flag} ${h(lg.name)}</span>${p.captain ? '<span class="pill y tiny captain-pill" title="Capitão de equipa: mais entrevistas e mais visibilidade">©️ Capitão</span>' : ''}</div>
     </div>
     <div class="side-stats">
       <div class="side-row"><span>Época</span><b>${seasonLabel(s.world.year)}</b></div>
@@ -361,7 +363,7 @@ function sponsorsTab(s) {
   const active = p.sponsors.map((sp) => {
     const b = BRANDS.find((x) => x.id === sp.brandId);
     const planTxt = { semanal: 'Semanal', mensal: 'Mensal', anual: 'Anual', entrada: 'Entrada + mensal' }[sp.plan];
-    return `<tr><td><b>${h(b.name)}</b> <span class="tiny muted">${BRAND_CATS[b.cat]}</span></td><td>${planTxt}</td><td class="num">${money(sp.annual)}/época</td><td class="num">${seasonLabel(sp.endYear)}</td><td class="num">${sp.minRep}</td><td class="num">${controversyTag(b.controversy || 0)}</td></tr>`;
+    return `<tr><td><span class="brand-cell">${brandLogo(b.id, 30)}<span><b>${h(b.name)}</b> <span class="tiny muted">${BRAND_CATS[b.cat]}</span></span></span></td><td>${planTxt}</td><td class="num">${money(sp.annual)}/época</td><td class="num">${seasonLabel(sp.endYear)}</td><td class="num">${sp.minRep}</td><td class="num">${controversyTag(b.controversy || 0)}</td></tr>`;
   }).join('');
   return `<div class="grid g2">
     <div class="card"><h3>Imagem</h3>
@@ -395,7 +397,7 @@ export function controversyTag(c) {
 }
 
 function sponsorOfferHtml(s, m) {
-  return `<div class="msg unread"><b>${h(m.title)}</b><p class="small">${richText(m.body)}</p>${sponsorPlansHtml(m)}</div>`;
+  return `<div class="msg unread"><div class="brand-cell">${brandLogo(m.data?.brandId, 36)}<b>${h(m.title)}</b></div><p class="small">${richText(m.body)}</p>${sponsorPlansHtml(m)}</div>`;
 }
 
 // ---------- Carreira (abre ao clicar na foto) ----------
@@ -459,7 +461,13 @@ function freeAgentTab(s) {
     <h2>🧳 Sem clube</h2>
     <p>Estás livre para assinar por um novo clube. Os clubes que te despediram não voltam a contratar-te.</p>
   </div>
-  ${s.offers.length ? `<h2 style="margin-top:16px">Propostas (${s.offers.length})</h2><div class="grid g3">${s.offers.map((o) => offerCard(s, o)).join('')}</div>` : '<p class="muted">Ainda sem propostas.</p>'}`;
+  ${s.offers.length ? `<h2 style="margin-top:16px">Propostas (${s.offers.length})</h2><div class="grid g3">${s.offers.map((o) => offerCard(s, o)).join('')}</div>` : noOffersHtml()}`;
+}
+
+// Sem propostas e sem clube: nunca fica bloqueado, o agente arranja mais
+function noOffersHtml() {
+  return `<div class="card row between" style="margin-top:14px"><p class="muted">Recusaste todas as propostas e não tens clube.</p>
+    <button class="btn primary" data-action="ask-offers">📞 Pedir ao agente novas propostas</button></div>`;
 }
 
 // ---------- Defeso ----------
@@ -515,7 +523,7 @@ function offseasonTab(s) {
     <p style="margin-top:10px">Tens agora <b>${p.age} anos</b> e overall <b>${ovr(p)}</b>. O mercado de verão está aberto.</p>
   </div>
   ${seasonStatsHtml(s)}
-  ${s.offers.length ? `<h2 style="margin-top:16px">Propostas (${s.offers.length})</h2><div class="grid g3">${s.offers.map((o) => offerCard(s, o)).join('')}</div>` : '<p class="muted" style="margin-top:14px">Sem propostas neste verão.</p>'}
+  ${s.offers.length ? `<h2 style="margin-top:16px">Propostas (${s.offers.length})</h2><div class="grid g3">${s.offers.map((o) => offerCard(s, o)).join('')}</div>` : can ? '<p class="muted" style="margin-top:14px">Sem propostas neste verão.</p>' : noOffersHtml()}
   <div class="card row between" style="margin-top:16px">
     <div>${can ? `<p>Se não aceitares nenhuma proposta, continuas no ${h(clubName(p.contract.clubId))} (contrato até ${seasonLabel(p.contract.endYear)}).</p>` : '<p class="red">O teu contrato terminou. Tens de assinar por um clube para começar a época.</p>'}
       <p class="tiny muted">Podes também mudar de agente no separador Contrato & Agente antes de decidir.</p></div>
@@ -621,7 +629,13 @@ register({
     if (r.result === 'withdrawn') s.offers = s.offers.filter((x) => x.id !== o.id);
     app.save(); app.render(); toast(r.text, 3500);
   },
-  'offer-reject': (d) => { const s = app.state; s.offers = s.offers.filter((x) => x.id !== d.id); app.save(); app.render(); },
+  'offer-reject': (d) => {
+    const s = app.state;
+    s.offers = s.offers.filter((x) => x.id !== d.id);
+    app.save(); app.render();
+    if (!s.offers.length && (s.phase === 'freeagent' || (s.phase === 'offseason' && !canStartSeason(s)))) toast('Sem propostas: pede ao agente para procurar novos clubes.');
+  },
+  'ask-offers': () => { const n = askAgentForOffers(app.state); app.save(); app.render(); toast(n ? `${n} nova(s) proposta(s).` : 'Ainda sem propostas.'); },
   'transfer-request': () => {
     openModal(`<h2>Pedir transferência?</h2><p>A relação com o treinador e com os adeptos vai piorar, mas na próxima janela vais ter mais propostas.</p>
       <div class="row" style="margin-top:12px"><button class="btn primary" data-action="transfer-confirm">Pedir</button><button class="btn" data-action="close-modal">Cancelar</button></div>`);
@@ -698,6 +712,7 @@ register({
       </div>
       <label class="row" style="margin-top:10px;cursor:pointer"><input type="checkbox" data-change="theme-team" ${pr.teamColor ? 'checked' : ''}> <span class="small">Detalhes com as cores do meu clube</span></label>
       <label class="row" style="margin-top:6px;cursor:pointer"><input type="checkbox" data-change="sound-toggle" ${pr.sound !== false ? 'checked' : ''}> <span class="small">🔊 Sons (golos, apito e troféus)</span></label>
+      <label class="row volume-row" style="margin-top:6px"><span class="small">Volume</span><input type="range" min="0" max="100" step="5" value="${pr.volume ?? 70}" data-input="sound-volume" data-change="sound-volume-test" aria-label="Volume dos efeitos sonoros" ${pr.sound === false ? 'disabled' : ''}><b class="small" id="vol-val">${pr.volume ?? 70}%</b></label>
       <p class="tiny muted">As cores do clube só aparecem nos detalhes (botões, bordas, barras e destaques). Os fundos ficam neutros.</p>
       <h3 style="margin-top:14px">Gravação</h3>
       <div class="opts">
@@ -709,7 +724,9 @@ register({
   },
   'theme-mode': (d) => { savePrefs({ ...loadPrefs(), mode: d.mode }); app.render(); runAction('settings', document.body); },
   'theme-team': (d, el) => { savePrefs({ ...loadPrefs(), teamColor: el.checked }); app.render(); },
-  'sound-toggle': (d, el) => { savePrefs({ ...loadPrefs(), sound: el.checked }); },
+  'sound-toggle': (d, el) => { savePrefs({ ...loadPrefs(), sound: el.checked }); const r = document.querySelector('[data-input="sound-volume"]'); if (r) r.disabled = !el.checked; },
+  'sound-volume': (d, el) => { savePrefs({ ...loadPrefs(), volume: Number(el.value) }); const v = document.getElementById('vol-val'); if (v) v.textContent = `${el.value}%`; },
+  'sound-volume-test': () => previewVolume(),
   export: () => exportSave(app.state),
   import: async (d, el) => {
     const f = el.files[0];
