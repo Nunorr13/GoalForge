@@ -8,6 +8,7 @@ import { clamp, rand, randInt, chance, pick, poisson, uid, money, avg, shuffle }
 import { inbox, blockingMessage } from './inbox.js';
 import { countInterviewGame, maybeInterview, resolveInterview, gameImportance } from './interviews.js';
 import { addTrait } from './playstyle.js';
+import { dopingWeekly } from './doping.js';
 import { ensureShop, shopWeekly, refreshShop } from './shop.js';
 import { weeklyNews, seasonEndNews, windowNews, isDerby, sponsorAd, addNews } from './news.js';
 import { simulateCompsWeek, finishComps, compInfo, createSummer, finishSummer, summerComp, advanceSummer, calledUp, nationOf, userFixturesThisWeek, EURO_DEFS, CUP_DEFS, NAT_DEFS } from './comps.js';
@@ -807,7 +808,7 @@ export function captainStatus(state) {
   const p = state.player;
   const rating = clubRating(state, p.contract.clubId);
   return {
-    level: ovr(p) >= rating + 2, coach: p.coachRelation >= 70, fans: p.fans >= 65, games: gamesAtClub(p) >= 20, age: p.age >= 21,
+    level: ovr(p) >= rating - 3, coach: p.coachRelation >= 70, fans: p.fans >= 65, games: gamesAtClub(p) >= 20, age: p.age >= 21,
     role: ['titular', 'estrela'].includes(p.contract.role), b: !!B_PARENT[p.contract.clubId],
   };
 }
@@ -876,6 +877,7 @@ export function endWeek(state) {
   if (w % 3 === 1) maybeAgentApproach(state);
   if (w % 3 === 2 && !B_PARENT[p.contract.clubId]) checkCaptaincy(state);
   if (p.captain) addTrait(p, 'captainWeeks');
+  dopingWeekly(state);
   maybeFirstTeamCall(state);
   maybeFixingApproach(state);
 
@@ -895,7 +897,7 @@ export function endWeek(state) {
   // entrevistas antes/depois dos jogos (1 a cada 5-10 jogos, mais nos jogos grandes)
   if (world.week < rounds) {
     const iv = maybeInterview(state);
-    if (iv) inbox(state, iv.title, iv.body, 'event', iv.data);
+    if (iv) inbox(state, iv.title, iv.body, 'event', iv.data, iv.from);
   }
 
   // janela de inverno
@@ -947,7 +949,7 @@ export function endSeason(state) {
 
   if (pos === 1) {
     const t = `Campeão ${league.name} ${seasonLabel(world.year)}`;
-    p.trophies.push({ name: `${league.name}`, year: world.year, clubId: p.contract.clubId });
+    p.trophies.push({ name: `${league.name}`, year: world.year, clubId: p.contract.clubId, kind: 'league', compId: lid });
     report.trophies.push(t);
     celebrate(state, { title: `Campeão da ${league.name}!`, sub: `${CLUBS[p.contract.clubId].name} · ${seasonLabel(world.year)}`, icon: '🏆' });
     p.reputation = clamp(p.reputation + 3, 0, 100);
@@ -975,7 +977,7 @@ export function endSeason(state) {
     const relevant = c.type === 'euro' || (c.teams || []).includes(p.contract.clubId) || (cupLeague && leagueById(cupLeague)?.country === league.country);
     if (relevant) addNews(state, 'resultado', `${getTeam(c.champion).name} vence a ${c.name}`, `O **${getTeam(c.champion).name}** conquistou a **${c.name}** ${seasonLabel(world.year)}.`);
     if (c.champion === p.contract.clubId && p.season.apps > 0) {
-      p.trophies.push({ name: c.name, year: world.year, clubId: p.contract.clubId });
+      p.trophies.push({ name: c.name, year: world.year, clubId: p.contract.clubId, compId: c.id, kind: c.type === 'euro' ? 'continental' : c.id.startsWith('sup_') ? 'super' : 'cup' });
       report.trophies.push(`Vencedor da ${c.name}`);
       celebrate(state, { title: `Vencedor da ${c.name}!`, sub: `${CLUBS[p.contract.clubId].name} · ${seasonLabel(world.year)}`, icon: c.type === 'euro' ? '⭐' : '🏆' });
       p.reputation = clamp(p.reputation + (c.type === 'euro' ? 5 : 2), 0, 100);
@@ -1088,7 +1090,7 @@ export function afterSummerGame(state) {
   if (comp && comp.done && comp.champion) {
     addNews(state, 'resultado', `${getTeam(comp.champion).name} vence o ${comp.name}`, `A **${getTeam(comp.champion).name}** conquistou o **${comp.name}**.`);
     if (comp.champion === nationOf(state)) {
-      state.player.trophies.push({ name: comp.name, year: world.year, clubId: comp.champion });
+      state.player.trophies.push({ name: comp.name, year: world.year, clubId: comp.champion, compId: comp.id, kind: 'national' });
       celebrate(state, { title: `Campeão: ${comp.name}!`, sub: `Seleção de ${getTeam(comp.champion).name}`, icon: '🏆' });
       state.player.reputation = clamp(state.player.reputation + 6, 0, 100);
       inbox(state, `🏆 Campeão: ${comp.name}!`, `A **${getTeam(comp.champion).name}** é campeã e tu fizeste parte da história.`, 'info', null, 'Federação');

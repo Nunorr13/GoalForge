@@ -16,7 +16,7 @@ export const GOAL_H = 2.44;
 
 export function effectiveOvr(p) {
   // boost: confiança (ou pressão) ganha numa entrevista antes do jogo
-  return overall(p.attrs, p.position) * (0.8 + 0.2 * (p.energy / 100)) + (p.boost?.v || 0);
+  return overall(p.attrs, p.position) * (0.8 + 0.2 * (p.energy / 100)) + (p.boost?.v || 0) + ((p.doping?.weeks || 0) > 0 ? 3 : 0);
 }
 
 export function form(p) {
@@ -90,14 +90,18 @@ export function createMatch(state, fixture = null) {
   const minutes = plays ? lineup.minOut - lineup.minIn : 0;
   const diff = oppRating - teamRating;
 
-  // nº de momentos: 2, +1 contra equipas mais fortes, +1 contra muito mais fortes.
-  // Fase da carreira: em formação há menos oportunidades; no auge às vezes há uma extra.
+  // nº de momentos: sempre entre 3 e 7 quando jogas. Mais contra equipas mais fortes e no auge da carreira;
+  // em formação há menos extras. Quem entra do banco tem no máximo 4.
   const phase = careerPhase(p.age).f;
   let nMoments = 0;
+  let scoring = 0; // quantos momentos podem ser de finalização (mantém os golos por época como antes)
   if (plays) {
-    if (minutes >= 45) nMoments = (chance(phase) ? 2 : 1) + (diff >= 3 && chance(phase) ? 1 : 0) + (diff >= 8 && chance(phase) ? 1 : 0) + (phase >= 1 && chance(0.15) ? 1 : 0);
-    else nMoments = 1 + (diff >= 8 ? 1 : 0);
-    if (diff <= -8 && nMoments > 1 && chance(0.4)) nMoments--; // contra equipas muito fracas o jogo resolve-se sem ti
+    if (minutes >= 45) scoring = (chance(phase) ? 2 : 1) + (diff >= 3 && chance(phase) ? 1 : 0) + (diff >= 8 && chance(phase) ? 1 : 0) + (phase >= 1 && chance(0.15) ? 1 : 0);
+    else scoring = 1 + (diff >= 8 ? 1 : 0);
+    if (diff <= -8 && scoring > 1 && chance(0.4)) scoring--;
+    nMoments = scoring + 1 + (chance(0.6) ? 1 : 0) + (diff >= 3 && chance(0.5) ? 1 : 0) + (chance(0.25) ? 1 : 0);
+    if (minutes < 45) nMoments = Math.min(nMoments, 4);
+    nMoments = clamp(nMoments, 3, 7);
   }
   const mix = momentTypes(p, diff);
   const moments = [];
@@ -107,7 +111,10 @@ export function createMatch(state, fixture = null) {
     let tries = 0;
     do { m = randInt(lineup.minIn + 3, lineup.minOut - 2); tries++; } while ((usedMinutes.has(m) || usedMinutes.has(m - 1) || usedMinutes.has(m + 1)) && tries < 30);
     usedMinutes.add(m);
-    moments.push({ minute: m, type: weightedPick(mix), done: false });
+    // momentos extra (além dos de finalização): sobretudo passes, cruzamentos e lances defensivos
+    const EXTRA_W = { remate: 0.03, cabeca: 0.03, desmarcacao: 0.03, drible: 0.12, cruzamento: 0.5, passe: 1.6, defesa: 1.8, corte: 1.8 };
+    const w = i < scoring ? mix : Object.fromEntries(Object.entries({ ...mix, defesa: (mix.defesa || 0) + 6 }).map(([k, v]) => [k, v * (EXTRA_W[k] ?? 1)]));
+    moments.push({ minute: m, type: weightedPick(w), done: false });
   }
   moments.sort((a, b) => a.minute - b.minute);
 

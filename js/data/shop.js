@@ -57,6 +57,7 @@ export const CATALOG = [
   { id: 'driver', cat: 'staff', name: 'Motorista', price: 0, upkeep: 700, effects: { style: 3, recovery: 1 }, art: { sprite: 'person', a: '#2b4a7a' } },
   { id: 'psych', cat: 'staff', name: 'Psicólogo desportivo', price: 0, upkeep: 1200, effects: { trainXp: 0.04, recovery: 1 }, art: { sprite: 'person', a: '#5b2c83' } },
   { id: 'bodyguard', cat: 'staff', name: 'Segurança pessoal', price: 0, upkeep: 1000, effects: { style: 4, sponsor: 0.04 }, art: { sprite: 'person', a: '#15171a' } },
+  { id: 'dealer', cat: 'staff', name: 'Vendedor de substâncias', price: 0, upkeep: 1500, effects: {}, shady: true, desc: 'Vende doses de doping: +3 de overall nos jogos e +50% de evolução durante 4 semanas. Controlos antidopagem podem dar suspensões de meses a anos — e só tê-lo contratado já é arriscado.', art: { sprite: 'person', a: '#2a2a2a' } },
   { id: 'analyst', cat: 'staff', name: 'Analista de vídeo', price: 0, upkeep: 1100, effects: { trainXp: 0.05, sponsor: 0.03 }, art: { sprite: 'person', a: '#f5c542' } },
 
   // Estilo e luxo

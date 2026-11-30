@@ -48,19 +48,20 @@ export const CAREER_PHASES = [
 export const careerPhase = (age) => CAREER_PHASES.find((ph) => age <= ph.max);
 
 export function ageFactor(age) {
+  // no auge ainda se evolui bem (chegar aos 90+ é possível com uma grande carreira)
   if (age <= 20) return 1;
-  if (age <= 23) return 0.85;
-  if (age <= 26) return 0.62;
-  if (age <= 29) return 0.38;
-  if (age <= 31) return 0.2;
+  if (age <= 23) return 0.9;
+  if (age <= 26) return 0.75;
+  if (age <= 29) return 0.5;
+  if (age <= 31) return 0.25;
   return 0.1;
 }
 
 function growthFactor(p, attrVal) {
   // o teto compara o potencial com o overall sem o bónus de elite (o bónus não deve travar a evolução)
-  const capOvr = clamp((p.potential + 5 - overall(p.attrs, p.position, true)) / 20, 0.05, 1.1);
+  const capOvr = clamp((p.potential + 7 - overall(p.attrs, p.position, true)) / 20, 0.08, 1.1);
   // até 80 igual; acima de 80 a dificuldade cresce mais devagar (de 93 para 96+ em 2-3 épocas)
-  const attrF = attrVal <= 65 ? 1 : attrVal <= 80 ? Math.exp(-(attrVal - 65) / 15) : Math.max(0.12, Math.exp(-1) * Math.exp(-(attrVal - 80) / 32));
+  const attrF = attrVal <= 65 ? 1 : attrVal <= 80 ? Math.exp(-(attrVal - 65) / 15) : Math.max(0.16, Math.exp(-1) * Math.exp(-(attrVal - 80) / 45));
   return capOvr * attrF;
 }
 
@@ -117,7 +118,8 @@ export function itemsCost(p) {
 export function addXp(p, attr, amount) {
   if (amount <= 0) return 0;
   const before = p.attrs[attr];
-  const gain = amount * growthFactor(p, before);
+  // doping: evolução mais rápida enquanto dura a dose
+  const gain = amount * growthFactor(p, before) * ((p.doping?.weeks || 0) > 0 ? 1.5 : 1);
   p.attrs[attr] = clamp(before + gain, 1, 99);
   return p.attrs[attr] - before;
 }

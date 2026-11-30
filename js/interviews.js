@@ -6,6 +6,9 @@ import { fixturesForWeek, compInfo } from './comps.js';
 import { findFixture } from './season.js';
 import { clamp, chance, pick, randInt } from './utils.js';
 import { addTrait } from './playstyle.js';
+import { mediaFor, mediaById, reporterName } from './data/media.js';
+import { randomAvatar } from './avatar.js';
+import { leagueById } from './data/leagues.js';
 
 const cn = (id) => getTeam(id)?.name || id;
 
@@ -131,10 +134,15 @@ const PRE = {
 
 function makeMsg(state, kind, ctx, pool, title) {
   const cap = state.player.captain ? ' Como capitão, as tuas palavras pesam mais.' : '';
+  // quem faz a pergunta: um repórter de uma TV, rádio ou jornal do país onde jogas
+  const country = leagueById(state.world.clubLeague[state.player.contract.clubId])?.country;
+  const media = mediaFor(country);
+  const reporter = { name: reporterName(), avatar: randomAvatar() };
   return {
     title,
     body: `${pool.q(ctx)}${cap}`,
-    data: { ev: 'interview', kind, ctx, options: pool.options.map(({ id, label }) => ({ id, label })), fx: Object.fromEntries(pool.options.map((o) => [o.id, { ...o.fx, txt: o.txt }])) },
+    from: `${reporter.name} · ${mediaById(media.id).name}`,
+    data: { ev: 'interview', kind, ctx, media: media.id, reporter, options: pool.options.map(({ id, label }) => ({ id, label })), fx: Object.fromEntries(pool.options.map((o) => [o.id, { ...o.fx, txt: o.txt }])) },
   };
 }
 

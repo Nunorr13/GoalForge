@@ -32,6 +32,7 @@ export function helpTab() {
   return `<div class="help">
   <div class="card">
     <h2>🏋️ Treinos</h2>
+    <p class="small muted"><b>Presets:</b> monta a semana e guarda-a num dos 3 presets (ex.: finalização, geral, recuperação) para a aplicares depois com um clique.</p>
     <p class="small muted">Cada semana tem 5 dias de treino antes do jogo de sábado. Os valores de energia já incluem a recuperação natural de cada dia (+5), sem contar bónus de casa, staff e ginásio.</p>
     <div style="overflow:auto"><table>
       <thead><tr><th>Treino</th><th>Melhora</th><th class="num">Energia/dia</th><th>O que faz</th></tr></thead>
@@ -50,7 +51,7 @@ export function helpTab() {
 
   <div class="grid g2" style="margin-top:14px">
     <div class="card"><h2>⚽ Jogos e momentos decisivos</h2>
-      <p class="small">Cada jogo tem 2 momentos decisivos, mais 1 contra equipas mais fortes e mais 1 contra muito mais fortes. Se entrares do banco, tens menos.</p>
+      <p class="small">Cada jogo tem entre <b>3 e 7 momentos decisivos</b>: mais contra equipas mais fortes e no auge da carreira, menos em formação (quem entra do banco tem no máximo 4). Os primeiros são sobretudo ocasiões de golo; os restantes são mais passes, cruzamentos e lances defensivos.</p>
       <ul class="small">
         <li><b>Remate e cabeceamento:</b> clica na baliza. O círculo amarelo é a tua margem de erro. O guarda-redes tenta adivinhar o lado: os cantos são difíceis de defender, mas é mais fácil falhar.</li>
         <li><b>Passe:</b> o simples é seguro, o de rutura cria grandes ocasiões mas falha mais.</li>
@@ -73,18 +74,19 @@ export function helpTab() {
         <li><b>Falência:</b> se o saldo ficar muito negativo, o banco apreende os teus bens e cria uma dívida (quanto maior, mais tempo para pagar), descontada todas as semanas. Ao fim de 3 prestações em falta vais a tribunal: 4 perguntas, e precisas de 3 respostas convincentes. Se fores condenado, és preso (mais tempo com mais dívida) e o clube despede-te. Depois podes assinar por outro clube.</li>
         <li><b>Lesões:</b> vão de uma simples dor muscular (sem paragem) a uma rotura do ligamento cruzado (20 a 34 semanas). Sessões de Recuperação podem encurtar a paragem, sobretudo nas lesões longas.</li>
         <li><b>Manipulação de resultados:</b> podes ser abordado para perder um jogo a troco de dinheiro. Se aceitares, há 5 a 20% de hipótese de seres apanhado (12 jogos de castigo, multa e fim dos patrocínios). Denunciar melhora a tua imagem.</li>
+        <li><b>Doping 💉:</b> o "Vendedor de substâncias" (staff da loja) vende doses que dão +3 de overall nos jogos e +50% de evolução durante 4 semanas. Cada semana sob efeito há 7% de hipótese de controlo positivo: <b>6 meses a 2 anos de suspensão</b>, patrocinadores perdidos e reputação, adeptos e treinador contra ti. Só de o teres contratado já arriscas: se ele for apanhado, levas multa — e, se já tiveres usado, também suspensão.</li>
         <li><b>Rumores 🗣️:</b> se um clube aparece nos rumores, tem mais hipóteses de fazer uma proposta na janela seguinte.</li>
         <li><b>Valor de mercado:</b> cresce exponencialmente com o overall e depende da idade, da reputação e da época (golos, assistências e nota média). Um avançado de 85 com uma época de 48 golos vale bem mais de 100 M€.</li>
         <li><b>Renovações:</b> o teu clube nunca te oferece menos tempo de jogo (nem menos salário) do que o contrato atual.</li>
         <li><b>Sem clube:</b> se recusares todas as propostas, pede ao agente novas propostas — nunca ficas preso no defeso.</li>
-        <li><b>Capitão ©️:</b> sendo dos melhores do plantel (overall 2+ acima da força do clube), titular, com 21+ anos, 20+ jogos no clube, relação com o treinador 70+ e adeptos 65+, podes receber a braçadeira (+3 rep.). O capitão dá mais entrevistas, as suas palavras valem mais e a reputação cresce mais depressa. Perdes a braçadeira se a relação com o treinador ou os adeptos cair muito, se perderes a titularidade ou se mudares de clube.</li>
+        <li><b>Capitão ©️:</b> com overall no mínimo 3 abaixo da força do clube (ex.: num clube de 90 precisas de 87), titular, com 21+ anos, 20+ jogos no clube, relação com o treinador 70+ e adeptos 65+, podes receber a braçadeira (+3 rep.). O capitão dá mais entrevistas, as suas palavras valem mais e a reputação cresce mais depressa. Perdes a braçadeira se a relação com o treinador ou os adeptos cair muito, se perderes a titularidade ou se mudares de clube.</li>
         <li><b>Entrevistas 🎙️:</b> 1 a cada 5-10 jogos — mais cedo em jogos grandes (dérbis, finais, Europa, seleção) e se fores capitão. Antes do jogo (antevisão) ou depois (flash interview). As respostas mexem na reputação, nos adeptos, na relação com o treinador e podem dar-te confiança (ou pressão) para o jogo seguinte.</li>
       </ul>
     </div>
     <div class="card"><h2>🏆 Competições e prémios</h2>
       <ul class="small">
-        <li><b>31 ligas</b> em 24 países: Portugal (3 divisões), Inglaterra, Espanha, Itália, Alemanha e Brasil (2 divisões cada), França, Países Baixos, Bélgica, Escócia, Suíça, Chéquia, Dinamarca, Polónia, Irlanda, Turquia, Grécia, Noruega, Suécia, Estados Unidos, México, Canadá, Argentina e Colômbia. As ligas pequenas jogam 3 a 5 voltas para terem uma época de tamanho normal.</li>
-        <li><b>Competições continentais:</b> 3 europeias com 32 equipas (8 grupos; oitavos, quartos e meias-finais <b>a duas mãos</b>, final num jogo só), a <b>Taça dos Libertadores</b> (Brasil, Argentina e Colômbia) e a <b>Taça dos Campeões da América do Norte</b> (México, EUA e Canadá), com 16 equipas e quartos e meias a duas mãos. Nas duas mãos conta o resultado agregado; se empatar, há penáltis.</li>
+        <li><b>34 ligas</b> em 27 países: Portugal (3 divisões), Inglaterra, Espanha, Itália, Alemanha e Brasil (2 divisões cada), França, Países Baixos, Bélgica, Escócia, Suíça, Chéquia, Dinamarca, Polónia, Irlanda, Turquia, Grécia, Noruega, Suécia, Croácia, Estados Unidos, México, Canadá, Argentina, Colômbia, Chile e Equador. As ligas pequenas jogam 3 a 5 voltas para terem uma época de tamanho normal.</li>
+        <li><b>Competições continentais (formato real):</b> as 3 europeias têm <b>36 equipas numa fase de liga</b> (8 jogos contra adversários diferentes, tabela única): 1.º-8.º vão diretos aos oitavos, 9.º-24.º jogam um play-off, 25.º-36.º ficam de fora. A <b>Taça dos Libertadores</b> tem 32 equipas (Brasil, Argentina, Colômbia, Chile e Equador) em 8 grupos, e a <b>Taça dos Campeões da América do Norte</b> 16 (México, EUA e Canadá). Ligas mais fortes têm mais vagas. Play-off, oitavos, quartos e meias jogam-se <b>a duas mãos</b> (agregado; se empatar, penáltis); a final é um jogo só.</li>
         <li><b>Histórico ℹ️:</b> no canto de cada tabela, liga ou taça, o botão <b>i</b> mostra o top 3 (ou o pódio) de todas as épocas jogadas na tua carreira.</li>
         <li><b>Gala da Bola d'Ouro:</b> se ficares no top 3, assistes à cerimónia — e, se ganhares, recebes a bola em palco.</li>
         <li><b>Supertaças 🛡️:</b> são o primeiro jogo da época, entre o campeão e o vencedor da taça. Se for o mesmo clube, joga o finalista vencido da taça.</li>

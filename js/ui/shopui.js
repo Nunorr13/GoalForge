@@ -4,6 +4,7 @@ import { SHOP_CATS, itemDef, rentWeekly, effectText } from '../data/shop.js';
 import { pixelArt } from '../pixelart.js';
 import { effects, style, weeklyUpkeep, livingCost, itemCost } from '../player.js';
 import { buyItem, sellItem, sellValue, spaceUsage } from '../shop.js';
+import { buyDose, doseCost, isDoped, DOSE_WEEKS } from '../doping.js';
 import { money } from '../utils.js';
 
 function breakLabel(d) {
@@ -22,8 +23,9 @@ function ownedCard(s, x) {
     <div class="item-art">${pixelArt(d.art, 54)}${x.broken ? '<span class="broken-tag">AVARIADO</span>' : ''}</div>
     <div class="col grow" style="gap:4px">
       <div class="row between"><b>${h(d.name)}</b><span class="pill ${x.mode === 'compra' ? 'g' : x.mode === 'aluguer' ? 'y' : ''} tiny">${mode}</span></div>
-      <span class="tiny muted">${effectText(d)}</span>
+      <span class="tiny muted">${d.desc ? h(d.desc) : effectText(d)}</span>
       ${spaceLine(d)}
+      ${d.id === 'dealer' ? (isDoped(s.player) ? `<span class="pill r tiny">💉 Sob efeito: ${s.player.doping.weeks} semana(s)</span>` : `<button class="btn sm danger" data-action="dope" ${s.player.money < doseCost(s.player) ? 'disabled' : ''}>💉 Comprar dose (${money(doseCost(s.player))})</button>`) : ''}
       <span class="tiny">${cost ? `${money(cost)}/sem. ${x.mode === 'aluguer' ? '(renda)' : x.mode === 'contrato' ? '(salário)' : '(manutenção)'}` : 'Sem custos semanais'}</span>
       <div class="row">
         ${x.broken ? `<button class="btn sm primary" data-action="repair" data-uid="${x.uid}" ${s.player.money < x.repairCost ? 'disabled' : ''}>🔧 Reparar ${money(x.repairCost)}</button>` : ''}
@@ -48,14 +50,48 @@ function ownedByCat(s) {
 const spaceLine = (d) => (d.space ? `<span class="tiny space-info">🏋️ ${d.space.gym} equipamento(s) · 🚗 ${d.space.car} carro(s)</span>` : '');
 
 // Compara com o que o jogador já tem, para não haver confusões (só conta o melhor carro/casa, ginásio por níveis)
+// Ganho real de um item que soma aos outros (ginásio, staff, luxo, tecnologia), já com os limites máximos
+const GAIN_TXT = {
+  trainXp: (v) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}% XP de treino`,
+  recovery: (v) => `${v > 0 ? '+' : ''}${Math.round(v * 10) / 10} energia/dia`,
+  injury: (v) => `${Math.round(v * 100)}% risco de lesão`,
+  style: (v) => `${v > 0 ? '+' : ''}${v} carisma`,
+  sponsor: (v) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}% patrocínios`,
+  injuryHeal: () => 'lesões curam mais depressa',
+};
+function realGain(s, d) {
+  const p = s.player;
+  const before = effects(p);
+  const items = p.items.filter((x) => !(d.line && itemDef(x.itemId)?.line === d.line));
+  const after = effects({ ...p, items: [...items, { itemId: d.id, mode: 'compra', broken: false }] });
+  const better = (k, v) => (k === 'injury' ? v < 0 : v > 0);
+  return Object.keys(GAIN_TXT).map((k) => [k, Math.round((after[k] - before[k]) * 100) / 100]).filter(([k, v]) => v && better(k, v));
+}
+function gainNote(s, d) {
+  const gains = realGain(s, d);
+  const p = s.player;
+  let space = '';
+  if (d.cat === 'gym' && !d.line) {
+    const u = spaceUsage(p);
+    if (u.gym >= u.space.gym) space = ` ⚠️ Não tens espaço em casa (${u.gym}/${u.space.gym} equipamentos): terias de vender algo ou mudar de casa.`;
+  }
+  if (gains.length) return `<div class="cmp-note up">⬆️ Melhoria em relação ao que já tens: ${gains.map(([k, v]) => GAIN_TXT[k](v)).join(', ')}.${space}</div>`;
+  // não acrescenta nada: provavelmente já está no limite
+  const caps = Object.keys(d.effects).filter((k) => ['recovery', 'trainXp', 'injury'].includes(k));
+  return `<div class="cmp-note same">Não melhora nada${caps.length ? ` — já estás no limite máximo de ${caps.map((k) => ({ recovery: 'energia extra', trainXp: 'XP de treino', injury: 'proteção contra lesões' }[k])).join(' e ')}` : ''}.${space}</div>`;
+}
+
 function compareNote(s, d) {
   const owned = s.player.items.map((x) => ({ x, def: itemDef(x.itemId) })).filter((o) => o.def);
+  if (d.cat === 'staff' && d.id === 'dealer') return '';
+  if (!d.line && !SHOP_CATS[d.cat]?.slot) return gainNote(s, d);
   if (d.line) {
     const same = owned.filter((o) => o.def.line === d.line);
     if (!same.length) return '';
     const best = same.sort((a, b) => b.def.tier - a.def.tier)[0].def;
+    const g = realGain(s, d);
     return best.tier < d.tier
-      ? `<div class="cmp-note up">⬆️ Seria um upgrade em relação ao teu ${h(best.name)} atual!</div>`
+      ? `<div class="cmp-note up">⬆️ Seria um upgrade em relação ao teu ${h(best.name)} atual!${g.length ? ` ${g.map(([k, v]) => GAIN_TXT[k](v)).join(', ')}.` : ' (mas já estás no limite de XP de treino)'}</div>`
       : `<div class="cmp-note same">Já tens um nível igual ou superior (${h(best.name)}).</div>`;
   }
   if (!SHOP_CATS[d.cat]?.slot) return '';
@@ -86,8 +122,8 @@ function offerCard(s, o) {
   return `<div class="item-card ${o.discount ? 'promo' : ''}">
     <div class="item-art">${pixelArt(d.art, 54)}${o.discount ? `<span class="promo-tag">-${o.discount}%</span>` : ''}</div>
     <div class="col grow" style="gap:4px">
-      <b>${h(d.name)}</b>
-      <span class="tiny muted">${effectText(d)}</span>
+      <b>${h(d.name)}</b>${d.shady ? ' <span class="pill r tiny">⚠️ Ilegal</span>' : ''}
+      <span class="tiny muted">${d.desc ? h(d.desc) : effectText(d)}</span>
       ${spaceLine(d)}
       ${compareNote(s, d)}
       <div class="row">${breakLabel(d)}${d.requires ? '<span class="pill tiny">Substitui o nível anterior</span>' : ''}</div>
@@ -146,6 +182,12 @@ export function shopTab(s) {
 }
 
 register({
+  dope: () => {
+    const err = buyDose(app.state);
+    if (err) { toast(err); return; }
+    app.save(); app.render();
+    toast(`💉 Dose tomada: +3 de overall e +50% de evolução durante ${DOSE_WEEKS} semanas. Reza para não haver controlo...`);
+  },
   buy: (d) => {
     const def = itemDef(d.id);
     const err = buyItem(app.state, d.id, d.mode);

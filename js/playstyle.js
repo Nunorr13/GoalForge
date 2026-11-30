@@ -35,13 +35,13 @@ export const PLAY_STYLES = [
   { id: 'matador', icon: '🎯', name: 'Matador', req: 'Uma época com 30 ou mais golos.', test: (p) => [...seasons(p), p.season].some((s) => (s?.goals || 0) >= 30) },
   { id: 'maestro', icon: '🎼', name: 'Maestro', req: 'Uma época com 15 ou mais assistências.', test: (p) => [...seasons(p), p.season].some((s) => (s?.assists || 0) >= 15) },
   { id: 'muralha', icon: '🧱', name: 'Muralha', req: 'Uma época com 15 ou mais jogos sem sofrer golos.', test: (p) => [...seasons(p), p.season].some((s) => (s?.cleanSheets || 0) >= 15) },
-  { id: 'modelo', icon: '😇', name: 'Cidadão modelo', req: '3 donativos a instituições, nunca preso nem envolvido em manipulação, e adeptos 70+.', test: (p, t) => t.charity >= 3 && !t.prison && !t.fixing && p.fans >= 70 },
+  { id: 'modelo', icon: '😇', name: 'Cidadão modelo', req: '3 donativos a instituições, nunca preso nem envolvido em manipulação ou doping, e adeptos 70+.', test: (p, t) => t.charity >= 3 && !t.prison && !t.fixing && !t.doping && p.fans >= 70 },
   { id: 'profissional', icon: '💼', name: 'Profissional', req: '4+ épocas completas, relação com o treinador 75+, no máximo 1 festa e 1 expulsão.', test: (p, t) => seasons(p).length >= 4 && p.coachRelation >= 75 && t.parties <= 1 && t.reds <= 1 },
   { id: 'mediatico', icon: '📸', name: 'Estrela mediática', req: 'Carisma 60+ e 10 entrevistas dadas.', test: (p, t, ctx) => ctx.charisma >= 60 && t.interviews >= 10 },
   { id: 'festa', icon: '🥳', name: 'Homem da festa', req: 'Ir a 4 ou mais festas.', test: (p, t) => t.parties >= 4 },
   { id: 'indisciplinado', icon: '🟥', name: 'Indisciplinado', req: '4 expulsões ou 5 polémicas (choques com o treinador, respostas provocadoras, ataques aos colegas).', test: (p, t) => t.reds >= 4 || t.clashes >= 5 },
   { id: 'mercenario', icon: '💰', name: 'Mercenário', req: 'Jogar em 5 ou mais clubes.', test: (p) => clubsPlayed(p) >= 5 },
-  { id: 'malandro', icon: '🕶️', name: 'Malandro', req: 'Aceitar dinheiro para manipular um jogo ou ser preso.', test: (p, t) => t.fixing >= 1 || t.prison >= 1 },
+  { id: 'malandro', icon: '🕶️', name: 'Malandro', req: 'Aceitar dinheiro para manipular um jogo, usar doping ou ser preso.', test: (p, t) => t.fixing >= 1 || t.prison >= 1 || t.doping >= 1 },
 ];
 
 // Estilos desbloqueados (por ordem de prioridade); ctx.charisma = carisma atual

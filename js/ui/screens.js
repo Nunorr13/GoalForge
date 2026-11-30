@@ -23,6 +23,7 @@ import { ensureShop } from '../shop.js';
 import { ensureSquads } from '../squads.js';
 import { compsTab } from './compsui.js';
 import { brandLogo } from './logos.js';
+import { mediaById, MEDIA_KIND } from '../data/media.js';
 import { AWARDS } from '../awards.js';
 import { getTeam } from '../data/nations.js';
 import { playStyles, mainStyle } from '../playstyle.js';
@@ -137,7 +138,7 @@ function weekTab(s) {
   if (fx) {
     const tr = s.world.clubRating[p.contract.clubId], or = s.world.clubRating[fx.opp];
     const diff = or - tr;
-    const nM = 2 + (diff >= 3 ? 1 : 0) + (diff >= 8 ? 1 : 0);
+    const nM = `${diff >= 3 ? 4 : 3}-${diff >= 8 ? 7 : diff >= 3 ? 6 : 5}`; // intervalo provável (sempre entre 3 e 7)
     const sc = p.injury ? 0 : startChance(p, matchEnergy);
     const derbyTag = isDerby(fx.h, fx.a) ? '<span class="pill r">🔥 Dérbi</span>' : '';
     const tag = derbyTag + (diff >= 8 ? '<span class="pill r">Jogo muito difícil</span>' : diff >= 3 ? '<span class="pill y">Jogo grande</span>' : diff <= -5 ? '<span class="pill g">Favoritos</span>' : '<span class="pill">Equilibrado</span>');
@@ -185,13 +186,8 @@ function weekTab(s) {
   </div>
   <div class="card" style="margin-top:14px">
     <div class="row between"><h3>Plano de treino da semana</h3>
-      <div class="row">
-        <span class="tiny muted">Predefinições:</span>
-        <button class="btn sm" data-action="preset" data-p="equilibrado">Equilibrado</button>
-        <button class="btn sm" data-action="preset" data-p="intenso">Intenso</button>
-        <button class="btn sm" data-action="preset" data-p="leve">Poupar</button>
-      </div>
     </div>
+    ${presetsHtml(s)}
     <p class="tiny muted">Treinar faz evoluir, mas cansa. Treinar com menos de 45% de energia arrisca lesões, e com pouca energia rendes menos no jogo e o treinador pode deixar-te no banco.</p>
     ${eff.capped ? '<div class="banner y" style="margin:6px 0"><span>⚠ Sem nenhum dia de <b>Descanso</b> ou <b>Recuperação</b>, os treinos <b>intensos</b> contam como <b>normais</b>. O corpo precisa de recuperar para aguentar a carga máxima.</span></div>' : ''}
     ${days}
@@ -274,6 +270,24 @@ function playerTab(s) {
       <p class="tiny muted" style="margin-top:10px">O overall é a média ponderada dos atributos segundo a posição. Treinos e minutos em jogo fazem subir; a partir dos 30 anos começa o declínio físico.</p>
     </div>
   </div>`;
+}
+
+// Presets de treino: até 3 planos guardados pelo jogador (ex.: finalização, geral, recuperação)
+const PRESET_ICONS = ['🎯', '⚖️', '🧊'];
+function presetsHtml(s) {
+  const list = s.planPresets || [null, null, null];
+  const same = (pr) => pr && pr.plan.length === s.plan.length && pr.plan.every((x, i) => x.type === s.plan[i].type && x.intensity === s.plan[i].intensity);
+  return `<div class="presets">${[0, 1, 2].map((i) => {
+    const pr = list[i];
+    if (!pr) return `<div class="preset empty"><span class="tiny muted">Preset ${i + 1} vazio</span><button class="btn sm" data-action="preset-save-ask" data-i="${i}">💾 Guardar plano atual</button></div>`;
+    const active = same(pr);
+    const summary = pr.plan.map((x) => TRAININGS[x.type]?.icon || '•').join('');
+    return `<div class="preset ${active ? 'active' : ''}">
+      <button class="preset-main" data-action="preset-load" data-i="${i}" title="Aplicar este plano">${PRESET_ICONS[i]} <b>${h(pr.name)}</b><span class="tiny">${summary}</span>${active ? '<span class="pill g tiny">Em uso</span>' : ''}</button>
+      <div class="row preset-tools"><button class="btn sm" data-action="preset-save-ask" data-i="${i}" title="Substituir pelo plano atual">💾</button><button class="btn sm" data-action="preset-del" data-i="${i}" title="Apagar">✕</button></div>
+    </div>`;
+  }).join('')}</div>
+  <p class="tiny muted" style="margin:-2px 0 8px">Monta a semana abaixo e guarda-a num dos 3 presets (ex.: finalização, geral, recuperação). Depois basta um clique para a aplicar.</p>`;
 }
 
 // ---------- Contrato & Agente ----------
@@ -444,6 +458,7 @@ export function careerModalHtml(s) {
     <div class="stat-box"><b>${money(p.careerEarnings)}</b><span>Ganhos na carreira</span></div>
     <div class="stat-box"><b>${careerAvg ? careerAvg.toFixed(2) : '–'}</b><span>Média total da carreira</span></div>
   </div>
+  ${trophySummary(p)}
   <h3 style="margin-top:14px">🏆 Estante de troféus</h3>
   ${trophyShelf(s)}
   <h3 style="margin-top:14px">Por temporada</h3>
@@ -466,15 +481,38 @@ function nationalSeasonsHtml(s) {
   <tr class="me"><td colspan="2"><b>Total</b></td><td class="num"><b>${p.caps}</b></td><td class="num"><b>${p.intGoals}</b></td><td class="num"><b>${rows.reduce((t, [, x]) => t + x.assists, 0)}</b></td><td class="num">–</td></tr></tbody></table></div>`;
 }
 
+// Resumo dos troféus importantes (sem ter de contar na estante)
+const isNatComp = (name) => /Seleç|Europeu|Mundial|Final Four|Nações|Euro\b|Copa América/.test(name);
+export function trophyKind(t) {
+  if (t.kind) return t.kind;
+  // troféus antigos (sem tipo): deduz pelo nome
+  if (EURO_DEFS.some((e) => e.name === t.name) || /Liga Elite|Taça da Europa|Troféu Continental|Libertadores|Campeões da América|Champions|Europa League|Conference/.test(t.name)) return 'continental';
+  if (/Supertaça|Supercopa|Supercoppa|Supercup|Shield|Trophée/.test(t.name)) return 'super';
+  if (isNatComp(t.name)) return 'national';
+  if (/^Taça|Cup\b|Copa|Coppa|Pokal|Coupe|Beker|Puchar/.test(t.name)) return 'cup';
+  return 'league';
+}
+function trophySummary(p) {
+  const n = { continental: 0, league: 0, cup: 0, super: 0, national: 0 };
+  for (const t of p.trophies) n[trophyKind(t)]++;
+  const bolas = p.awards.filter((a) => a.name === "Bola d'Ouro").length;
+  const mega = p.awards.filter((a) => a.name === "Mega Bola d'Ouro").length;
+  const box = (icon, v, label) => `<div class="tsum ${v ? '' : 'zero'}"><span class="tsum-ic">${icon}</span><b>${v}</b><span>${label}</span></div>`;
+  return `<div class="trophy-summary">
+    ${box('⚽', bolas, `Bolas d'Ouro${mega ? ` <small>(+${mega} Mega)</small>` : ''}`)}
+    ${box('⭐', n.continental, 'Continentais')}
+    ${box('🥇', n.league, 'Ligas')}
+    ${box('🏆', n.cup, 'Taças')}
+    ${box('🛡️', n.super, 'Supertaças')}
+    ${box('🌍', n.national, 'Pela seleção')}
+  </div>`;
+}
+
 // ---------- Estante de troféus (8 por página, mais recentes primeiro) ----------
 const AWARD_ICON = Object.fromEntries(Object.values(AWARDS).map((a) => [a.name, a.icon]));
 function trophyIcon(t) {
   if (t.award) return AWARD_ICON[t.name] || '🏅';
-  if (/Supertaça/.test(t.name)) return '🛡️';
-  if (EURO_DEFS.some((e) => e.name === t.name)) return '⭐';
-  if (/Seleç|Europeu|Mundial|Final Four|Copa|Taça das Nações/.test(t.name)) return '🌍';
-  if (/^Taça/.test(t.name)) return '🏆';
-  return '🥇';
+  return { continental: '⭐', super: '🛡️', national: '🌍', cup: '🏆', league: '🥇' }[trophyKind(t)];
 }
 export const SHELF_PER_PAGE = 8;
 function shelfItems(p) {
@@ -615,6 +653,31 @@ export function renderRetired(s) {
 
 // ---------- Decisões (modal) ----------
 
+// Entrevista: repórter com microfone do canal/rádio/jornal, e a pergunta
+function interviewHtml(msg) {
+  const d = msg.data;
+  const media = mediaById(d.media);
+  const kind = MEDIA_KIND[media.kind] || MEDIA_KIND.tv;
+  const initials = media.name.replace(/[^A-Za-zÀ-ÿ0-9 ]/g, '').split(/\s+/).filter(Boolean).slice(0, 3).map((w) => w[0]).join('').toUpperCase();
+  const mic = `<svg class="iv-mic" viewBox="0 0 60 90" width="54" height="81" aria-hidden="true">
+    <rect x="25" y="40" width="10" height="46" rx="4" fill="#2b2b2b"/>
+    <rect x="12" y="34" width="36" height="22" rx="4" fill="${media.color}" stroke="rgba(0,0,0,.35)"/>
+    <text x="30" y="49.5" text-anchor="middle" font-size="10" font-weight="900" font-family="system-ui,sans-serif" fill="#fff">${h(initials)}</text>
+    <circle cx="30" cy="20" r="17" fill="#3a3a3a"/><circle cx="30" cy="20" r="17" fill="url(#micgrid)"/>
+    <defs><pattern id="micgrid" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#777"/></pattern></defs>
+  </svg>`;
+  return `<div class="iv-head">
+      <div class="iv-reporter">${avatarSvg(d.reporter?.avatar || {}, { size: 112, shirt: media.color, shirt2: '#ffffff' })}${mic}</div>
+      <div class="col" style="gap:4px;min-width:0">
+        <span class="iv-channel" style="--ch:${media.color}">${kind.icon} ${h(media.name)}</span>
+        <span class="tiny muted">${h(d.reporter?.name || 'Repórter')} · ${kind.label}</span>
+        <h2 style="margin:4px 0 0">${h(msg.title)}</h2>
+      </div>
+    </div>
+    <blockquote class="iv-q">“${h(msg.body)}”</blockquote>
+    <div class="opts">${d.options.map((o) => `<button class="btn" data-action="decide" data-id="${msg.id}" data-opt="${o.id}">🗣️ ${h(o.label)}</button>`).join('')}</div>`;
+}
+
 export function showDecision(msg) {
   if (msg.kind === 'court') {
     const cq = courtQuestion(msg);
@@ -624,6 +687,7 @@ export function showDecision(msg) {
       <div class="opts">${cq.options.map((o) => `<button class="btn" data-action="court-answer" data-id="${msg.id}" data-opt="${o.id}">${h(o.label)}</button>`).join('')}</div>`);
     return;
   }
+  if (msg.kind === 'event' && msg.data?.ev === 'interview' && msg.data.media) { openModal(interviewHtml(msg), 'interview-modal'); return; }
   let opts;
   if (msg.kind === 'coach') opts = COACH_OPTIONS[msg.data.kind];
   else opts = eventOptions(msg);
@@ -647,6 +711,35 @@ register({
   league: (d) => { app.ui.league = d.l; app.render(); },
   'plan-type': (d, el) => { const s = app.state; s.plan[+d.i].type = el.value; app.save(); app.render(); },
   'plan-int': (d, el) => { const s = app.state; s.plan[+d.i].intensity = el.value; app.save(); app.render(); },
+  'preset-load': (d) => {
+    const s = app.state;
+    const pr = s.planPresets?.[+d.i];
+    if (!pr) return;
+    s.plan = pr.plan.map((x) => ({ ...x }));
+    app.save(); app.render(); toast(`Preset "${pr.name}" aplicado.`);
+  },
+  'preset-save-ask': (d) => {
+    const s = app.state;
+    const cur = s.planPresets?.[+d.i];
+    openModal(`<h2>💾 Guardar preset ${+d.i + 1}</h2>
+      <p class="small muted">Guarda o plano de treino atual (os 5 dias e as intensidades) para o aplicares com um clique.${cur ? ` Vai substituir "${h(cur.name)}".` : ''}</p>
+      <label class="col" style="gap:4px;margin:10px 0"><span class="small">Nome</span><input id="preset-name" maxlength="18" value="${h(cur?.name || ['Finalização', 'Geral', 'Recuperação'][+d.i])}"></label>
+      <div class="row"><button class="btn primary" data-action="preset-save" data-i="${d.i}">Guardar</button><button class="btn" data-action="close-modal">Cancelar</button></div>`);
+    setTimeout(() => document.getElementById('preset-name')?.select(), 50);
+  },
+  'preset-save': (d) => {
+    const s = app.state;
+    const name = (document.getElementById('preset-name')?.value || '').trim() || `Preset ${+d.i + 1}`;
+    if (!s.planPresets) s.planPresets = [null, null, null];
+    s.planPresets[+d.i] = { name: name.slice(0, 18), plan: s.plan.map((x) => ({ ...x })) };
+    closeModal(); app.save(); app.render(); toast(`Preset "${name}" guardado.`);
+  },
+  'preset-del': (d) => {
+    const s = app.state;
+    if (!s.planPresets?.[+d.i]) return;
+    s.planPresets[+d.i] = null;
+    app.save(); app.render();
+  },
   preset: (d) => {
     const s = app.state;
     const k = keyTrainings(s.player);
@@ -806,7 +899,7 @@ register({
     const res = parseNamesFile(await f.text());
     if (res.error) { toast(res.error); return; }
     saveCustomNames(res.names);
-    sessionStorage.setItem('goalforge-names-msg', `Nomes carregados: ${res.counts.clubes} clubes, ${res.counts.ligas} ligas, ${res.counts.competicoes} competições.`);
+    sessionStorage.setItem('goalforge-names-msg', `Nomes carregados: ${res.counts.clubes} clubes, ${res.counts.ligas} ligas, ${res.counts.competicoes} competições, ${res.counts.media || 0} órgãos de comunicação.`);
     location.reload(); // recarrega para aplicar os nomes em todo o lado
   },
   'names-reset': () => {

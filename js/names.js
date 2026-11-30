@@ -3,6 +3,7 @@
 // Formato: { "clubes": { id: [nome, sigla] | nome }, "ligas": { id: nome }, "competicoes": { id: nome } }
 import { CLUBS, LEAGUES } from './data/leagues.js';
 import { CUP_DEFS, SUPER_DEFS, EURO_DEFS, NAT_DEFS } from './comps.js';
+import { MEDIA } from './data/media.js';
 
 const KEY = 'goalforge-names';
 const hasStorage = () => typeof localStorage !== 'undefined';
@@ -21,7 +22,7 @@ export function parseNamesFile(text) {
   try { raw = JSON.parse(text); } catch { return { error: 'O ficheiro não é um JSON válido.' }; }
   if (!raw || typeof raw !== 'object') return { error: 'Formato desconhecido.' };
   const str = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
-  const out = { clubes: {}, ligas: {}, competicoes: {} };
+  const out = { clubes: {}, ligas: {}, competicoes: {}, media: {} };
   for (const [id, v] of Object.entries(raw.clubes || {})) {
     if (!CLUBS[id]) continue;
     const name = str(Array.isArray(v) ? v[0] : typeof v === 'object' && v ? v.nome || v.name : v, 40);
@@ -31,8 +32,9 @@ export function parseNamesFile(text) {
   for (const [id, v] of Object.entries(raw.ligas || {})) if (LEAGUES.some((l) => l.id === id) && str(v, 50)) out.ligas[id] = str(v, 50);
   const ids = new Set(compDefs().map((c) => c.id));
   for (const [id, v] of Object.entries(raw.competicoes || {})) if (ids.has(id) && str(v, 50)) out.competicoes[id] = str(v, 50);
-  const counts = { clubes: Object.keys(out.clubes).length, ligas: Object.keys(out.ligas).length, competicoes: Object.keys(out.competicoes).length };
-  if (!counts.clubes && !counts.ligas && !counts.competicoes) return { error: 'O ficheiro não tem nenhum nome reconhecido (verifica os ids).' };
+  for (const [id, v] of Object.entries(raw.media || {})) if (MEDIA.some((m) => m.id === id) && str(v, 40)) out.media[id] = str(v, 40);
+  const counts = { clubes: Object.keys(out.clubes).length, ligas: Object.keys(out.ligas).length, competicoes: Object.keys(out.competicoes).length, media: Object.keys(out.media).length };
+  if (!counts.clubes && !counts.ligas && !counts.competicoes && !counts.media) return { error: 'O ficheiro não tem nenhum nome reconhecido (verifica os ids).' };
   return { names: out, counts };
 }
 
@@ -48,6 +50,7 @@ export function applyCustomNames(world = null, names = loadCustomNames()) {
   }
   for (const l of LEAGUES) if (names.ligas?.[l.id]) l.name = names.ligas[l.id];
   for (const d of compDefs()) if (names.competicoes?.[d.id]) d.name = names.competicoes[d.id];
+  for (const m of MEDIA) if (names.media?.[m.id]) m.name = names.media[m.id];
   if (world?.comps) {
     const byId = Object.fromEntries(compDefs().map((d) => [d.id, d.name]));
     for (const c of Object.values(world.comps)) if (byId[c.id]) c.name = byId[c.id];
@@ -62,5 +65,6 @@ export function namesTemplate() {
     clubes: Object.fromEntries(Object.values(CLUBS).map((c) => [c.id, [c.name, c.short]])),
     ligas: Object.fromEntries(LEAGUES.map((l) => [l.id, l.name])),
     competicoes: Object.fromEntries(compDefs().map((d) => [d.id, d.name])),
+    media: Object.fromEntries(MEDIA.map((m) => [m.id, m.name])),
   };
 }
