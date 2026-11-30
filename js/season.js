@@ -24,7 +24,7 @@ export function setupSeason(world) {
     const clubs = Object.keys(world.clubLeague).filter((id) => world.clubLeague[id] === l.id);
     world.leagues[l.id] = {
       clubs,
-      fixtures: buildFixtures(clubs),
+      fixtures: buildFixtures(clubs, leagueCycles(clubs.length)),
       table: Object.fromEntries(clubs.map((id) => [id, { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }])),
       played: 0,
       results: [],
@@ -44,7 +44,7 @@ export function ensureNewLeagues(world) {
   for (const l of LEAGUES) {
     if (world.leagues[l.id]) continue;
     const clubs = Object.keys(world.clubLeague).filter((id) => world.clubLeague[id] === l.id);
-    world.leagues[l.id] = { clubs, fixtures: buildFixtures(clubs), table: Object.fromEntries(clubs.map((id) => [id, { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }])), played: 0, results: [] };
+    world.leagues[l.id] = { clubs, fixtures: buildFixtures(clubs, leagueCycles(clubs.length)), table: Object.fromEntries(clubs.map((id) => [id, { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }])), played: 0, results: [] };
     const lg = world.leagues[l.id];
     for (let r = 0; r < Math.min(world.week, lg.fixtures.length); r++) {
       for (const [h, a] of lg.fixtures[r]) { const [gh, ga] = simScore(world.clubRating[h], world.clubRating[a]); recordResult(lg, h, a, gh, ga); recordGame(world, l.id, h, a, gh, ga); }
@@ -63,8 +63,8 @@ export function ensureComps(world, simulateWeek) {
   for (let w = 0; w < world.week; w++) simulateWeek(world, w);
 }
 
-// Método do círculo, ida e volta
-export function buildFixtures(clubIds) {
+// Método do círculo (cycles = nº de voltas; 2 = ida e volta)
+export function buildFixtures(clubIds, cycles = 2) {
   const teams = shuffle(clubIds);
   if (teams.length % 2) teams.push(null);
   const n = teams.length;
@@ -79,9 +79,14 @@ export function buildFixtures(clubIds) {
     rounds.push(round);
     arr.splice(1, 0, arr.pop());
   }
-  const second = rounds.map((round) => round.map(([h, a]) => [a, h]));
-  return [...rounds, ...second];
+  // várias voltas (ida, volta, ida...) para ligas pequenas terem uma época de tamanho normal
+  const out = [];
+  for (let c = 0; c < cycles; c++) out.push(...(c % 2 === 0 ? rounds : rounds.map((round) => round.map(([h, a]) => [a, h]))));
+  return out;
 }
+
+// Nº de voltas para a época ter ~33-38 jornadas (ex.: 10 equipas = 4 voltas, 12 = 3, 18 = 2)
+export const leagueCycles = (n) => Math.max(2, Math.round(34 / Math.max(1, n - 1)));
 
 export function expectedGoals(rH, rA) {
   const d = rH - rA + 2; // vantagem de casa
@@ -154,7 +159,7 @@ const isBTeam = (id) => B_TEAMS.has(id);
 // Fim de época: subidas/descidas (ver PROMOTION), variação de força dos clubes, envelhecer plantéis
 // Guarda tabelas, líderes e a posição do utilizador em cada competição (para o defeso)
 function snapshotSeason(world) {
-  const tables = {}, leaders = {}, me = {}, champions = {};
+  const tables = {}, leaders = {}, me = {}, champions = {}, runnersUp = {};
   for (const [lid, lg] of Object.entries(world.leagues)) tables[lid] = standings(lg).map(({ id, p, w, d, l, gf, ga, pts, gd }) => ({ id, p, w, d, l, gf, ga, pts, gd }));
   for (const [cid, c] of Object.entries(world.cstats || {})) {
     leaders[cid] = compLeaders(world, cid, 10);
@@ -175,8 +180,13 @@ function snapshotSeason(world) {
       average: mine.apps >= minApps ? rankOf('avg', eligible) : null,
     };
   }
-  for (const c of Object.values(world.comps || {})) if (c.champion && !c.summer) champions[c.id] = c.champion;
-  return { year: world.year, tables, leaders, me, champions };
+  for (const c of Object.values(world.comps || {})) {
+    if (!c.champion || c.summer) continue;
+    champions[c.id] = c.champion;
+    const fin = c.rounds?.[c.rounds.length - 1]?.ties?.[0];
+    if (fin) runnersUp[c.id] = fin.winner === fin.h ? fin.a : fin.h;
+  }
+  return { year: world.year, tables, leaders, me, champions, runnersUp };
 }
 
 export function endSeasonWorld(world) {

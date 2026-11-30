@@ -3,11 +3,18 @@ import { POSITIONS, ATTR_KEYS, TRAININGS, INTENSITIES } from './data/content.js'
 import { itemDef, SHOP_CATS, EFFECT_CAPS } from './data/shop.js';
 import { clamp, rand, chance, pick, randInt } from './utils.js';
 
+// Overall = média ponderada pela posição + bónus de "estrela": os atributos principais
+// da posição (peso >= 0,15) acima de 80 contam a dobrar (um finalizador de 93 sobe bastante).
 export function overall(attrs, pos) {
   const w = POSITIONS[pos].weights;
-  let s = 0;
-  for (const k of ATTR_KEYS) if (w[k]) s += w[k] * (attrs[k] ?? 50);
-  return s;
+  let s = 0, bonus = 0;
+  for (const k of ATTR_KEYS) {
+    if (!w[k]) continue;
+    const v = attrs[k] ?? 50;
+    s += w[k] * v;
+    if (w[k] >= 0.15 && v > 80) bonus += (v - 80) * 0.18;
+  }
+  return Math.min(99, s + bonus);
 }
 export const ovr = (p) => Math.round(overall(p.attrs, p.position));
 

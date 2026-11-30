@@ -9,7 +9,7 @@ import { recordGame } from './stats.js';
 import { shuffle, chance, pick } from './utils.js';
 
 export const CUP_DEFS = [
-  { id: 'cup_pt', name: 'Taça Lusa', flag: '🇵🇹', leagues: ['pt1', 'pt2'] },
+  { id: 'cup_pt', name: 'Taça Lusa', flag: '🇵🇹', leagues: ['pt1', 'pt2', 'pt3'] },
   { id: 'cup_eng', name: 'Taça Britânica', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', leagues: ['eng', 'eng2'] },
   { id: 'cup_esp', name: 'Taça Espanhola', flag: '🇪🇸', leagues: ['esp', 'esp2'] },
   { id: 'cup_ita', name: 'Taça Italiana', flag: '🇮🇹', leagues: ['ita'] },
@@ -19,12 +19,22 @@ export const CUP_DEFS = [
   { id: 'cup_bel', name: 'Taça Belga', flag: '🇧🇪', leagues: ['bel'] },
   { id: 'cup_bra', name: 'Taça do Brasil', flag: '🇧🇷', leagues: ['bra', 'bra2'] },
   { id: 'cup_arg', name: 'Taça Argentina', flag: '🇦🇷', leagues: ['arg'] },
+  { id: 'cup_sco', name: 'Taça Escocesa', flag: '🏴', leagues: ['sco'] },
+  { id: 'cup_sui', name: 'Taça Suíça', flag: '🇨🇭', leagues: ['sui'] },
+  { id: 'cup_cze', name: 'Taça Checa', flag: '🇨🇿', leagues: ['cze'] },
+  { id: 'cup_den', name: 'Taça Dinamarquesa', flag: '🇩🇰', leagues: ['den'] },
+  { id: 'cup_pol', name: 'Taça Polaca', flag: '🇵🇱', leagues: ['pol'] },
+  { id: 'cup_irl', name: 'Taça Irlandesa', flag: '🇮🇪', leagues: ['irl'] },
+  { id: 'cup_usa', name: 'Taça dos Estados Unidos', flag: '🇺🇸', leagues: ['usa'] },
 ];
+
+// Supertaças: 1.º jogo da época, campeão da liga x vencedor da taça (se for o mesmo, joga o finalista vencido da taça)
+export const SUPER_DEFS = CUP_DEFS.map((c) => ({ id: c.id.replace('cup_', 'sup_'), cupId: c.id, name: c.name.replace('Taça', 'Supertaça'), flag: c.flag, league: c.leagues[0] }));
 
 export const EURO_DEFS = [
   { id: 'eu1', name: 'Liga Elite Europeia', icon: '⭐', tier: 1, repBase: 70, alloc: { eng: 3, esp: 3, ita: 2, ger: 2, fra: 2, pt1: 2, ned: 1, bel: 1 } },
-  { id: 'eu2', name: 'Taça da Europa', icon: '🟠', tier: 2, repBase: 58, alloc: { eng: 2, esp: 2, ita: 2, ger: 2, fra: 2, pt1: 2, ned: 2, bel: 2 } },
-  { id: 'eu3', name: 'Troféu Continental', icon: '🟢', tier: 3, repBase: 50, alloc: { eng: 1, esp: 1, ita: 2, ger: 2, fra: 2, pt1: 2, ned: 3, bel: 3 } },
+  { id: 'eu2', name: 'Taça da Europa', icon: '🟠', tier: 2, repBase: 58, alloc: { eng: 2, esp: 2, ita: 2, ger: 2, fra: 2, pt1: 2, ned: 1, bel: 1, sco: 1, sui: 1 } },
+  { id: 'eu3', name: 'Troféu Continental', icon: '🟢', tier: 3, repBase: 50, alloc: { eng: 1, esp: 1, ita: 1, ger: 1, fra: 1, pt1: 1, ned: 2, bel: 2, sco: 1, sui: 1, cze: 1, den: 1, pol: 1, irl: 1 } },
 ];
 
 export const NAT_DEFS = {
@@ -60,6 +70,8 @@ export function compInfo(compId) {
     const base = Math.max(...cup.leagues.map((l) => leagueById(l).repBase));
     return { id: compId, name: cup.name, kind: 'cup', repBase: base * 0.95, icon: cup.flag };
   }
+  const sup = SUPER_DEFS.find((c) => c.id === compId);
+  if (sup) return { id: compId, name: sup.name, kind: 'cup', repBase: leagueById(sup.league).repBase, icon: '🛡️' };
   const eu = EURO_DEFS.find((c) => c.id === compId);
   if (eu) return { id: compId, name: eu.name, kind: 'euro', repBase: eu.repBase, icon: eu.icon };
   const nat = NAT_DEFS[compId];
@@ -80,6 +92,25 @@ function makeGroups(teams, size, ratingOf) {
     potTeams.forEach((t, i) => groups[i].teams.push(t));
   }
   return groups;
+}
+
+function makeSuperCup(world, def) {
+  const ls = world.lastSeason;
+  const ratingOf = (id) => teamRating(world, id);
+  let champ = ls?.tables?.[def.league]?.[0]?.id;
+  let cupWinner = ls?.champions?.[def.cupId];
+  if (!champ || !cupWinner) {
+    // primeira época: os dois clubes mais fortes da liga principal
+    const top = Object.keys(world.clubLeague).filter((id) => world.clubLeague[id] === def.league).sort((a, b) => ratingOf(b) - ratingOf(a));
+    champ = champ || top[0];
+    cupWinner = cupWinner && cupWinner !== champ ? cupWinner : top[1];
+  }
+  if (cupWinner === champ) cupWinner = ls?.runnersUp?.[def.cupId];
+  if (!champ || !cupWinner || champ === cupWinner || !world.clubRating[champ] || !world.clubRating[cupWinner]) return null;
+  return {
+    id: def.id, name: def.name, type: 'cup', super: true, teams: [champ, cupWinner], waiting: [], roundWeeks: [0],
+    rounds: [{ name: 'Final', size: 2, week: 0, ties: [{ h: champ, a: cupWinner }] }], champion: null,
+  };
 }
 
 function makeCup(world, def) {
@@ -125,6 +156,8 @@ function euroQualifiers(world) {
 }
 
 function makeGroupComp(world, id, name, type, teams, groupSize, groupWeeks, koWeeks, extra = {}) {
+  // segurança: só grupos completos (nº de equipas múltiplo do tamanho do grupo)
+  teams = teams.slice(0, Math.floor(teams.length / groupSize) * groupSize);
   const groups = makeGroups(teams, groupSize, (t) => teamRating(world, t)).map((g) => {
     let fixtures = buildFixtures(g.teams);
     if (extra.singleRoundRobin) fixtures = fixtures.slice(0, g.teams.length - 1);
@@ -137,6 +170,7 @@ export function setupComps(world) {
   const comps = {};
   if (!world.natRating) world.natRating = Object.fromEntries(Object.values(NAT_TEAMS).map((t) => [t.id, t.baseRating]));
   for (const def of CUP_DEFS) comps[def.id] = makeCup(world, def);
+  for (const def of SUPER_DEFS) { const sc = makeSuperCup(world, def); if (sc) comps[def.id] = sc; }
   const q = euroQualifiers(world);
   for (const def of EURO_DEFS) comps[def.id] = makeGroupComp(world, def.id, def.name, 'euro', q[def.id], 4, EURO_GROUP_WEEKS, EURO_KO_WEEKS);
   // Liga das Seleções: 16 seleções europeias, 2 jogos por paragem

@@ -8,7 +8,7 @@ export const ATTRS = {
   def: { name: 'Defesa', short: 'DEF' },
   cab: { name: 'Cabeceamento', short: 'CAB' },
   fis: { name: 'Físico', short: 'FIS' },
-  res: { name: 'Resistência', short: 'RES' }, // não entra no overall: define o cansaço nos treinos e os minutos em jogo
+  res: { name: 'Resistência', short: 'RES' }, // conta pouco no overall; define o cansaço nos treinos e os minutos em jogo
 };
 export const ATTR_KEYS = Object.keys(ATTRS);
 
@@ -16,32 +16,32 @@ export const ATTR_KEYS = Object.keys(ATTRS);
 export const POSITIONS = {
   PL: {
     name: 'Ponta de lança', group: 'ATA',
-    weights: { rem: 0.3, cab: 0.12, dri: 0.15, vel: 0.15, fis: 0.13, pas: 0.12, def: 0.03 },
+    weights: { rem: 0.38, vel: 0.16, dri: 0.16, cab: 0.12, fis: 0.08, res: 0.05, pas: 0.05 },
     moments: { remate: 32, cabeca: 16, drible: 20, desmarcacao: 22, passe: 6, defesa: 4 },
   },
   EXT: {
     name: 'Extremo', group: 'ATA',
-    weights: { vel: 0.25, dri: 0.25, rem: 0.17, pas: 0.18, fis: 0.08, cab: 0.03, def: 0.04 },
+    weights: { vel: 0.26, dri: 0.26, rem: 0.16, pas: 0.16, res: 0.06, fis: 0.04, cab: 0.02, def: 0.04 },
     moments: { drible: 27, remate: 17, passe: 19, cruzamento: 18, desmarcacao: 12, defesa: 7 },
   },
   MO: {
     name: 'Médio ofensivo', group: 'MED',
-    weights: { pas: 0.28, dri: 0.22, rem: 0.18, vel: 0.12, fis: 0.08, def: 0.07, cab: 0.05 },
+    weights: { pas: 0.3, dri: 0.22, rem: 0.18, vel: 0.1, res: 0.06, fis: 0.05, def: 0.05, cab: 0.04 },
     moments: { passe: 38, remate: 23, drible: 23, desmarcacao: 7, defesa: 9 },
   },
   MC: {
     name: 'Médio centro', group: 'MED',
-    weights: { pas: 0.26, def: 0.18, fis: 0.15, dri: 0.15, rem: 0.1, vel: 0.1, cab: 0.06 },
+    weights: { pas: 0.26, def: 0.2, res: 0.12, fis: 0.12, dri: 0.12, rem: 0.08, vel: 0.06, cab: 0.04 },
     moments: { passe: 40, defesa: 30, remate: 15, drible: 15 },
   },
   LAT: {
     name: 'Lateral', group: 'DEF',
-    weights: { vel: 0.24, def: 0.24, fis: 0.15, pas: 0.17, dri: 0.12, cab: 0.05, rem: 0.03 },
+    weights: { vel: 0.22, def: 0.24, res: 0.12, pas: 0.16, dri: 0.1, fis: 0.1, cab: 0.04, rem: 0.02 },
     moments: { defesa: 36, passe: 22, drible: 10, corte: 12, cruzamento: 20 },
   },
   DC: {
     name: 'Defesa central', group: 'DEF',
-    weights: { def: 0.34, cab: 0.2, fis: 0.2, vel: 0.12, pas: 0.1, dri: 0.02, rem: 0.02 },
+    weights: { def: 0.36, cab: 0.2, fis: 0.18, vel: 0.1, pas: 0.08, res: 0.06, dri: 0.01, rem: 0.01 },
     moments: { defesa: 42, corte: 32, cabeca: 12, passe: 14 },
   },
 };

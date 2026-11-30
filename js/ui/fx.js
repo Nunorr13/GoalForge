@@ -3,16 +3,31 @@ import { loadPrefs } from './theme.js';
 import { h, app, register } from './app.js';
 
 let ctx = null;
-const soundOn = () => loadPrefs().sound !== false;
+let master = null;
+// volume 0-100 (predefinição 70); 0 ou sons desligados = silêncio
+export const soundVolume = () => { const v = loadPrefs().volume; return v == null ? 70 : v; };
+const soundOn = () => loadPrefs().sound !== false && soundVolume() > 0;
 
 function audio() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
+    master = ctx.createGain();
+    master.connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
+  // curva quadrática: o controlo soa mais natural ao ouvido
+  master.gain.value = (soundVolume() / 100) ** 2 * 1.4;
   return ctx;
+}
+
+// Som curto para testar o volume nas Opções
+export function previewVolume() {
+  if (!soundOn()) return;
+  const ac = audio(); if (!ac) return;
+  tone(ac, 880, 0, 0.15, { type: 'sine', vol: 0.12 });
+  tone(ac, 1320, 0.12, 0.2, { type: 'sine', vol: 0.1 });
 }
 
 // Ruído branco filtrado = som de multidão
@@ -30,7 +45,7 @@ function crowd(ac, { dur = 2.2, freq = 900, q = 0.6, peak = 0.5, attack = 0.12 }
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(peak, t + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f).connect(g).connect(ac.destination);
+  src.connect(f).connect(g).connect(master);
   src.start(t);
   src.stop(t + dur);
 }
@@ -45,7 +60,7 @@ function tone(ac, freq, start, dur, { type = 'triangle', vol = 0.18, to = null }
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ac.destination);
+  o.connect(g).connect(master);
   o.start(t);
   o.stop(t + dur + 0.05);
 }

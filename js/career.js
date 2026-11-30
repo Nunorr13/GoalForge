@@ -6,6 +6,7 @@ import { ovr, initialAttrs, effects, style, weeklyUpkeep, ageSeason, addXp } fro
 import { form } from './match.js';
 import { clamp, rand, randInt, chance, pick, poisson, uid, money, avg, shuffle } from './utils.js';
 import { inbox, blockingMessage } from './inbox.js';
+import { countInterviewGame, maybeInterview, resolveInterview } from './interviews.js';
 import { ensureShop, shopWeekly, refreshShop } from './shop.js';
 import { weeklyNews, seasonEndNews, windowNews, isDerby, sponsorAd, addNews } from './news.js';
 import { simulateCompsWeek, finishComps, compInfo, createSummer, finishSummer, summerComp, advanceSummer, calledUp, nationOf, userFixturesThisWeek, EURO_DEFS, CUP_DEFS, NAT_DEFS } from './comps.js';
@@ -64,7 +65,7 @@ export function newGame(form) {
   };
   // plano inicial adaptado à posição
   const key = Object.entries(POSITIONS[form.position].weights).sort((a, b) => b[1] - a[1]).map(([k]) => k);
-  const attrToTraining = { rem: 'finalizacao', pas: 'passe', dri: 'drible', vel: 'velocidade', fis: 'fisico', def: 'defesa', cab: 'aereo' };
+  const attrToTraining = { rem: 'finalizacao', pas: 'passe', dri: 'drible', vel: 'velocidade', fis: 'fisico', def: 'defesa', cab: 'aereo', res: 'resistencia' };
   state.plan[1].type = attrToTraining[key[0]];
   state.plan[2].type = attrToTraining[key[1]];
   state.plan[3].type = attrToTraining[key[2]];
@@ -97,18 +98,30 @@ export function baseWage(rating, role, rep) {
   return 300 * Math.exp((rating - 55) / 6.5) * ROLES[role].wage * (1 + rep / 100);
 }
 
+// Valor de mercado: nível (exponencial), idade, reputação e rendimento recente (golos, assistências, nota)
 export function marketValue(p) {
   const o = ovr(p);
-  const ageMult = p.age <= 21 ? 1.6 : p.age <= 25 ? 1.3 : p.age <= 28 ? 1 : p.age <= 31 ? 0.6 : 0.3;
-  return Math.round((50000 * Math.exp((o - 55) / 5) * ageMult * (1 + p.reputation / 80)) / 1000) * 1000;
+  const ageMult = p.age <= 21 ? 1.6 : p.age <= 25 ? 1.35 : p.age <= 28 ? 1 : p.age <= 31 ? 0.6 : 0.3;
+  const s = p.season && p.season.apps >= 10 ? p.season : (p.history || []).filter((x) => !x.partial).slice(-1)[0];
+  let perf = 1;
+  if (s && s.apps) {
+    const avgR = s.ratings ? (s.ratings.length ? avg(s.ratings) : 0) : s.avgRating || 0;
+    perf += Math.min(1, (s.goals + s.assists * 0.6) / 40) * 0.6 + Math.max(0, avgR - 6.8) * 0.3;
+  }
+  const v = 2e5 * Math.exp((o - 60) / 5.2) * ageMult * (1 + p.reputation / 100) * perf;
+  return Math.round(Math.min(v, 250e6) / 1000) * 1000;
 }
 
 export function makeOffer(state, clubId, opts = {}) {
   const p = state.player;
   const agent = agentOf(p);
   const rating = clubRating(state, clubId);
-  const role = roleFor(ovr(p), rating, p.age);
-  const wage = Math.round(baseWage(rating, role, p.reputation) * agent.wageMult * rand(0.9, 1.12) / 10) * 10;
+  let role = roleFor(ovr(p), rating, p.age);
+  // renovação: o clube nunca oferece menos tempo de jogo (nem menos salário) do que o contrato atual
+  const sameClubRenewal = opts.renewal && p.contract && p.contract.clubId === clubId;
+  if (sameClubRenewal && ROLE_ORDER.indexOf(role) < ROLE_ORDER.indexOf(p.contract.role)) role = p.contract.role;
+  let wage = Math.round(baseWage(rating, role, p.reputation) * agent.wageMult * rand(0.9, 1.12) / 10) * 10;
+  if (sameClubRenewal) wage = Math.max(wage, Math.round(p.contract.wage * rand(1.02, 1.12) / 10) * 10);
   const years = opts.years || (p.age >= 31 ? randInt(1, 2) : randInt(2, 5));
   return {
     id: uid(), clubId, role, wage, years,
@@ -188,8 +201,27 @@ export function generateOffers(state, kind) {
       .filter((id) => clubRating(state, id) <= ovr(p) + 2 && !offers.some((o) => o.clubId === id) && !blacklist.has(id) && id !== p.contract?.clubId)
       .sort((a, b) => clubRating(state, b) - clubRating(state, a)).slice(0, 6);
     for (const id of shuffle(fallback).slice(0, 2 - offers.length)) offers.push(makeOffer(state, id, { free: true }));
+    // último recurso: os clubes mais modestos que não estejam na lista negra
+    if (offers.length < 2) {
+      const modest = Object.keys(state.world.clubRating)
+        .filter((id) => !offers.some((o) => o.clubId === id) && !blacklist.has(id) && id !== p.contract?.clubId)
+        .sort((a, b) => clubRating(state, a) - clubRating(state, b)).slice(0, 8);
+      for (const id of shuffle(modest).slice(0, 2 - offers.length)) offers.push(makeOffer(state, id, { free: true }));
+    }
   }
   return offers;
+}
+
+// Sem clube e sem propostas (recusou todas): o agente volta ao mercado e arranja novas
+export function askAgentForOffers(state) {
+  const p = state.player;
+  state.offers = generateOffers(state, state.phase === 'freeagent' ? 'livre' : 'verao');
+  state.agentCalls = (state.agentCalls || 0) + 1;
+  const by = agentOf(p).level ? agentOf(p).name : 'Mercado';
+  inbox(state, '📞 Novas propostas', state.offers.length
+    ? `Voltei a ligar a vários clubes. Há **${state.offers.length} proposta(s)** novas à tua espera — desta vez pensa bem antes de recusar.`
+    : 'Liguei a toda a gente, mas por agora ninguém quer avançar. Tenta outra vez daqui a pouco.', 'info', null, by);
+  return state.offers.length;
 }
 
 export function negotiate(state, offer) {
@@ -240,6 +272,7 @@ export function acceptOffer(state, offer) {
   p.money += bonusNet;
   p.careerEarnings += bonusNet;
   if (!sameClub) {
+    p.captain = null;
     p.coachRelation = 55;
     p.trialGames = 0;
     p.transferRequest = false;
@@ -274,7 +307,7 @@ export function updateReputation(state, match) {
   if (group !== 'ATA') target += match.stats.tackles * 0.8 + match.stats.keyPasses * 1.5 + match.stats.aerials * 0.5;
   // dérbis contam mais para a reputação e a dobrar para os adeptos
   const derby = isDerby(match.fx.h, match.fx.a);
-  const w = 0.06 * clamp(match.minutesPlayed / 90, 0.3, 1) * (derby ? 1.5 : 1) * stage;
+  const w = 0.06 * clamp(match.minutesPlayed / 90, 0.3, 1) * (derby ? 1.5 : 1) * stage * (p.captain ? 1.15 : 1);
   p.reputation = clamp(p.reputation + (target - p.reputation) * w, 0, 100);
   p.fans = clamp(p.fans + ((match.rating - 6.5) * 1.5 + match.stats.goals) * (derby ? 2 : 1), 0, 100);
   return p.reputation - before;
@@ -416,8 +449,7 @@ const legendCost = (s) => Math.max(2000, Math.round(s.player.contract.wage * 3 /
 function maybeEvent(state, match) {
   const p = state.player;
   let ev = null;
-  if (match && match.rating !== null && (match.rating >= 7.8 || match.stats.goals >= 2) && chance(0.45)) ev = 'entrevista';
-  else if (match && match.rating !== null && match.rating <= 5.4 && chance(0.4)) ev = 'critica';
+  if (match && match.rating !== null && match.rating <= 5.4 && chance(0.4)) ev = 'critica';
   else if (chance(0.1)) ev = pick(['festa', 'caridade', 'lenda']);
   if (!ev) return;
   if (ev === 'caridade' && p.money < 3000) return;
@@ -426,7 +458,7 @@ function maybeEvent(state, match) {
   inbox(state, e.title, e.body(state), 'event', { ev, amount: ev === 'caridade' ? charityAmount(state) : ev === 'lenda' ? legendCost(state) : 0 });
 }
 
-export const eventOptions = (msg) => EVENTS[msg.data.ev].options;
+export const eventOptions = (msg) => msg.data.options || EVENTS[msg.data.ev].options;
 
 export function resolveEvent(state, msg, optId) {
   const p = state.player;
@@ -434,6 +466,9 @@ export function resolveEvent(state, msg, optId) {
   const r = (k, v) => { p[k] = clamp(p[k] + v, 0, 100); };
   let t = '';
   switch (msg.data.ev) {
+    case 'interview':
+      t = resolveInterview(state, msg, optId);
+      break;
     case 'entrevista':
       if (optId === 'humilde') { r('coachRelation', 3); r('fans', 3); t = 'O balneário e os adeptos adoraram a humildade.'; }
       else if (optId === 'confiante') { r('reputation', 1.5); t = 'A frase correu o país. A tua reputação subiu.'; }
@@ -675,7 +710,7 @@ function maybeFixingApproach(state) {
   const p = state.player;
   if (p.injury || state.fixing || state.inbox.some((m) => m.kind === 'event' && !m.resolved)) return;
   const lg = leagueById(playerLeague(state));
-  const pChance = 0.012 + (lg.tier === 3 ? 0.015 : 0) + (p.money < 5000 ? 0.01 : 0);
+  const pChance = 0.012 + (lg.tier >= 3 ? 0.015 : 0) + (p.money < 5000 ? 0.01 : 0);
   if (!chance(pChance)) return;
   const amount = Math.max(3000, Math.round((p.contract.wage * randInt(4, 10)) / 500) * 500);
   inbox(state, EVENTS.fixing.title,
@@ -713,11 +748,69 @@ export function afterGame(state, match) {
     inbox(state, 'Pancada sem gravidade', `Saíste do jogo com **${match.injury.name.toLowerCase()}**, mas os exames não mostram nada grave. Podes jogar normalmente.`, 'info', null, 'Departamento Médico');
   }
   if (match.fx.kind === 'league') state.weekLeague = { h: match.fx.h, a: match.fx.a };
+  derbyHero(state, match);
+  countInterviewGame(state, match);
   state.lastMatch = summarizeMatch(match, { repDelta });
   state.lastGameRef = match;
   // pequeno descanso entre jogos da mesma semana
   p.energy = clamp(p.energy + 8, 0, 100);
   return repDelta;
+}
+
+// Decisivo num dérbi ganho: mensagem de parabéns do treinador ou do presidente (+reputação)
+function derbyHero(state, match) {
+  const p = state.player;
+  if (match.national || match.rating === null || !isDerby(match.fx.h, match.fx.a)) return;
+  if (match.score.us <= match.score.them) return;
+  const decisive = match.rating >= 7.5 || match.stats.goals + match.stats.assists >= 1;
+  if (!decisive) return;
+  const club = CLUBS[p.contract.clubId];
+  const opp = getTeam(match.fx.opp || match.oppId)?.name || 'rival';
+  const fromPresident = chance(0.5);
+  const what = match.stats.goals ? `${match.stats.goals > 1 ? `os teus ${match.stats.goals} golos` : 'o teu golo'}` : match.stats.assists ? 'a tua assistência' : 'a tua exibição';
+  inbox(state, fromPresident ? '🔥 Parabéns do Presidente' : '🔥 O mister quer agradecer-te',
+    fromPresident
+      ? `Em nome de toda a família do **${club.name}**: obrigado! Ganhar o dérbi ao ${opp} é o que os nossos sócios mais querem, e ${what} fez a diferença. Esta cidade não vai esquecer.`
+      : `Só queria dizer-te pessoalmente: ${what} no dérbi contra o ${opp} foi decisivo. É destes jogadores que preciso nos jogos grandes. Continua assim.`,
+    'info', null, fromPresident ? `Presidente · ${club.name}` : `Treinador · ${club.name}`);
+  p.reputation = clamp(p.reputation + 2, 0, 100);
+  p.fans = clamp(p.fans + 5, 0, 100);
+  p.coachRelation = clamp(p.coachRelation + 3, 0, 100);
+  addNews(state, 'rivalidade', `${p.name}, o herói do dérbi`, `Os adeptos do **${club.name}** não falam de outra coisa: ${p.name} foi decisivo na vitória sobre o ${opp}.`);
+}
+
+// ---------- Capitania ----------
+// Bom jogador + boa relação com o treinador e os adeptos + tempo de casa = braçadeira.
+function gamesAtClub(p) {
+  return (p.history || []).filter((x) => x.clubId === p.contract.clubId).reduce((s, x) => s + (x.apps || 0), 0) + (p.season?.apps || 0);
+}
+
+export function captainStatus(state) {
+  const p = state.player;
+  const rating = clubRating(state, p.contract.clubId);
+  return {
+    level: ovr(p) >= rating + 2, coach: p.coachRelation >= 70, fans: p.fans >= 65, games: gamesAtClub(p) >= 20, age: p.age >= 21,
+    role: ['titular', 'estrela'].includes(p.contract.role), b: !!B_PARENT[p.contract.clubId],
+  };
+}
+
+function checkCaptaincy(state) {
+  const p = state.player;
+  const c = captainStatus(state);
+  const club = CLUBS[p.contract.clubId];
+  if (!p.captain) {
+    if (c.level && c.coach && c.fans && c.games && c.age && c.role && chance(0.5)) {
+      p.captain = p.contract.clubId;
+      p.reputation = clamp(p.reputation + 3, 0, 100);
+      p.fans = clamp(p.fans + 3, 0, 100);
+      inbox(state, '©️ És o novo capitão!', `Reuni-me com o plantel e a direção e a decisão foi unânime: a partir de hoje, **és o capitão do ${club.name}**. A braçadeira é tua.\n\nComo capitão vais dar mais entrevistas e ter mais visibilidade — o que disseres conta a dobrar.`, 'info', null, `Treinador · ${club.name}`);
+      addNews(state, 'jogador', `${p.name} é o novo capitão do ${club.name}`, `O treinador entregou a braçadeira a **${p.name}**. Os adeptos aplaudem a escolha.`);
+    }
+  } else if (p.coachRelation < 45 || p.fans < 40 || !c.role) {
+    p.captain = null;
+    p.reputation = clamp(p.reputation - 1, 0, 100);
+    inbox(state, 'Perdeste a braçadeira', `Decidi entregar a braçadeira a outro jogador. ${p.coachRelation < 45 ? 'A nossa relação não está no melhor momento.' : p.fans < 40 ? 'Os adeptos estão de costas voltadas contigo.' : 'Não estás a ser titular indiscutível.'} Mostra-me que a mereces de volta.`, 'info', null, `Treinador · ${club.name}`);
+  }
 }
 
 // Compatível com o fluxo antigo (um jogo por semana)
@@ -763,6 +856,7 @@ export function endWeek(state) {
   maybeEvent(state, match);
   if (w % 4 === 3) { maybeSponsorOffer(state); checkSponsorReputation(state); }
   if (w % 3 === 1) maybeAgentApproach(state);
+  if (w % 3 === 2 && !B_PARENT[p.contract.clubId]) checkCaptaincy(state);
   maybeFirstTeamCall(state);
   maybeFixingApproach(state);
 
@@ -779,6 +873,11 @@ export function endWeek(state) {
   debtWeekly(state);
   checkBankruptcy(state);
   weeklyNews(state, match, reachInfo(state));
+  // entrevistas antes/depois dos jogos (1 a cada 5-10 jogos, mais nos jogos grandes)
+  if (world.week < rounds) {
+    const iv = maybeInterview(state);
+    if (iv) inbox(state, iv.title, iv.body, 'event', iv.data);
+  }
 
   // janela de inverno
   const half = Math.floor(rounds / 2);

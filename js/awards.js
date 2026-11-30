@@ -17,7 +17,7 @@ export const AWARDS = {
 };
 
 const LEAGUE_IDS = new Set(LEAGUES.map((l) => l.id));
-const tierWeight = { 1: 2, 2: 1.5, 3: 1 };
+const tierWeight = { 1: 2, 2: 1.5, 3: 1, 4: 0.7 };
 
 // Bónus por títulos coletivos da equipa do jogador
 function honours(world) {
@@ -25,7 +25,7 @@ function honours(world) {
   const add = (id, v) => { if (id) bonus[id] = (bonus[id] || 0) + v; };
   for (const l of LEAGUES) {
     const top = world.leagues[l.id] && standings(world.leagues[l.id])[0];
-    if (top) add(top.id, { 1: 6, 2: 4, 3: 2 }[l.tier]);
+    if (top) add(top.id, { 1: 6, 2: 4, 3: 2, 4: 1 }[l.tier]);
   }
   for (const d of EURO_DEFS) add(world.comps?.[d.id]?.champion, { 1: 12, 2: 6, 3: 3 }[d.tier]);
   for (const d of CUP_DEFS) add(world.comps?.[d.id]?.champion, 3);
@@ -48,7 +48,7 @@ export function computeSeasonAwards(state, userOvr, userAge) {
     const lg = leagueById(world.clubLeague[t.teamId]);
     const avg = t.apps ? t.rs / t.apps : 0;
     const score = avg * 10 + t.g * 0.9 + t.a * 0.6 + (t.pos === 'GR' ? t.cs * 0.5 : 0) + (ovrVal - 75) * 0.8
-      + (bonus[t.teamId] || 0) + (lg ? { 1: 4, 2: 1, 3: -3 }[lg.tier] : 0);
+      + (bonus[t.teamId] || 0) + (lg ? { 1: 4, 2: 1, 3: -3, 4: -6 }[lg.tier] : 0);
     let leagueGoals = 0;
     for (const [cid, v] of Object.entries(t.byComp)) if (LEAGUE_IDS.has(cid)) leagueGoals += v.g * tierWeight[leagueById(cid).tier];
     return { ...t, me, age, ovr: ovrVal, avg, score, leagueGoals };

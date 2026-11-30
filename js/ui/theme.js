@@ -62,5 +62,5 @@ export function applyTheme(state) {
   const clubId = prefs.teamColor && state && state.player && state.player.contract ? state.player.contract.clubId : null;
   const accent = clubId ? accentFor(clubId, prefs.mode) : accentFor(null, prefs.mode);
   root.style.setProperty('--accent', accent);
-  root.style.setProperty('--accent-ink', luminance(accent) > 0.35 ? '#0b130f' : '#ffffff');
+  root.style.setProperty('--accent-ink', luminance(accent) > 0.35 ? '#111111' : '#ffffff');
 }

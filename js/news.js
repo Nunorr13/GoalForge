@@ -29,12 +29,21 @@ export const DERBIES = [
   ['realmadrid', 'atletico'], ['realmadrid', 'barcelona'], ['barcelona', 'espanyol'], ['betis', 'sevilla'], ['athletic', 'realsociedad'],
   ['inter', 'milan'], ['roma', 'lazio'], ['juventus', 'torino'], ['juventus', 'inter'], ['genoa', 'pisa'],
   ['dortmund', 'bayern'], ['hamburg', 'stpauli'], ['dortmund', 'gladbach'], ['psg', 'marseille'], ['lyon', 'marseille'], ['nice', 'monaco'],
+  ['portob', 'benficab'], ['farense', 'portimonense'], ['varzim', 'leixoes'], ['belenenses', 'alcantara'], ['academica', 'leiria'],
+  ['sheffutd', 'sheffwed'], ['southampton', 'portsmouth'], ['norwich', 'ipswich'], ['coventry', 'birmingham'], ['nurnberg', 'furth'], ['braunschweig', 'hannover'], ['schalke', 'bochum'],
+  ['ajax', 'feyenoord'], ['ajax', 'psv'], ['feyenoord', 'sparta'], ['clubbrugge', 'cercle'], ['anderlecht', 'standard'], ['anderlecht', 'unionsg'],
+  ['celtic', 'rangers'], ['hearts', 'hibernian'], ['dundee', 'dundeeutd'], ['basel', 'zurich'], ['zurich', 'grasshoppers'], ['youngboys', 'basel'],
+  ['slavia', 'spartaprague'], ['copenhaga', 'brondby'], ['legia', 'lech'], ['lechia', 'arka'], ['gornik', 'gkskatowice'],
+  ['shamrock', 'bohemiansirl'], ['shelbourne', 'bohemiansirl'], ['lafc', 'lagalaxy'], ['nycfc', 'nyrb'], ['seattle', 'portland'], ['orlando', 'miami'],
+  ['flamengo', 'fluminense'], ['flamengo', 'vasco'], ['botafogo', 'flamengo'], ['corinthians', 'palmeiras'], ['saopaulo', 'corinthians'], ['gremio', 'internacional'],
+  ['cruzeiro', 'atleticomg'], ['bahia', 'vitoriaba'], ['athleticopr', 'coritiba'], ['boca', 'river'], ['racingarg', 'independiente'], ['rosario', 'newells'],
+  ['estudiantes', 'gimnasia'], ['talleres', 'belgrano'], ['sanlorenzo', 'huracan'],
 ];
 export const isDerby = (a, b) => DERBIES.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 
-export function addNews(state, type, title, body) {
+export function addNews(state, type, title, body, extra = {}) {
   if (!state.news) state.news = [];
-  state.news.unshift({ id: uid(), type, title, body, year: state.world.year, week: state.world.week, read: false });
+  state.news.unshift({ id: uid(), type, title, body, year: state.world.year, week: state.world.week, read: false, ...extra });
   if (state.news.length > 90) state.news.length = 90;
 }
 
@@ -117,6 +126,24 @@ export function weeklyNews(state, match, reach) {
       `Após ${top.p} jornadas, o **${cn(top.id)}** soma **${top.pts} pontos**${top.id === myClub ? ' — e tu fazes parte disto!' : '.'}`);
   }
 
+  // Resultados dos dérbis da jornada: os do teu campeonato sempre; dos outros, só um clássico grande de vez em quando
+  const myLid = w.clubLeague[myClub];
+  const derbies = [];
+  for (const [lid, lg] of Object.entries(w.leagues)) {
+    for (const r of lg.results.filter((x) => x.round === match.round && isDerby(x.h, x.a))) derbies.push({ ...r, lid });
+  }
+  const big = (r) => rating(state, r.h) + rating(state, r.a);
+  const mineLg = derbies.filter((r) => r.lid === myLid);
+  const others = derbies.filter((r) => r.lid !== myLid && big(r) >= 150).sort((a, b) => big(b) - big(a));
+  const shown = [...mineLg.slice(0, 1), ...(others.length && chance(0.2) ? [pick(others.slice(0, 3))] : [])];
+  for (const r of shown) {
+    const mine = r.h === myClub || r.a === myClub;
+    const txt = r.gh === r.ga
+      ? `Tudo empatado (**${r.gh}-${r.ga}**) entre o ${cn(r.h)} e o ${cn(r.a)}. Ninguém ficou com a cidade.`
+      : `O **${cn(r.gh > r.ga ? r.h : r.a)}** venceu o ${cn(r.gh > r.ga ? r.a : r.h)} por **${Math.max(r.gh, r.ga)}-${Math.min(r.gh, r.ga)}**. Festa de um lado, silêncio do outro.`;
+    addNews(state, 'rivalidade', `Dérbi: ${cn(r.h)} ${r.gh}-${r.ga} ${cn(r.a)}`, `${txt}${mine ? ` (${leagueById(r.lid).name}, com ${p.name} em campo.)` : ` (${leagueById(r.lid).name})`}`);
+  }
+
   // Próximo dérbi
   const next = findFixture(w, myClub, w.week);
   if (next && isDerby(next.h, next.a)) {
@@ -157,7 +184,7 @@ export function sponsorAd(state, brandId, isNew = false) {
   const p = state.player;
   const slogan = (AD_SLOGANS[b.cat] || ((bn) => `**${bn}**. Escolha de campeões.`))(b.name, p.name);
   addNews(state, 'anuncio', isNew ? `${b.name} × ${p.name}` : b.name,
-    `${slogan}${isNew ? `\n\n${p.name} é o novo rosto da ${b.name}.` : ''}`);
+    `${slogan}${isNew ? `\n\n${p.name} é o novo rosto da ${b.name}.` : ''}`, { brandId: b.id });
 }
 
 export function seasonEndNews(state) {

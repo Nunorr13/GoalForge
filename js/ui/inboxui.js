@@ -7,6 +7,9 @@ import { repairItem } from '../shop.js';
 import { acceptAgent, acceptFirstTeam } from '../career.js';
 import { AGENTS } from '../data/content.js';
 import { money } from '../utils.js';
+import { brandLogo } from './logos.js';
+
+const mailIcon = (m, size) => (m.kind === 'sponsor' && m.data?.brandId ? brandLogo(m.data.brandId, size) : '') || KIND_ICON[m.kind] || '✉️';
 
 // Texto com **destaques** e quebras de parágrafo; valores em € são destacados automaticamente.
 export function richText(text) {
@@ -21,7 +24,7 @@ const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().rep
 
 const EVENT_SENDERS = {
   entrevista: 'Gabinete de Imprensa', critica: 'Assessoria de Comunicação', festa: 'Colega de equipa',
-  caridade: 'Associação Pequenos Craques', lenda: 'Antigo internacional',
+  caridade: 'Associação Pequenos Craques', lenda: 'Antigo internacional', interview: 'Sala de Imprensa',
 };
 
 export function senderOf(m) {
@@ -92,7 +95,7 @@ function emailHtml(s, m) {
     <header>
       <h2>${h(m.title)}</h2>
       <div class="email-meta">
-        <div class="mail-avatar">${KIND_ICON[m.kind] || '✉️'}</div>
+        <div class="mail-avatar">${mailIcon(m, 40)}</div>
         <div class="col" style="gap:2px">
           <span><b>${h(from)}</b> <span class="muted">&lt;${addressOf(m)}&gt;</span></span>
           <span class="tiny muted">Para: ${h(p.name)} &lt;${slug(p.name)}@mail.goalforge&gt;</span>
@@ -130,7 +133,7 @@ export function inboxTab(s) {
       </div>
       <div class="mail-items">
         ${list.map((m) => `<button class="mail-item ${m === sel ? 'sel' : ''} ${m.read ? '' : 'unread'}" data-action="msg-open" data-id="${m.id}">
-          <span class="mail-ico">${KIND_ICON[m.kind] || '✉️'}</span>
+          <span class="mail-ico">${mailIcon(m, 26)}</span>
           <span class="col mail-txt">
             <span class="row between"><b class="ellipsis">${h(senderOf(m))}</b><span class="tiny muted">J${m.week + 1}</span></span>
             <span class="ellipsis small">${h(m.title)}</span>
