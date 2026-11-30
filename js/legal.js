@@ -2,6 +2,7 @@
 import { itemDef } from './data/shop.js';
 import { CLUBS } from './data/leagues.js';
 import { inbox } from './inbox.js';
+import { addTrait } from './playstyle.js';
 import { addNews } from './news.js';
 import { money, shuffle, clamp, chance } from './utils.js';
 
@@ -128,6 +129,7 @@ export function answerCourt(state, msg, optId) {
   const weeks = clamp(Math.round(2 + debt.left / 15000), 2, 30);
   const club = p.contract.clubId;
   p.prison = { weeks, total: weeks, clubId: club };
+  addTrait(p, 'prison');
   p.blacklist = [...new Set([...(p.blacklist || []), club])];
   p.contract.endYear = state.world.year - 1; // contrato rescindido
   p.reputation = clamp(p.reputation - 15, 0, 100);

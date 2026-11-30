@@ -171,7 +171,7 @@ export function shopWeekly(state) {
     x.broken = true;
     x.repairCost = Math.max(300, Math.round(((x.paid || d.price) * rand(0.04, 0.1)) / 10) * 10);
     inbox(state, `Avaria: ${d.name}`,
-      `O teu **${d.name}** deu entrada na oficina. Enquanto não for reparado **não conta para o teu estilo**. Orçamento da reparação: **${money(x.repairCost)}**.`,
+      `O teu **${d.name}** deu entrada na oficina. Enquanto não for reparado **não conta para o teu carisma**. Orçamento da reparação: **${money(x.repairCost)}**.`,
       'repair', { uid: x.uid }, 'Oficina Mecânica Central');
   }
   // sem dinheiro: o aluguer ou contrato mais caro é cancelado por falta de pagamento

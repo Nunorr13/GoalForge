@@ -6,7 +6,8 @@ import { ovr, initialAttrs, effects, style, weeklyUpkeep, ageSeason, addXp } fro
 import { form } from './match.js';
 import { clamp, rand, randInt, chance, pick, poisson, uid, money, avg, shuffle } from './utils.js';
 import { inbox, blockingMessage } from './inbox.js';
-import { countInterviewGame, maybeInterview, resolveInterview } from './interviews.js';
+import { countInterviewGame, maybeInterview, resolveInterview, gameImportance } from './interviews.js';
+import { addTrait } from './playstyle.js';
 import { ensureShop, shopWeekly, refreshShop } from './shop.js';
 import { weeklyNews, seasonEndNews, windowNews, isDerby, sponsorAd, addNews } from './news.js';
 import { simulateCompsWeek, finishComps, compInfo, createSummer, finishSummer, summerComp, advanceSummer, calledUp, nationOf, userFixturesThisWeek, EURO_DEFS, CUP_DEFS, NAT_DEFS } from './comps.js';
@@ -227,7 +228,7 @@ export function askAgentForOffers(state) {
 export function negotiate(state, offer) {
   const agent = agentOf(state.player);
   offer.negotiated = true;
-  const ok = chance(0.3 + agent.level * 0.11);
+  const ok = chance(0.3 + agent.level * 0.06);
   if (ok) {
     const idx = ROLE_ORDER.indexOf(offer.role);
     if (chance(0.35) && idx < ROLE_ORDER.length - 1 && idx >= 1) {
@@ -239,7 +240,7 @@ export function negotiate(state, offer) {
     offer.signingBonus = Math.round(offer.signingBonus * 1.3 / 100) * 100;
     return { result: 'ok', text: 'O teu agente conseguiu melhorar o salário e o prémio de assinatura.' };
   }
-  if (chance(0.3 - agent.level * 0.04)) return { result: 'withdrawn', text: 'O clube não gostou das exigências e retirou a proposta.' };
+  if (chance(0.3 - agent.level * 0.022)) return { result: 'withdrawn', text: 'O clube não gostou das exigências e retirou a proposta.' };
   return { result: 'same', text: 'O clube manteve a proposta original.' };
 }
 
@@ -307,7 +308,7 @@ export function updateReputation(state, match) {
   if (group !== 'ATA') target += match.stats.tackles * 0.8 + match.stats.keyPasses * 1.5 + match.stats.aerials * 0.5;
   // dérbis contam mais para a reputação e a dobrar para os adeptos
   const derby = isDerby(match.fx.h, match.fx.a);
-  const w = 0.06 * clamp(match.minutesPlayed / 90, 0.3, 1) * (derby ? 1.5 : 1) * stage * (p.captain ? 1.15 : 1);
+  const w = 0.051 * clamp(match.minutesPlayed / 90, 0.3, 1) * (derby ? 1.5 : 1) * stage * (p.captain ? 1.15 : 1);
   p.reputation = clamp(p.reputation + (target - p.reputation) * w, 0, 100);
   p.fans = clamp(p.fans + ((match.rating - 6.5) * 1.5 + match.stats.goals) * (derby ? 2 : 1), 0, 100);
   return p.reputation - before;
@@ -378,9 +379,9 @@ export function resolveCoach(state, msg, optId) {
     if (optId === 'aceito') { p.contract.role = d.newRole; p.coachRelation = clamp(p.coachRelation + 5, 0, 100); text = 'O treinador aprecia a atitude. Relação melhorou.'; }
     else if (optId === 'discordo') {
       if (chance(0.35 + (p.coachRelation - 50) / 100)) { p.trialGames = 3; text = 'O treinador cede: vais ser titular nos próximos 3 jogos. Aproveita!'; }
-      else { p.contract.role = d.newRole; p.coachRelation = clamp(p.coachRelation - 10, 0, 100); text = 'O treinador não gostou. Papel reduzido e relação piorou.'; }
+      else { addTrait(p, 'clashes'); p.contract.role = d.newRole; p.coachRelation = clamp(p.coachRelation - 10, 0, 100); text = 'O treinador não gostou. Papel reduzido e relação piorou.'; }
     } else {
-      p.contract.role = d.newRole; p.transferRequest = true; p.coachRelation = clamp(p.coachRelation - 15, 0, 100);
+      addTrait(p, 'clashes'); p.contract.role = d.newRole; p.transferRequest = true; p.coachRelation = clamp(p.coachRelation - 15, 0, 100);
       p.fans = clamp(p.fans - 6, 0, 100);
       text = 'Pedido de transferência feito. Mais clubes vão saber que estás disponível, mas os adeptos não gostaram.';
     }
@@ -422,7 +423,7 @@ const EVENTS = {
     title: 'Convite para uma festa',
     body: () => 'Um colega convida-te para uma festa exclusiva esta semana. Vai estar muita gente conhecida.',
     options: [
-      { id: 'ir', label: 'Ir à festa (-25 energia, +estilo/fama)' },
+      { id: 'ir', label: 'Ir à festa (-25 energia, +carisma/fama)' },
       { id: 'recusar', label: 'Recusar e descansar.' },
     ],
   },
@@ -472,7 +473,7 @@ export function resolveEvent(state, msg, optId) {
     case 'entrevista':
       if (optId === 'humilde') { r('coachRelation', 3); r('fans', 3); t = 'O balneário e os adeptos adoraram a humildade.'; }
       else if (optId === 'confiante') { r('reputation', 1.5); t = 'A frase correu o país. A tua reputação subiu.'; }
-      else { r('reputation', 2.5); r('coachRelation', -8); r('fans', -2); t = 'Manchetes por todo o lado... o treinador não achou graça.'; }
+      else { addTrait(p, 'clashes'); r('reputation', 2.5); r('coachRelation', -8); r('fans', -2); t = 'Manchetes por todo o lado... o treinador não achou graça.'; }
       break;
     case 'critica':
       if (optId === 'ignorar') { r('coachRelation', 2); t = 'Postura profissional. O treinador gostou.'; }
@@ -480,15 +481,16 @@ export function resolveEvent(state, msg, optId) {
       else { r('fans', -4); r('coachRelation', -3); t = 'A resposta piorou as coisas.'; }
       break;
     case 'festa':
-      if (optId === 'ir') { p.energy = clamp(p.energy - 25, 0, 100); r('reputation', 0.8); r('coachRelation', -2); t = 'Noite memorável... e cansativa.'; }
+      if (optId === 'ir') { addTrait(p, 'parties'); p.energy = clamp(p.energy - 25, 0, 100); r('reputation', 0.8); r('coachRelation', -2); t = 'Noite memorável... e cansativa.'; }
       else { p.energy = clamp(p.energy + 5, 0, 100); t = 'Ficaste em casa a descansar.'; }
       break;
     case 'caridade':
-      if (optId === 'doar') { p.money -= msg.data.amount; r('fans', 6); r('reputation', 1.2); t = 'O gesto foi noticiado. Os adeptos adoram-te.'; }
+      if (optId === 'doar') { addTrait(p, 'charity'); p.money -= msg.data.amount; r('fans', 6); r('reputation', 1.2); t = 'O gesto foi noticiado. Os adeptos adoram-te.'; }
       else t = 'Ficou para outra altura.';
       break;
     case 'fixing':
       if (optId === 'aceitar') {
+        addTrait(p, 'fixing');
         p.money += msg.data.amount;
         state.fixing = { amount: msg.data.amount };
         t = 'Aceitaste. O dinheiro já está na tua conta... e no próximo jogo vais ter de "facilitar". Espero que ninguém repare.';
@@ -749,6 +751,10 @@ export function afterGame(state, match) {
   }
   if (match.fx.kind === 'league') state.weekLeague = { h: match.fx.h, a: match.fx.a };
   derbyHero(state, match);
+  if (!match.national && match.rating !== null) {
+    if (match.stats.red) addTrait(p, 'reds');
+    if (match.stats.goals && gameImportance(match.fx) >= 2.5) addTrait(p, 'bigGoals', match.stats.goals);
+  }
   countInterviewGame(state, match);
   state.lastMatch = summarizeMatch(match, { repDelta });
   state.lastGameRef = match;
@@ -857,6 +863,7 @@ export function endWeek(state) {
   if (w % 4 === 3) { maybeSponsorOffer(state); checkSponsorReputation(state); }
   if (w % 3 === 1) maybeAgentApproach(state);
   if (w % 3 === 2 && !B_PARENT[p.contract.clubId]) checkCaptaincy(state);
+  if (p.captain) addTrait(p, 'captainWeeks');
   maybeFirstTeamCall(state);
   maybeFixingApproach(state);
 
@@ -1103,9 +1110,18 @@ function maybeAgentApproach(state) {
   const cur = agentOf(p);
   if (state.inbox.some((m) => m.kind === 'agent' && !m.resolved)) return;
   p.agentContacts = p.agentContacts || {};
+  p.agentWatch = p.agentWatch || {};
   const candidates = AGENTS.filter((a) => a.level > cur.level && p.reputation >= a.minRep - 5 && p.agentContacts[a.id] !== state.world.year);
-  if (!candidates.length || !chance(0.3)) return;
+  if (!candidates.length) return;
   const a = candidates.sort((x, y) => y.level - x.level)[0];
+  // os agentes não se apresentam logo: primeiro há só o rumor de que alguém está atento
+  if (!p.agentWatch[a.id]) {
+    if (!chance(0.5)) return;
+    p.agentWatch[a.id] = state.world.week + state.world.year * 100;
+    inbox(state, '👀 Um agente está de olho em ti', `Ouvi dizer que **um agente** tem andado a ver os teus jogos e a fazer perguntas sobre ti. Não sei quem é, mas se continuares assim é provável que te contacte em breve com uma proposta de representação.`, 'info', null, 'Rumores do mercado');
+    return;
+  }
+  if (!chance(0.3)) return;
   p.agentContacts[a.id] = state.world.year;
   const commission = clamp(a.commission + randInt(-1, 1) / 100, 0.02, 0.25);
   const years = randInt(2, 4);

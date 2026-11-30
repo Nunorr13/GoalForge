@@ -10,7 +10,7 @@ export const SHOP_CATS = {
   car: { name: 'Carros', icon: '🚗', slot: true },
   house: { name: 'Casa', icon: '🏠', slot: true },
   staff: { name: 'Staff pessoal', icon: '🧑‍⚕️', hireOnly: true },
-  style: { name: 'Estilo e luxo', icon: '⌚' },
+  style: { name: 'Luxo e carisma', icon: '⌚' },
   tech: { name: 'Tecnologia e lazer', icon: '🎮' },
 };
 
@@ -103,7 +103,7 @@ export const EFFECT_LABELS = {
   recovery: (v) => `+${v} energia/dia`,
   injury: (v) => `${Math.round(v * 100)}% risco de lesão`,
   injuryHeal: () => 'lesões curam mais depressa',
-  style: (v) => `+${v} estilo`,
+  style: (v) => `+${v} carisma`,
   sponsor: (v) => `+${Math.round(v * 100)}% propostas de patrocínio`,
 };
 

@@ -11,6 +11,7 @@ import { ensureComps } from './season.js';
 import { simulateCompsWeek } from './comps.js';
 import { applyTheme } from './ui/theme.js';
 import { checkCelebrations } from './ui/fx.js';
+import { applyCustomNames } from './names.js';
 
 const root = document.getElementById('app');
 
@@ -62,7 +63,13 @@ document.addEventListener('input', (e) => {
   if (el) runAction(el.dataset.input, el, e);
 });
 
+applyCustomNames(); // nomes personalizados (antes de qualquer render)
 app.state = load();
+if (app.state) applyCustomNames(app.state.world);
 if (app.state) { ensurePlayer(app.state.player); ensureShop(app.state); ensureSquads(app.state.world); ensureComps(app.state.world, simulateCompsWeek); }
 render();
 checkBlocking();
+{
+  const msg = sessionStorage.getItem('goalforge-names-msg');
+  if (msg) { sessionStorage.removeItem('goalforge-names-msg'); import('./ui/app.js').then(({ toast }) => toast(msg)); }
+}
