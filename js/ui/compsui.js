@@ -1,12 +1,12 @@
 // Separador Competições: lista à esquerda (ligas, taças, Europa, seleções, prémios) e detalhe à direita.
-import { app, register, h, badge, clubName } from './app.js';
+import { app, register, h, badge, clubName, openModal } from './app.js';
 import { LEAGUES, PROMOTION } from '../data/leagues.js';
 import { CUP_DEFS, SUPER_DEFS, EURO_DEFS, NAT_DEFS, COMING_SOON, groupStandings, compInfo, nationOf } from '../comps.js';
 import { standings, findFixture, seasonLabel } from '../season.js';
 import { compLeaders } from '../stats.js';
 import { AWARDS } from '../awards.js';
 import { getTeam } from '../data/nations.js';
-import { mapSvg, MAP_COUNTRIES, countryOfLeague } from './mapui.js';
+import { mapSvg, MAP_COUNTRIES, countryOfLeague, INTL_REGIONS } from './mapui.js';
 
 const POS_SHORT = { GR: 'GR', PL: 'PL', EXT: 'EXT', MO: 'MO', MC: 'MC', DC: 'DC', LAT: 'LAT' };
 
@@ -51,13 +51,43 @@ function lastSeasonLeague(s, lid) {
   if (!rows) return null;
   const myClub = s.player.contract.clubId;
   const L = ls.leaders[lid] || { goals: [], assists: [], cleanSheets: [], average: [], minApps: 0 };
-  return `<div class="card" style="overflow:auto">
+  return `<div class="card has-info" style="overflow:auto">${infoBtn(lid)}
       <h2>${leagueIcon(lid)} ${h(compInfo(lid).name)} <span class="muted small">classificação final ${seasonLabel(ls.year)}</span></h2>
       <p class="tiny muted">Estás no defeso: a nova época ainda não começou, por isso vês a classificação final da época passada.</p>
       <table><thead><tr><th>#</th><th>Clube</th><th class="num">J</th><th class="num">V</th><th class="num">E</th><th class="num">D</th><th class="num">GM</th><th class="num">GS</th><th class="num">DG</th><th class="num">Pts</th></tr></thead>
       <tbody>${rows.map((r, i) => `<tr class="${r.id === myClub ? 'me' : ''}"><td>${i + 1}${i === 0 ? ' 🏆' : ''}</td><td>${badge(r.id, 18)} ${h(clubName(r.id))}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td><td class="num">${r.gf}</td><td class="num">${r.ga}</td><td class="num">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="num"><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>
     </div>
     ${leadersFrom(L, `Estatísticas finais ${seasonLabel(ls.year)}`)}`;
+}
+
+// Botão ℹ️: histórico de todas as épocas (top 3 da liga / pódio da taça)
+const infoBtn = (id) => `<button class="info-btn" data-action="comp-history" data-id="${id}" title="Histórico: top 3 de todas as épocas" aria-label="Ver histórico">i</button>`;
+
+function historyModal(s, id) {
+  const list = (s.world.compHistory?.[id] || []).slice().sort((a, b) => b.year - a.year);
+  const info = compInfo(id);
+  const p = s.player;
+  // clube do jogador em cada época (para destacar)
+  const myClubs = {};
+  for (const x of p.history || []) (myClubs[x.year] = myClubs[x.year] || new Set()).add(x.clubId);
+  (myClubs[s.world.year] = myClubs[s.world.year] || new Set()).add(p.contract.clubId);
+  const nat = nationOf(s);
+  const isLeague = LEAGUES.some((l) => l.id === id);
+  const cell = (tid, y, extra = '') => {
+    if (!tid) return '<td class="muted">—</td>';
+    const mine = myClubs[y]?.has(tid) || tid === nat;
+    return `<td class="${mine ? 'hist-me' : ''}">${badge(tid, 16)} ${h(clubName(tid))}${extra}${mine ? ' <span class="pill g tiny">Tu</span>' : ''}</td>`;
+  };
+  const rows = list.map((e) => {
+    const mineRow = e.top.some((t) => t && (myClubs[e.year]?.has(t) || t === nat)) || (e.semis || []).some((t) => myClubs[e.year]?.has(t) || t === nat);
+    const third = isLeague ? cell(e.top[2], e.year, e.pts ? ` <span class="tiny muted">${e.pts[2]} pts</span>` : '')
+      : `<td>${(e.semis || []).map((t) => `${badge(t, 14)} ${h(clubName(t))}${myClubs[e.year]?.has(t) || t === nat ? ' <span class="pill g tiny">Tu</span>' : ''}`).join('<br>') || '<span class="muted">—</span>'}</td>`;
+    return `<tr class="${mineRow ? 'me' : ''}"><td>${seasonLabel(e.year)}</td>${cell(e.top[0], e.year, isLeague && e.pts ? ` <span class="tiny muted">${e.pts[0]} pts</span>` : '')}${cell(e.top[1], e.year, isLeague && e.pts ? ` <span class="tiny muted">${e.pts[1]} pts</span>` : '')}${third}</tr>`;
+  }).join('');
+  openModal(`<div class="row between"><h2>${info.icon} ${h(info.name)} · histórico</h2><button class="btn sm" data-action="close-modal">✕</button></div>
+    ${list.length ? `<div style="overflow:auto"><table><thead><tr><th>Época</th><th>🥇 ${isLeague ? 'Campeão' : 'Vencedor'}</th><th>🥈 ${isLeague ? '2.º lugar' : 'Finalista'}</th><th>🥉 ${isLeague ? '3.º lugar' : 'Meias-finais'}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="tiny muted">Linhas destacadas: épocas em que o teu clube (ou a tua seleção) ficou no pódio.</p>`
+    : '<p class="muted">Ainda não há épocas terminadas desta competição. O histórico começa a ser guardado no fim de cada época.</p>'}`, 'wide');
 }
 
 function leagueDetail(s, lid) {
@@ -77,7 +107,7 @@ function leagueDetail(s, lid) {
   };
   const upcoming = [];
   if (w.clubLeague[myClub] === lid) for (let r = w.week; r < Math.min(w.week + 5, league.fixtures.length); r++) { const f = findFixture(w, myClub, r); if (f) upcoming.push({ r, ...f }); }
-  return `<div class="card" style="overflow:auto">
+  return `<div class="card has-info" style="overflow:auto">${infoBtn(lid)}
       <h2>${leagueIcon(lid)} ${h(compInfo(lid).name)} <span class="muted small">${seasonLabel(w.year)}</span></h2>
       <table><thead><tr><th>#</th><th>Clube</th><th class="num">J</th><th class="num">V</th><th class="num">E</th><th class="num">D</th><th class="num">GM</th><th class="num">GS</th><th class="num">DG</th><th class="num">Pts</th><th class="num">Força</th></tr></thead>
       <tbody>${st.map((r, i) => `<tr class="${r.id === myClub ? 'me' : ''}"><td class="${zone(i)}">${i + 1}</td><td>${badge(r.id, 18)} ${h(clubName(r.id))}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td><td class="num">${r.gf}</td><td class="num">${r.ga}</td><td class="num">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="num"><b>${r.pts}</b></td><td class="num muted">${Math.round(w.clubRating[r.id])}</td></tr>`).join('')}</tbody></table>
@@ -102,26 +132,28 @@ function groupTable(g, highlight) {
 function tieHtml(t, highlight) {
   const mine = highlight.includes(t.h) || highlight.includes(t.a);
   const side = (id, win) => `<span class="${win ? 'tie-win' : ''}">${badge(id, 14)} ${h(clubName(id))}</span>`;
-  return `<div class="tie ${mine ? 'mine' : ''}">${side(t.h, t.winner === t.h)}<b class="tie-score">${t.played ? `${t.gh}-${t.ga}${t.pens ? ' <span class="tiny">(g.p.)</span>' : ''}` : 'vs'}</b>${side(t.a, t.winner === t.a)}</div>`;
+  const legs = t.leg1 ? `<span class="tiny muted tie-legs">1.ª mão ${t.leg1.gh}-${t.leg1.ga}${t.leg2 ? ` · 2.ª mão ${t.leg2.ga}-${t.leg2.gh}` : ''}${t.played ? ' · agregado' : ''}</span>` : '';
+  const score = t.played ? `${t.gh}-${t.ga}${t.pens ? ' <span class="tiny">(g.p.)</span>' : ''}` : t.leg1 ? `${t.leg1.gh}-${t.leg1.ga}` : 'vs';
+  return `<div class="tie ${mine ? 'mine' : ''}">${side(t.h, t.winner === t.h)}<b class="tie-score">${score}${legs}</b>${side(t.a, t.winner === t.a)}</div>`;
 }
 
 function cupDetail(s, compId) {
   const w = s.world;
   const c = w.comps?.[compId];
   const info = compInfo(compId);
-  if (!c) return `<div class="card"><h2>${info.icon} ${h(info.name)}</h2><p class="muted">Ainda não há edição desta competição.</p></div>`;
+  if (!c) return `<div class="card has-info">${infoBtn(compId)}<h2>${info.icon} ${h(info.name)}</h2><p class="muted">Ainda não há edição desta competição.</p></div>`;
   const highlight = [s.player.contract.clubId, nationOf(s)];
   const prev = s.world.lastSeason?.champions?.[compId];
   const status = c.champion ? `🏆 Vencedor: <b>${h(clubName(c.champion))}</b>`
     : c.rounds && c.rounds.length ? `Fase atual: <b>${h(c.rounds[c.rounds.length - 1].name)}</b>` : c.groups ? 'Fase de grupos' : '';
-  const weeks = (c.summer ? [] : [...(c.groupWeeks || []), ...((c.rounds || []).map((r) => r.week))]).filter((x) => x >= w.week);
-  return `<div class="card"><h2>${info.icon} ${h(c.name)} <span class="muted small">${c.summer ? 'verão' : seasonLabel(w.year)}</span></h2>
+  const weeks = (c.summer ? [] : [...(c.groupWeeks || []), ...((c.rounds || []).flatMap((r) => (r.week2 != null ? [r.week, r.week2] : [r.week])))]).filter((x) => x >= w.week);
+  return `<div class="card has-info">${c.type === 'friendly' ? '' : infoBtn(compId)}<h2>${info.icon} ${h(c.name)} <span class="muted small">${c.summer ? 'verão' : seasonLabel(w.year)}</span></h2>
       <p>${status}${!c.champion && weeks.length ? ` · próximo jogo na jornada ${Math.min(...weeks) + 1}` : ''}${c.summer ? ' · torneio de verão (jogado antes da nova época)' : ''}</p>
       ${prev && !c.summer ? `<p class="small muted">Vencedor da época passada (${seasonLabel(s.world.lastSeason.year)}): ${badge(prev, 14)} <b>${h(clubName(prev))}</b></p>` : ''}
       ${c.waiting && c.waiting.length && c.rounds.length === 1 ? `<p class="tiny muted">${c.waiting.length} equipas entram diretamente na ronda seguinte.</p>` : ''}
     </div>
     ${c.groups ? `<div class="grid groups-grid" style="margin-top:12px">${c.groups.map((g) => groupTable(g, highlight)).join('')}</div>` : ''}
-    ${(c.rounds || []).slice().reverse().map((r) => `<div class="card" style="margin-top:12px"><h3>${h(r.name)}${r.week < 100 ? ` <span class="tiny muted">· jornada ${r.week + 1}</span>` : ''}</h3><div class="ties">${r.ties.map((t) => tieHtml(t, highlight)).join('')}</div></div>`).join('')}
+    ${(c.rounds || []).slice().reverse().map((r) => `<div class="card" style="margin-top:12px"><h3>${h(r.name)}${r.week < 100 ? ` <span class="tiny muted">· ${r.legs === 2 ? `duas mãos: jornadas ${r.week + 1} e ${r.week2 + 1}` : `jornada ${r.week + 1}`}</span>` : ''}</h3><div class="ties">${r.ties.map((t) => tieHtml(t, highlight)).join('')}</div></div>`).join('')}
     ${c.type === 'friendly' ? `<div class="card" style="margin-top:12px"><h3>Jogos</h3>${(c.games || []).slice(-20).reverse().map((g) => tieHtml({ ...g, played: true, winner: g.gh > g.ga ? g.h : g.ga > g.gh ? g.a : null }, highlight)).join('') || '<p class="muted small">Ainda sem jogos.</p>'}</div>` : ''}
     ${leadersHtml(s, compId)}`;
 }
@@ -146,10 +178,12 @@ function regionItems(s, region) {
   const nat = nationOf(s);
   const inComp = (c) => c && (c.teams || []).includes(club);
   const outOf = (c) => c && inComp(c) && eliminated(c, club);
-  if (region === 'intl') {
-    const natComps = Object.values(w.comps || {}).filter((c) => c.national && c.type !== 'friendly');
+  const intl = INTL_REGIONS.find((r) => r.id === region);
+  if (intl) {
+    // competições continentais da região; as seleções europeias ficam na Europa; amigáveis, prémios e Mundial em todas
+    const natComps = intl.region === 'eu' ? Object.values(w.comps || {}).filter((c) => c.national && c.type !== 'friendly') : [];
     return [
-      ...EURO_DEFS.map((c) => ({ id: c.id, icon: c.icon, label: c.name, mine: inComp(w.comps?.[c.id]), out: outOf(w.comps?.[c.id]) })),
+      ...EURO_DEFS.filter((c) => (c.region || 'eu') === intl.region).map((c) => ({ id: c.id, icon: c.icon, label: c.name, mine: inComp(w.comps?.[c.id]), out: outOf(w.comps?.[c.id]) })),
       ...natComps.map((c) => ({ id: c.id, icon: NAT_DEFS[c.id]?.icon || '🏳️', label: c.name, mine: (c.teams || []).includes(nat) })),
       { id: 'nat_friendly', icon: NAT_DEFS.nat_friendly.icon, label: NAT_DEFS.nat_friendly.name, mine: (w.comps?.nat_friendly?.games || []).some((g) => g.h === nat || g.a === nat) },
       { id: 'awards', icon: '🏆', label: "Bola d'Ouro e prémios" },
@@ -177,10 +211,12 @@ export function compsTab(s) {
   if (sel.id === 'awards') detail = awardsDetail(s);
   else if (LEAGUES.some((l) => l.id === sel.id)) detail = leagueDetail(s, sel.id);
   else detail = cupDetail(s, sel.id);
-  const title = region === 'intl' ? '🌍 Internacional' : MAP_COUNTRIES.find((c) => c.id === region)?.name;
+  const intl = INTL_REGIONS.find((r) => r.id === region);
+  const title = intl ? `${intl.icon} ${intl.label}` : MAP_COUNTRIES.find((c) => c.id === region)?.name;
   return `<div class="comps-map">
-    <div class="card map-card">${mapSvg({ selected: region === 'intl' ? null : region, mine: myCountry, intl: region === 'intl' })}
-      <p class="tiny muted">Clica num país para ver as ligas, a taça e a supertaça, ou em <b>🌍 Internacional</b> para as competições europeias, seleções e prémios. ⚽ = o país onde jogas.</p>
+    <div class="card map-card">${mapSvg({ selected: intl ? null : region, mine: myCountry })}
+      <div class="intl-buttons">${INTL_REGIONS.map((r) => `<button class="btn intl-btn ${region === r.id ? 'sel' : ''}" data-action="map-country" data-id="${r.id}">${r.icon} ${r.label}</button>`).join('')}</div>
+      <p class="tiny muted">Clica num país para ver as ligas, a taça e a supertaça, ou num dos botões para as competições continentais (Europa, América do Sul e América do Norte), seleções e prémios. ⚽ = o país onde jogas.</p>
     </div>
     <div class="comp-chips"><b class="chips-title">${h(title || '')}</b>${items.map((i) => `<button class="chip ${i.id === sel.id ? 'sel' : ''} ${i.soon ? 'soon' : ''}" ${i.soon ? 'disabled' : `data-action="comp-open" data-id="${i.id}"`}>${i.icon} ${h(i.label)}${i.soon ? ' <span class="pill tiny">Em breve</span>' : i.mine ? ` <span class="pill ${i.out ? '' : 'g'} tiny">${i.out ? 'Eliminado' : 'Tu'}</span>` : ''}</button>`).join('')}</div>
     <section class="comp-detail">${detail}</section>
@@ -189,5 +225,6 @@ export function compsTab(s) {
 
 register({
   'comp-open': (d) => { app.ui.comp = d.id; app.render(); },
+  'comp-history': (d) => historyModal(app.state, d.id),
   'map-country': (d) => { app.ui.country = d.id; app.ui.comp = null; app.render(); },
 });

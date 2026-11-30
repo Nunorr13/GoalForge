@@ -12,7 +12,7 @@ export const CUP_DEFS = [
   { id: 'cup_pt', name: 'Taça Lusa', flag: '🇵🇹', leagues: ['pt1', 'pt2', 'pt3'] },
   { id: 'cup_eng', name: 'Taça Britânica', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', leagues: ['eng', 'eng2'] },
   { id: 'cup_esp', name: 'Taça Espanhola', flag: '🇪🇸', leagues: ['esp', 'esp2'] },
-  { id: 'cup_ita', name: 'Taça Italiana', flag: '🇮🇹', leagues: ['ita'] },
+  { id: 'cup_ita', name: 'Taça Italiana', flag: '🇮🇹', leagues: ['ita', 'ita2'] },
   { id: 'cup_ger', name: 'Taça Alemã', flag: '🇩🇪', leagues: ['ger', 'ger2'] },
   { id: 'cup_fra', name: 'Taça Francesa', flag: '🇫🇷', leagues: ['fra'] },
   { id: 'cup_ned', name: 'Taça Holandesa', flag: '🇳🇱', leagues: ['ned'] },
@@ -26,16 +26,30 @@ export const CUP_DEFS = [
   { id: 'cup_pol', name: 'Taça Polaca', flag: '🇵🇱', leagues: ['pol'] },
   { id: 'cup_irl', name: 'Taça Irlandesa', flag: '🇮🇪', leagues: ['irl'] },
   { id: 'cup_usa', name: 'Taça dos Estados Unidos', flag: '🇺🇸', leagues: ['usa'] },
+  { id: 'cup_tur', name: 'Taça Turca', flag: '🇹🇷', leagues: ['tur'] },
+  { id: 'cup_gre', name: 'Taça Grega', flag: '🇬🇷', leagues: ['gre'] },
+  { id: 'cup_nor', name: 'Taça Norueguesa', flag: '🇳🇴', leagues: ['nor'] },
+  { id: 'cup_swe', name: 'Taça Sueca', flag: '🇸🇪', leagues: ['swe'] },
+  { id: 'cup_mex', name: 'Taça Mexicana', flag: '🇲🇽', leagues: ['mex'] },
+  { id: 'cup_col', name: 'Taça Colombiana', flag: '🇨🇴', leagues: ['col'] },
+  { id: 'cup_can', name: 'Taça Canadiana', flag: '🇨🇦', leagues: ['can'] },
 ];
 
 // Supertaças: 1.º jogo da época, campeão da liga x vencedor da taça (se for o mesmo, joga o finalista vencido da taça)
 export const SUPER_DEFS = CUP_DEFS.map((c) => ({ id: c.id.replace('cup_', 'sup_'), cupId: c.id, name: c.name.replace('Taça', 'Supertaça'), flag: c.flag, league: c.leagues[0] }));
 
+// Competições continentais (região: eu = Europa, sa = América do Sul, na = América do Norte).
+// Europa: 32 equipas (8 grupos), oitavos/quartos/meias a duas mãos. Libertadores e CONCACAF: 16 equipas, quartos e meias a duas mãos.
+export const EURO_KO_2LEGS = [[16, 19], [21, 22], [24, 25], 29];
+export const CONT_KO_2LEGS = [[21, 22], [24, 25], 29];
 export const EURO_DEFS = [
-  { id: 'eu1', name: 'Liga Elite Europeia', icon: '⭐', tier: 1, repBase: 70, alloc: { eng: 3, esp: 3, ita: 2, ger: 2, fra: 2, pt1: 2, ned: 1, bel: 1 } },
-  { id: 'eu2', name: 'Taça da Europa', icon: '🟠', tier: 2, repBase: 58, alloc: { eng: 2, esp: 2, ita: 2, ger: 2, fra: 2, pt1: 2, ned: 1, bel: 1, sco: 1, sui: 1 } },
-  { id: 'eu3', name: 'Troféu Continental', icon: '🟢', tier: 3, repBase: 50, alloc: { eng: 1, esp: 1, ita: 1, ger: 1, fra: 1, pt1: 1, ned: 2, bel: 2, sco: 1, sui: 1, cze: 1, den: 1, pol: 1, irl: 1 } },
+  { id: 'eu1', region: 'eu', name: 'Liga Elite Europeia', icon: '⭐', tier: 1, repBase: 70, alloc: { eng: 4, esp: 4, ita: 4, ger: 4, fra: 3, pt1: 3, ned: 2, bel: 2, tur: 2, sco: 1, gre: 1, sui: 1, cze: 1 } },
+  { id: 'eu2', region: 'eu', name: 'Taça da Europa', icon: '🟠', tier: 2, repBase: 58, alloc: { eng: 2, esp: 2, ita: 2, ger: 2, fra: 2, pt1: 2, ned: 2, bel: 2, tur: 2, gre: 2, sco: 2, sui: 2, cze: 1, den: 2, pol: 2, nor: 1, swe: 1, irl: 1 } },
+  { id: 'eu3', region: 'eu', name: 'Troféu Continental', icon: '🟢', tier: 3, repBase: 50, alloc: { eng: 1, esp: 1, ita: 1, ger: 1, fra: 2, pt1: 2, ned: 2, bel: 2, tur: 2, gre: 2, sco: 2, sui: 2, cze: 2, den: 2, pol: 2, nor: 2, swe: 2, irl: 2 } },
+  { id: 'sa1', region: 'sa', name: 'Taça dos Libertadores', icon: '🏆', tier: 1, repBase: 60, koWeeks: CONT_KO_2LEGS, alloc: { bra: 6, arg: 6, col: 4 } },
+  { id: 'na1', region: 'na', name: 'Taça dos Campeões da América do Norte', icon: '🦅', tier: 2, repBase: 50, koWeeks: CONT_KO_2LEGS, alloc: { mex: 7, usa: 6, can: 3 } },
 ];
+export const REGION_LABEL = { eu: 'Competições europeias', sa: 'Competições sul-americanas', na: 'Competições norte-americanas' };
 
 export const NAT_DEFS = {
   nat_league: { id: 'nat_league', name: 'Liga das Seleções', icon: '🛡️' },
@@ -46,7 +60,6 @@ export const NAT_DEFS = {
 
 export const COMING_SOON = [
   { id: 'mundial', name: 'Mundial', icon: '🌍' },
-  { id: 'libertadores', name: 'Libertadores', icon: '🌎' },
 ];
 
 export const CUP_WEEKS = [3, 7, 12, 18, 23, 28];
@@ -172,7 +185,7 @@ export function setupComps(world) {
   for (const def of CUP_DEFS) comps[def.id] = makeCup(world, def);
   for (const def of SUPER_DEFS) { const sc = makeSuperCup(world, def); if (sc) comps[def.id] = sc; }
   const q = euroQualifiers(world);
-  for (const def of EURO_DEFS) comps[def.id] = makeGroupComp(world, def.id, def.name, 'euro', q[def.id], 4, EURO_GROUP_WEEKS, EURO_KO_WEEKS);
+  for (const def of EURO_DEFS) comps[def.id] = makeGroupComp(world, def.id, def.name, 'euro', q[def.id], 4, EURO_GROUP_WEEKS, def.koWeeks || EURO_KO_2LEGS, { region: def.region });
   // Liga das Seleções: 16 seleções europeias, 2 jogos por paragem
   const nl = UEFA_TEAMS.slice(0, 16).map((t) => t.id);
   comps.nat_league = makeGroupComp(world, 'nat_league', NAT_DEFS.nat_league.name, 'natleague', nl, 4,
@@ -198,6 +211,14 @@ export function fixturesForWeek(comp, week) {
     });
   }
   (comp.rounds || []).forEach((r, ri) => {
+    if (r.legs === 2) {
+      // eliminatória a duas mãos: 1.ª mão em casa de t.h, 2.ª em casa de t.a; decide-se no agregado (empate = penáltis)
+      r.ties.forEach((t, ti) => {
+        if (week === r.week && !t.leg1) out.push({ compId: comp.id, kind: 'ko', leg: 1, ri, ti, h: t.h, a: t.a, roundName: `${r.name} · 1.ª mão`, knockout: false });
+        else if (week === r.week2 && t.leg1 && !t.played) out.push({ compId: comp.id, kind: 'ko', leg: 2, ri, ti, h: t.a, a: t.h, roundName: `${r.name} · 2.ª mão (1.ª mão: ${t.leg1.gh}-${t.leg1.ga})`, knockout: true });
+      });
+      return;
+    }
     if (r.week !== week) return;
     r.ties.forEach((t, ti) => {
       if (!t.played) out.push({ compId: comp.id, kind: 'ko', ri, ti, h: t.h, a: t.a, roundName: r.name, neutral: r.name === 'Final' || !!comp.neutral, knockout: true });
@@ -219,12 +240,16 @@ export function recordFixture(world, f, gh, ga) {
   }
   if (f.kind === 'ko') {
     const t = comp.rounds[f.ri].ties[f.ti];
-    t.gh = gh; t.ga = ga; t.played = true;
-    if (gh === ga) {
-      const ph = 0.5 + (teamRating(world, f.h) - teamRating(world, f.a)) / 100;
-      t.winner = chance(ph) ? f.h : f.a;
+    if (f.leg === 1) { t.leg1 = { gh, ga }; return null; }
+    let aggH = gh, aggA = ga; // golos de t.h e t.a no total
+    if (f.leg === 2) { t.leg2 = { gh, ga }; aggH = t.leg1.gh + ga; aggA = t.leg1.ga + gh; }
+    t.gh = aggH; t.ga = aggA; t.played = true;
+    if (aggH === aggA) {
+      // penáltis: no jogo a duas mãos a equipa da casa da 2.ª mão é t.a
+      const ph = 0.5 + (teamRating(world, t.h) - teamRating(world, t.a)) / 100;
+      t.winner = chance(ph) ? t.h : t.a;
       t.pens = true;
-    } else t.winner = gh > ga ? f.h : f.a;
+    } else t.winner = aggH > aggA ? t.h : t.a;
     return t;
   }
   if (f.kind === 'friendly') {
@@ -261,7 +286,7 @@ function advance(world, comp) {
       ties.push({ h: st[i][0].id, a: st[i + 1][1].id });
       ties.push({ h: st[i + 1][0].id, a: st[i][1].id });
     }
-    comp.rounds.push({ name: ROUND_NAMES[ties.length * 2], size: ties.length * 2, week: comp.koWeeks[0], ties });
+    comp.rounds.push(newRound(ROUND_NAMES[ties.length * 2], ties, comp.koWeeks[0]));
     return;
   }
   const last = comp.rounds[comp.rounds.length - 1];
@@ -280,7 +305,13 @@ function advance(world, comp) {
   for (let i = 0; i < next.length; i += 2) ties.push({ h: next[i], a: next[i + 1] });
   const idx = comp.rounds.length;
   const week = comp.roundWeeks ? comp.roundWeeks[idx] : comp.koWeeks[idx];
-  comp.rounds.push({ name: ROUND_NAMES[ties.length * 2] || 'Eliminatória', size: ties.length * 2, week: week ?? (last.week + 1), ties });
+  comp.rounds.push(newRound(ROUND_NAMES[ties.length * 2] || 'Eliminatória', ties, week ?? ((last.week2 ?? last.week) + 1)));
+}
+
+// Ronda a eliminar; week pode ser [1.ª mão, 2.ª mão] (a final é sempre jogo único)
+function newRound(name, ties, week) {
+  if (Array.isArray(week) && name !== 'Final') return { name, size: ties.length * 2, week: week[0], week2: week[1], legs: 2, ties };
+  return { name, size: ties.length * 2, week: Array.isArray(week) ? week[1] : week, ties };
 }
 
 // Simula todos os jogos da semana que ainda não foram jogados (o do utilizador já foi registado)
@@ -300,7 +331,7 @@ export function finishComps(world) {
     while (!comp.done && guard++ < 40) {
       const weeks = new Set();
       (comp.groupWeeks || []).forEach((w) => weeks.add(w));
-      (comp.rounds || []).forEach((r) => weeks.add(r.week));
+      (comp.rounds || []).forEach((r) => { weeks.add(r.week); if (r.week2 != null) weeks.add(r.week2); });
       let any = false;
       for (const w of [...weeks].sort((a, b) => a - b)) {
         const fs = fixturesForWeek(comp, w);
@@ -396,6 +427,14 @@ export function advanceSummer(world) {
   for (const f of fixturesForWeek(comp, comp.cur)) simulateFixture(world, f);
   advance(world, comp);
   comp.cur += 1;
+  // torneios de verão também ficam no histórico (contam para a época que acabou)
+  if (comp.done && comp.champion && !comp.inHistory) {
+    comp.inHistory = true;
+    if (!world.compHistory) world.compHistory = {};
+    const fin = comp.rounds?.[comp.rounds.length - 1]?.ties?.[0];
+    const semi = comp.rounds?.[comp.rounds.length - 2];
+    (world.compHistory[comp.id] = world.compHistory[comp.id] || []).push({ year: world.year - 1, top: [comp.champion, fin ? (fin.winner === fin.h ? fin.a : fin.h) : null], semis: semi && semi.ties.length === 2 ? semi.ties.map((t) => (t.winner === t.h ? t.a : t.h)) : [] });
+  }
 }
 
 export function finishSummer(world) {

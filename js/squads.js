@@ -40,12 +40,16 @@ const NAMES = {
     first: ['Erik', 'Lars', 'Magnus', 'Oskar', 'Viktor', 'Emil', 'Kasper', 'Mathias', 'Sander', 'Jonas', 'Rasmus', 'Henrik', 'Alexander', 'Sigurd', 'Anton'],
     last: ['Hansen', 'Johansson', 'Nielsen', 'Larsen', 'Andersen', 'Lindqvist', 'Berg', 'Holm', 'Pedersen', 'Karlsson', 'Eriksen', 'Dahl', 'Lund', 'Nyström', 'Haugen'],
   },
+  gr: {
+    first: ['Giorgos', 'Kostas', 'Dimitris', 'Nikos', 'Giannis', 'Vasilis', 'Christos', 'Panagiotis', 'Thanasis', 'Stelios', 'Andreas', 'Manolis', 'Lefteris', 'Petros', 'Sotiris'],
+    last: ['Papadopoulos', 'Pappas', 'Georgiou', 'Nikolaidis', 'Karagiannis', 'Vlachos', 'Oikonomou', 'Makris', 'Christodoulou', 'Alexiou', 'Stamatis', 'Konstantinou', 'Pavlidis', 'Tsimikas', 'Fountas'],
+  },
   tr: {
     first: ['Emre', 'Burak', 'Arda', 'Kerem', 'Mert', 'Cengiz', 'Hakan', 'Ozan', 'Yusuf', 'Oğuz', 'Barış', 'Kaan', 'Berkay', 'Salih', 'Orkun'],
     last: ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç'],
   },
 };
-const LEAGUE_NAT = { pt1: 'pt', pt2: 'pt', eng: 'en', eng2: 'en', esp: 'es', esp2: 'es', ita: 'it', ger: 'de', ger2: 'de', fra: 'fr', ned: 'nl', bel: 'fr', bra: 'pt', bra2: 'pt', arg: 'es', pt3: 'pt', sco: 'en', sui: 'de', cze: 'slav', den: 'nord', pol: 'slav', irl: 'en', usa: 'en' };
+const LEAGUE_NAT = { pt1: 'pt', pt2: 'pt', eng: 'en', eng2: 'en', esp: 'es', esp2: 'es', ita: 'it', ger: 'de', ger2: 'de', fra: 'fr', ned: 'nl', bel: 'fr', bra: 'pt', bra2: 'pt', arg: 'es', pt3: 'pt', sco: 'en', sui: 'de', cze: 'slav', den: 'nord', pol: 'slav', irl: 'en', usa: 'en', ita2: 'it', tur: 'tr', gre: 'gr', nor: 'nord', swe: 'nord', mex: 'es', col: 'es', can: 'en' };
 
 // [posição, peso de golos, peso de assistências, bónus de qualidade]
 const TEMPLATE = [

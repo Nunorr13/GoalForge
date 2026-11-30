@@ -66,7 +66,7 @@ export function helpTab() {
     <div class="card"><h2>📝 Carreira</h2>
       <ul class="small">
         <li><b>Fases da carreira:</b> ${CAREER_PHASES.map((ph, i) => `${ph.icon} ${ph.name} (${i === 0 ? 'até aos ' : ''}${i > 0 ? `${CAREER_PHASES[i - 1].max + 1}-` : ''}${ph.max < 99 ? ph.max : '+'} anos)`).join(' · ')}. Em formação há menos oportunidades e menos frieza à frente da baliza — nada de 30 golos logo no início. No auge (20-27) tens mais oportunidades e mais golos: é aí que podes tornar-te o melhor de sempre. Depois vem o declínio.</li>
-        <li><b>Papel na equipa:</b> decide a probabilidade de seres titular. O treinador revê-o de 6 em 6 jornadas e fala contigo antes de mudar.</li>
+        <li><b>Papel na equipa:</b> decide a probabilidade de seres titular. O treinador revê-o de 6 em 6 jornadas. Para subir basta uma boa fase; para descer, conta a forma dos últimos 8 jogos e o treinador <b>avisa primeiro</b> — só desce na revisão seguinte se não melhorares.</li>
         <li><b>Reputação:</b> é preciso tempo para a construir. Sobe com boas notas, golos, assistências e (nos defesas) jogos sem sofrer. Ligas maiores valem mais.</li>
         <li><b>Transferências:</b> há janela no inverno (a meio da época, sobretudo clubes do mesmo país) e no verão. O salto máximo depende da reputação, do teu nível e da tua época.</li>
         <li><b>Equipa B:</b> as equipas B não jogam as taças nacionais. O clube principal promove-te quando os teus números o justificam, conforme a posição: por exemplo, um ponta de lança com mais de 0,7 golos por jogo e nota acima de 7,0. Também podes ser chamado a alguns jogos da equipa principal: com 3 boas exibições lá, sobes.</li>
@@ -83,7 +83,10 @@ export function helpTab() {
     </div>
     <div class="card"><h2>🏆 Competições e prémios</h2>
       <ul class="small">
-        <li><b>23 ligas</b> em 17 países: Portugal (3 divisões), Inglaterra, Espanha, Alemanha e Brasil (2 divisões cada), França, Itália, Países Baixos, Bélgica, Escócia, Suíça, Chéquia, Dinamarca, Polónia, Irlanda, Estados Unidos e Argentina. As ligas pequenas jogam 3 ou 4 voltas para terem uma época de tamanho normal.</li>
+        <li><b>31 ligas</b> em 24 países: Portugal (3 divisões), Inglaterra, Espanha, Itália, Alemanha e Brasil (2 divisões cada), França, Países Baixos, Bélgica, Escócia, Suíça, Chéquia, Dinamarca, Polónia, Irlanda, Turquia, Grécia, Noruega, Suécia, Estados Unidos, México, Canadá, Argentina e Colômbia. As ligas pequenas jogam 3 a 5 voltas para terem uma época de tamanho normal.</li>
+        <li><b>Competições continentais:</b> 3 europeias com 32 equipas (8 grupos; oitavos, quartos e meias-finais <b>a duas mãos</b>, final num jogo só), a <b>Taça dos Libertadores</b> (Brasil, Argentina e Colômbia) e a <b>Taça dos Campeões da América do Norte</b> (México, EUA e Canadá), com 16 equipas e quartos e meias a duas mãos. Nas duas mãos conta o resultado agregado; se empatar, há penáltis.</li>
+        <li><b>Histórico ℹ️:</b> no canto de cada tabela, liga ou taça, o botão <b>i</b> mostra o top 3 (ou o pódio) de todas as épocas jogadas na tua carreira.</li>
+        <li><b>Gala da Bola d'Ouro:</b> se ficares no top 3, assistes à cerimónia — e, se ganhares, recebes a bola em palco.</li>
         <li><b>Supertaças 🛡️:</b> são o primeiro jogo da época, entre o campeão e o vencedor da taça. Se for o mesmo clube, joga o finalista vencido da taça.</li>
         <li><b>Taças nacionais</b> a eliminar (empate = penáltis) e três <b>competições europeias</b> — Liga Elite Europeia, Taça da Europa e Troféu Continental — com fase de grupos e eliminatórias. O apuramento europeu sai da classificação da época anterior.</li>
         <li>Nas semanas com taça ou Europa jogas <b>dois jogos</b>: o cansaço acumula, por isso planeia mais descanso.</li>

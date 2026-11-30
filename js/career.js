@@ -330,19 +330,31 @@ export function repLabel(r) {
 
 // ---------- Treinador ----------
 
-function targetRole(state) {
+// forLoss: para descer de papel conta a forma de mais jogos (8) e pesa menos — 2-3 jogos maus já não chegam
+function targetRole(state, forLoss = false) {
   const p = state.player;
-  const score = ovr(p) - clubRating(state, p.contract.clubId) + (form(p) - 6.6) * 4 + (p.coachRelation - 50) / 12;
+  const last = p.recentRatings.slice(-8);
+  const f = forLoss ? (last.length ? last.reduce((a, b) => a + b, 0) / last.length : 6.6) : form(p);
+  const score = ovr(p) - clubRating(state, p.contract.clubId) + (f - 6.6) * (forLoss ? 2.5 : 4) + (p.coachRelation - 50) / 12;
   return roleFor(score + clubRating(state, p.contract.clubId), clubRating(state, p.contract.clubId), p.age);
 }
 
 function coachReview(state) {
   const p = state.player;
   const cur = ROLE_ORDER.indexOf(p.contract.role);
-  const tgt = ROLE_ORDER.indexOf(targetRole(state));
-  if (tgt === cur) return;
-  const newRole = ROLE_ORDER[cur + (tgt > cur ? 1 : -1)];
+  let tgt = ROLE_ORDER.indexOf(targetRole(state));
+  if (tgt < cur) tgt = Math.min(cur, ROLE_ORDER.indexOf(targetRole(state, true)));
   const club = CLUBS[p.contract.clubId];
+  if (tgt >= cur) p.roleWarning = 0;
+  if (tgt === cur) return;
+  // antes de descer de papel, o treinador avisa primeiro (só desce na revisão seguinte se nada mudar)
+  if (tgt < cur && !p.roleWarning) {
+    p.roleWarning = 1;
+    inbox(state, 'Aviso do treinador', `"Não estou satisfeito com as tuas últimas exibições. Continuas como ${ROLES[p.contract.role].name}, mas se não melhorares nas próximas semanas vou ter de mexer na equipa."`, 'info', null, `Treinador · ${club.name}`);
+    return;
+  }
+  p.roleWarning = 0;
+  const newRole = ROLE_ORDER[cur + (tgt > cur ? 1 : -1)];
   if (tgt > cur) {
     inbox(state, 'O treinador quer falar contigo',
       `"Tenho estado atento ao teu trabalho. A partir de agora vais ter um papel maior: ${ROLES[newRole].name}. Não me desiludas."`,
@@ -958,7 +970,10 @@ export function endSeason(state) {
   // taças e competições europeias ganhas pelo clube
   for (const c of Object.values(world.comps || {})) {
     if (c.national || !c.champion) continue;
-    addNews(state, 'resultado', `${getTeam(c.champion).name} vence a ${c.name}`, `O **${getTeam(c.champion).name}** conquistou a **${c.name}** ${seasonLabel(world.year)}.`);
+    // notícia só para competições continentais, do teu país ou em que o teu clube jogou
+    const cupLeague = CUP_DEFS.find((d) => d.id === c.id || d.id === c.id.replace('sup_', 'cup_'))?.leagues?.[0];
+    const relevant = c.type === 'euro' || (c.teams || []).includes(p.contract.clubId) || (cupLeague && leagueById(cupLeague)?.country === league.country);
+    if (relevant) addNews(state, 'resultado', `${getTeam(c.champion).name} vence a ${c.name}`, `O **${getTeam(c.champion).name}** conquistou a **${c.name}** ${seasonLabel(world.year)}.`);
     if (c.champion === p.contract.clubId && p.season.apps > 0) {
       p.trophies.push({ name: c.name, year: world.year, clubId: p.contract.clubId });
       report.trophies.push(`Vencedor da ${c.name}`);

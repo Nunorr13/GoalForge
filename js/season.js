@@ -56,6 +56,7 @@ export function ensureNewLeagues(world) {
 // Gravações antigas (sem taças/Europa): cria as competições e simula as semanas já passadas
 export function ensureComps(world, simulateWeek) {
   if (!world.cstats) world.cstats = {};
+  if (!world.compHistory && world.lastSeason) recordHistory(world, world.lastSeason); // gravações antigas: começa pela última época
   ensureNewLeagues(world);
   if (world.comps) return;
   ensureSquads(world);
@@ -159,7 +160,7 @@ const isBTeam = (id) => B_TEAMS.has(id);
 // Fim de época: subidas/descidas (ver PROMOTION), variação de força dos clubes, envelhecer plantéis
 // Guarda tabelas, líderes e a posição do utilizador em cada competição (para o defeso)
 function snapshotSeason(world) {
-  const tables = {}, leaders = {}, me = {}, champions = {}, runnersUp = {};
+  const tables = {}, leaders = {}, me = {}, champions = {}, runnersUp = {}, semis = {};
   for (const [lid, lg] of Object.entries(world.leagues)) tables[lid] = standings(lg).map(({ id, p, w, d, l, gf, ga, pts, gd }) => ({ id, p, w, d, l, gf, ga, pts, gd }));
   for (const [cid, c] of Object.entries(world.cstats || {})) {
     leaders[cid] = compLeaders(world, cid, 10);
@@ -185,13 +186,32 @@ function snapshotSeason(world) {
     champions[c.id] = c.champion;
     const fin = c.rounds?.[c.rounds.length - 1]?.ties?.[0];
     if (fin) runnersUp[c.id] = fin.winner === fin.h ? fin.a : fin.h;
+    const semi = c.rounds?.[c.rounds.length - 2];
+    if (semi && semi.ties.length === 2) semis[c.id] = semi.ties.map((t) => (t.winner === t.h ? t.a : t.h));
   }
-  return { year: world.year, tables, leaders, me, champions, runnersUp };
+  return { year: world.year, tables, leaders, me, champions, runnersUp, semis };
+}
+
+// Histórico de todas as épocas: top 3 de cada liga e pódio de cada taça/competição (botão ℹ️ nas Competições)
+export function recordHistory(world, ls) {
+  if (!ls) return;
+  if (!world.compHistory) world.compHistory = {};
+  const push = (id, entry) => {
+    const list = world.compHistory[id] || (world.compHistory[id] = []);
+    if (!list.some((e) => e.year === entry.year)) list.push(entry);
+  };
+  for (const [lid, rows] of Object.entries(ls.tables || {})) {
+    if (rows.length) push(lid, { year: ls.year, top: rows.slice(0, 3).map((r) => r.id), pts: rows.slice(0, 3).map((r) => r.pts) });
+  }
+  for (const [cid, champ] of Object.entries(ls.champions || {})) {
+    push(cid, { year: ls.year, top: [champ, ls.runnersUp?.[cid] || null], semis: ls.semis?.[cid] || [] });
+  }
 }
 
 export function endSeasonWorld(world) {
   const changes = { promoted: [], relegated: [] };
   world.lastSeason = snapshotSeason(world);
+  recordHistory(world, world.lastSeason);
   // classificações finais (usadas para o apuramento europeu da época seguinte)
   world.lastStandings = Object.fromEntries(Object.entries(world.leagues).map(([lid, lg]) => [lid, standings(lg).map((r) => r.id)]));
   const up = [], down = [];

@@ -1640,6 +1640,526 @@
   "sandiego": [
    "San Diego FC",
    "SD"
+  ],
+  "galatasaray": [
+   "Galatasaray",
+   "GS"
+  ],
+  "fenerbahce": [
+   "Fenerbahçe",
+   "FB"
+  ],
+  "besiktas": [
+   "Beşiktaş",
+   "BJK"
+  ],
+  "trabzonspor": [
+   "Trabzonspor",
+   "TS"
+  ],
+  "basaksehir": [
+   "İstanbul Başakşehir",
+   "IBFK"
+  ],
+  "samsunspor": [
+   "Samsunspor",
+   "SAM"
+  ],
+  "goztepe": [
+   "Göztepe",
+   "GOZ"
+  ],
+  "eyupspor": [
+   "Eyüpspor",
+   "EYU"
+  ],
+  "kasimpasa": [
+   "Kasımpaşa",
+   "KAS"
+  ],
+  "antalyaspor": [
+   "Antalyaspor",
+   "ANT"
+  ],
+  "alanyaspor": [
+   "Alanyaspor",
+   "ALA"
+  ],
+  "konyaspor": [
+   "Konyaspor",
+   "KON"
+  ],
+  "kayserispor": [
+   "Kayserispor",
+   "KAY"
+  ],
+  "gaziantep": [
+   "Gaziantep FK",
+   "GFK"
+  ],
+  "rizespor": [
+   "Çaykur Rizespor",
+   "RIZ"
+  ],
+  "genclerbirligi": [
+   "Gençlerbirliği",
+   "GEN"
+  ],
+  "kocaelispor": [
+   "Kocaelispor",
+   "KOC"
+  ],
+  "karagumruk": [
+   "Fatih Karagümrük",
+   "FKG"
+  ],
+  "olympiacos": [
+   "Olympiacos",
+   "OLY"
+  ],
+  "paok": [
+   "PAOK",
+   "PAOK"
+  ],
+  "aek": [
+   "AEK Atenas",
+   "AEK"
+  ],
+  "panathinaikos": [
+   "Panathinaikos",
+   "PAO"
+  ],
+  "aris": [
+   "Aris Salónica",
+   "ARI"
+  ],
+  "ofi": [
+   "OFI Creta",
+   "OFI"
+  ],
+  "asteras": [
+   "Asteras Tripolis",
+   "AST"
+  ],
+  "atromitos": [
+   "Atromitos",
+   "ATR"
+  ],
+  "volos": [
+   "Volos NFC",
+   "VOL"
+  ],
+  "panetolikos": [
+   "Panetolikos",
+   "PNT"
+  ],
+  "levadiakos": [
+   "Levadiakos",
+   "LEV"
+  ],
+  "kifisia": [
+   "Kifisia",
+   "KIF"
+  ],
+  "larissa": [
+   "AEL Larissa",
+   "AEL"
+  ],
+  "panserraikos": [
+   "Panserraikos",
+   "PSR"
+  ],
+  "bodoglimt": [
+   "Bodø/Glimt",
+   "BOD"
+  ],
+  "molde": [
+   "Molde",
+   "MOL"
+  ],
+  "brann": [
+   "Brann",
+   "BRA"
+  ],
+  "rosenborg": [
+   "Rosenborg",
+   "RBK"
+  ],
+  "viking": [
+   "Viking",
+   "VIK"
+  ],
+  "valerenga": [
+   "Vålerenga",
+   "VIF"
+  ],
+  "tromso": [
+   "Tromsø",
+   "TIL"
+  ],
+  "sarpsborg": [
+   "Sarpsborg 08",
+   "S08"
+  ],
+  "fredrikstad": [
+   "Fredrikstad",
+   "FFK"
+  ],
+  "sandefjord": [
+   "Sandefjord",
+   "SAN"
+  ],
+  "kfum": [
+   "KFUM Oslo",
+   "KFU"
+  ],
+  "hamkam": [
+   "HamKam",
+   "HAM"
+  ],
+  "kristiansund": [
+   "Kristiansund",
+   "KBK"
+  ],
+  "haugesund": [
+   "Haugesund",
+   "FKH"
+  ],
+  "stromsgodset": [
+   "Strømsgodset",
+   "SIF"
+  ],
+  "bryne": [
+   "Bryne",
+   "BRY"
+  ],
+  "malmo": [
+   "Malmö FF",
+   "MFF"
+  ],
+  "hammarby": [
+   "Hammarby",
+   "HIF"
+  ],
+  "aik": [
+   "AIK",
+   "AIK"
+  ],
+  "djurgarden": [
+   "Djurgården",
+   "DIF"
+  ],
+  "elfsborg": [
+   "IF Elfsborg",
+   "IFE"
+  ],
+  "hacken": [
+   "BK Häcken",
+   "BKH"
+  ],
+  "mjallby": [
+   "Mjällby AIF",
+   "MAIF"
+  ],
+  "goteborg": [
+   "IFK Göteborg",
+   "IFK"
+  ],
+  "gais": [
+   "GAIS",
+   "GAIS"
+  ],
+  "sirius": [
+   "IK Sirius",
+   "SIR"
+  ],
+  "norrkoping": [
+   "IFK Norrköping",
+   "NOR"
+  ],
+  "brommapojkarna": [
+   "IF Brommapojkarna",
+   "BP"
+  ],
+  "degerfors": [
+   "Degerfors IF",
+   "DEG"
+  ],
+  "halmstad": [
+   "Halmstads BK",
+   "HBK"
+  ],
+  "varnamo": [
+   "IFK Värnamo",
+   "VAR"
+  ],
+  "oster": [
+   "Östers IF",
+   "OIF"
+  ],
+  "clubamerica": [
+   "Club América",
+   "AME"
+  ],
+  "monterrey": [
+   "CF Monterrey",
+   "MTY"
+  ],
+  "tigres": [
+   "Tigres UANL",
+   "TIG"
+  ],
+  "cruzazul": [
+   "Cruz Azul",
+   "CAZ"
+  ],
+  "toluca": [
+   "Toluca",
+   "TOL"
+  ],
+  "chivas": [
+   "Guadalajara (Chivas)",
+   "GDL"
+  ],
+  "pachuca": [
+   "Pachuca",
+   "PAC"
+  ],
+  "pumas": [
+   "Pumas UNAM",
+   "PUM"
+  ],
+  "clubleon": [
+   "Club León",
+   "LEO"
+  ],
+  "santoslaguna": [
+   "Santos Laguna",
+   "SAN"
+  ],
+  "atlas": [
+   "Atlas",
+   "ATL"
+  ],
+  "tijuana": [
+   "Club Tijuana",
+   "TIJ"
+  ],
+  "necaxa": [
+   "Necaxa",
+   "NEC"
+  ],
+  "sanluis": [
+   "Atlético de San Luis",
+   "ASL"
+  ],
+  "queretaro": [
+   "Querétaro",
+   "QRO"
+  ],
+  "puebla": [
+   "Puebla",
+   "PUE"
+  ],
+  "juarez": [
+   "FC Juárez",
+   "JUA"
+  ],
+  "mazatlan": [
+   "Mazatlán FC",
+   "MAZ"
+  ],
+  "atlnacional": [
+   "Atlético Nacional",
+   "NAC"
+  ],
+  "millonarios": [
+   "Millonarios",
+   "MIL"
+  ],
+  "americacali": [
+   "América de Cali",
+   "AME"
+  ],
+  "junior": [
+   "Junior de Barranquilla",
+   "JUN"
+  ],
+  "santafe": [
+   "Independiente Santa Fe",
+   "SFE"
+  ],
+  "dim": [
+   "Independiente Medellín",
+   "DIM"
+  ],
+  "depcali": [
+   "Deportivo Cali",
+   "CAL"
+  ],
+  "tolima": [
+   "Deportes Tolima",
+   "TOL"
+  ],
+  "oncecaldas": [
+   "Once Caldas",
+   "ONC"
+  ],
+  "bucaramanga": [
+   "Atlético Bucaramanga",
+   "BUC"
+  ],
+  "pereira": [
+   "Deportivo Pereira",
+   "PER"
+  ],
+  "aguilas": [
+   "Águilas Doradas",
+   "AGU"
+  ],
+  "pasto": [
+   "Deportivo Pasto",
+   "PAS"
+  ],
+  "alianza": [
+   "Alianza FC",
+   "ALI"
+  ],
+  "fortalezaceif": [
+   "Fortaleza CEIF",
+   "FOR"
+  ],
+  "unionmagdalena": [
+   "Unión Magdalena",
+   "UMA"
+  ],
+  "interbogota": [
+   "Internacional de Bogotá",
+   "INT"
+  ],
+  "chico": [
+   "Boyacá Chicó",
+   "CHI"
+  ],
+  "llaneros": [
+   "Llaneros",
+   "LLA"
+  ],
+  "envigado": [
+   "Envigado",
+   "ENV"
+  ],
+  "forge": [
+   "Forge FC",
+   "FOR"
+  ],
+  "cavalry": [
+   "Cavalry FC",
+   "CAV"
+  ],
+  "ottawa": [
+   "Atlético Ottawa",
+   "ATO"
+  ],
+  "pacific": [
+   "Pacific FC",
+   "PAC"
+  ],
+  "york": [
+   "York United",
+   "YRK"
+  ],
+  "halifax": [
+   "HFX Wanderers",
+   "HFX"
+  ],
+  "valour": [
+   "Valour FC",
+   "VAL"
+  ],
+  "vancouverfc": [
+   "Vancouver FC",
+   "VFC"
+  ],
+  "palermo": [
+   "Palermo",
+   "PAL"
+  ],
+  "venezia": [
+   "Venezia",
+   "VEN"
+  ],
+  "monza": [
+   "Monza",
+   "MON"
+  ],
+  "sampdoria": [
+   "Sampdoria",
+   "SAM"
+  ],
+  "empoli": [
+   "Empoli",
+   "EMP"
+  ],
+  "spezia": [
+   "Spezia",
+   "SPE"
+  ],
+  "bari": [
+   "Bari",
+   "BAR"
+  ],
+  "modena": [
+   "Modena",
+   "MOD"
+  ],
+  "catanzaro": [
+   "Catanzaro",
+   "CAT"
+  ],
+  "frosinone": [
+   "Frosinone",
+   "FRO"
+  ],
+  "cesena": [
+   "Cesena",
+   "CES"
+  ],
+  "juvestabia": [
+   "Juve Stabia",
+   "JUV"
+  ],
+  "sudtirol": [
+   "Südtirol",
+   "SUD"
+  ],
+  "padova": [
+   "Padova",
+   "PAD"
+  ],
+  "mantova": [
+   "Mantova",
+   "MAN"
+  ],
+  "reggiana": [
+   "Reggiana",
+   "REG"
+  ],
+  "avellino": [
+   "Avellino",
+   "AVE"
+  ],
+  "pescara": [
+   "Pescara",
+   "PES"
+  ],
+  "carrarese": [
+   "Carrarese",
+   "CAR"
+  ],
+  "entella": [
+   "Virtus Entella",
+   "ENT"
   ]
  },
  "ligas": {
@@ -1665,7 +2185,15 @@
   "den": "Superliga Dinamarquesa",
   "pol": "Ekstraklasa",
   "irl": "League of Ireland Premier Division",
-  "usa": "MLS"
+  "usa": "MLS",
+  "ita2": "Serie B",
+  "tur": "Süper Lig",
+  "gre": "Super League Grega",
+  "nor": "Eliteserien",
+  "swe": "Allsvenskan",
+  "mex": "Liga MX",
+  "col": "Liga BetPlay",
+  "can": "Canadian Premier League"
  },
  "competicoes": {
   "cup_pt": "Taça de Portugal",
@@ -1702,6 +2230,22 @@
   "sup_pol": "Superpuchar Polski",
   "sup_irl": "President of Ireland's Cup",
   "sup_usa": "Supertaça dos EUA",
+  "cup_tur": "Taça da Turquia",
+  "cup_gre": "Taça da Grécia",
+  "cup_nor": "Taça da Noruega",
+  "cup_swe": "Taça da Suécia",
+  "cup_mex": "Copa MX",
+  "cup_col": "Copa Colombia",
+  "cup_can": "Canadian Championship",
+  "sup_tur": "Supertaça da Turquia",
+  "sup_gre": "Supertaça da Grécia",
+  "sup_nor": "Supertaça da Noruega",
+  "sup_swe": "Supertaça da Suécia",
+  "sup_mex": "Campeón de Campeones",
+  "sup_col": "Superliga de Colombia",
+  "sup_can": "Supertaça do Canadá",
+  "sa1": "Copa Libertadores",
+  "na1": "Taça dos Campeões da CONCACAF",
   "eu1": "Liga dos Campeões",
   "eu2": "Liga Europa",
   "eu3": "Liga Conferência",

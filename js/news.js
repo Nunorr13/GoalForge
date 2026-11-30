@@ -38,6 +38,10 @@ export const DERBIES = [
   ['flamengo', 'fluminense'], ['flamengo', 'vasco'], ['botafogo', 'flamengo'], ['corinthians', 'palmeiras'], ['saopaulo', 'corinthians'], ['gremio', 'internacional'],
   ['cruzeiro', 'atleticomg'], ['bahia', 'vitoriaba'], ['athleticopr', 'coritiba'], ['boca', 'river'], ['racingarg', 'independiente'], ['rosario', 'newells'],
   ['estudiantes', 'gimnasia'], ['talleres', 'belgrano'], ['sanlorenzo', 'huracan'],
+  ['galatasaray', 'fenerbahce'], ['fenerbahce', 'besiktas'], ['galatasaray', 'besiktas'], ['olympiacos', 'panathinaikos'], ['aek', 'panathinaikos'], ['paok', 'aris'],
+  ['rosenborg', 'molde'], ['valerenga', 'kfum'], ['aik', 'djurgarden'], ['hammarby', 'djurgarden'], ['goteborg', 'gais'], ['malmo', 'hacken'],
+  ['clubamerica', 'chivas'], ['clubamerica', 'cruzazul'], ['monterrey', 'tigres'], ['chivas', 'atlas'], ['clubamerica', 'pumas'],
+  ['atlnacional', 'dim'], ['millonarios', 'santafe'], ['americacali', 'depcali'], ['forge', 'york'], ['cavalry', 'pacific'], ['sampdoria', 'genoa'], ['palermo', 'catanzaro'],
 ];
 export const isDerby = (a, b) => DERBIES.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 
@@ -187,8 +191,11 @@ export function sponsorAd(state, brandId, isNew = false) {
     `${slogan}${isNew ? `\n\n${p.name} é o novo rosto da ${b.name}.` : ''}`, { brandId: b.id });
 }
 
+// Campeões no fim da época: só as ligas principais e as do país onde jogas (senão as notícias enchem-se de títulos)
 export function seasonEndNews(state) {
+  const myCountry = leagueById(state.world.clubLeague[state.player.contract.clubId])?.country;
   for (const l of LEAGUES) {
+    if (l.tier > 1 && l.country !== myCountry) continue;
     const top = standings(state.world.leagues[l.id])[0];
     if (top) addNews(state, 'resultado', `${cn(top.id)} campeão da ${l.name}`, `O **${cn(top.id)}** conquistou a ${l.name} ${seasonLabel(state.world.year)} com **${top.pts} pontos**.`);
   }
