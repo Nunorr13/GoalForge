@@ -41,6 +41,7 @@ export const DERBIES = [
   ['galatasaray', 'fenerbahce'], ['fenerbahce', 'besiktas'], ['galatasaray', 'besiktas'], ['olympiacos', 'panathinaikos'], ['aek', 'panathinaikos'], ['paok', 'aris'],
   ['rosenborg', 'molde'], ['valerenga', 'kfum'], ['aik', 'djurgarden'], ['hammarby', 'djurgarden'], ['goteborg', 'gais'], ['malmo', 'hacken'],
   ['clubamerica', 'chivas'], ['clubamerica', 'cruzazul'], ['monterrey', 'tigres'], ['chivas', 'atlas'], ['clubamerica', 'pumas'],
+  ['rapid', 'austriawien'], ['salzburg', 'sturm'], ['sturm', 'gak'], ['apoel', 'omonia'], ['apollon', 'ael'], ['arislimassol', 'apollon'],
   ['dinamozagreb', 'hajduk'], ['hajduk', 'rijeka'], ['colocolo', 'uchile'], ['uchile', 'ucatolica'], ['barcelonasc', 'emelec'], ['ldu', 'aucas'], ['ldu', 'idv'],
   ['atlnacional', 'dim'], ['millonarios', 'santafe'], ['americacali', 'depcali'], ['forge', 'york'], ['cavalry', 'pacific'], ['sampdoria', 'genoa'], ['palermo', 'catanzaro'],
 ];

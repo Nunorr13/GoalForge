@@ -83,8 +83,9 @@ function endMatch() {
 
 function openMoment(m, mo) {
   const opp = clubName(m.oppId);
-  const intro = {
+  let intro = {
     remate: 'Recebes a bola à entrada da área, com espaço. Clica na baliza para escolher onde rematar!',
+    longe: 'A bola sobra para ti a uns 25 metros da baliza. Arriscas o remate de longe? Clica na baliza!',
     cabeca: 'Canto para a tua equipa! Ganhas a posição na área... Clica para onde queres cabecear!',
     drible: `Arrancas com a bola e tens um defesa do ${opp} pela frente. O que fazes?`,
     passe: 'Tens a bola no meio-campo. Um colega está livre perto de ti e o avançado desmarca-se nas costas da defesa.',
@@ -93,15 +94,16 @@ function openMoment(m, mo) {
     cruzamento: 'Chegas à linha de fundo com espaço para cruzar. Escolhe a zona da área e acerta no tempo do cruzamento!',
     desmarcacao: `Vês espaço nas costas da defesa do ${opp}! Arriscas a corrida? Cuidado com o fora de jogo.`,
   }[mo.type];
-  const stage = mo.type === 'remate' || mo.type === 'cabeca' ? 'shoot' : 'choose';
-  m.active = { type: mo.type, stage, kind: mo.type === 'cabeca' ? 'cabeca' : 'remate', intro, minute: mo.minute, fresh: true };
+  const stage = mo.type === 'remate' || mo.type === 'cabeca' || mo.type === 'longe' ? 'shoot' : 'choose';
+  if (mo.hard && ['remate', 'cabeca', 'longe', 'drible', 'desmarcacao'].includes(mo.type)) intro = `🔒 Lance disputado: ${intro.charAt(0).toLowerCase()}${intro.slice(1)} (há um defesa em cima de ti — mais difícil de finalizar)`;
+  m.active = { type: mo.type, stage, kind: mo.type === 'cabeca' ? 'cabeca' : mo.type === 'longe' ? 'longe' : 'remate', intro, minute: mo.minute, fresh: true };
   if (mo.type === 'cruzamento') {
     // três zonas, cada uma com marcação diferente; pelo menos uma está livre
     const d = [randInt(0, 3), randInt(0, 3), randInt(0, 3)];
     d[randInt(0, 2)] = randInt(0, 1);
     m.active.zones = [{ name: '1.º poste', defenders: d[0] }, { name: 'Marca de penálti', defenders: d[1] }, { name: '2.º poste', defenders: d[2] }];
   }
-  m.feed.push({ minute: mo.minute, text: `⚡ MOMENTO DECISIVO — ${{ remate: 'oportunidade de remate', cabeca: 'cabeceamento', drible: 'um contra um', passe: 'decisão de passe', defesa: 'lance defensivo', corte: 'bola aérea na área', cruzamento: 'cruzamento', desmarcacao: 'desmarcação nas costas' }[mo.type]}`, team: 'moment' });
+  m.feed.push({ minute: mo.minute, text: `⚡ MOMENTO DECISIVO — ${{ remate: 'oportunidade de remate', longe: 'remate de longe', cabeca: 'cabeceamento', drible: 'um contra um', passe: 'decisão de passe', defesa: 'lance defensivo', corte: 'bola aérea na área', cruzamento: 'cruzamento', desmarcacao: 'desmarcação nas costas' }[mo.type]}`, team: 'moment' });
 }
 
 function closeMoment(m, text, good) {
@@ -417,6 +419,7 @@ function mountShot(s, m, a) {
       porcima: 'Por cima da barra!',
       poste: 'Ao poste!! Tão perto...',
       barra: 'Na barra!! Que azar!',
+      bloqueado: 'Bloqueado! O defesa atirou-se ao remate.',
     }[r.result];
     closeMoment(m, text, r.result === 'golo');
     app.save(); app.render();

@@ -36,6 +36,8 @@ export const CUP_DEFS = [
   { id: 'cup_cro', name: 'Taça Croata', flag: '🇭🇷', leagues: ['cro'] },
   { id: 'cup_chi', name: 'Taça Chilena', flag: '🇨🇱', leagues: ['chi'] },
   { id: 'cup_ecu', name: 'Taça Equatoriana', flag: '🇪🇨', leagues: ['ecu'] },
+  { id: 'cup_aut', name: 'Taça Austríaca', flag: '🇦🇹', leagues: ['aut'] },
+  { id: 'cup_cyp', name: 'Taça Cipriota', flag: '🇨🇾', leagues: ['cyp'] },
 ];
 
 // Supertaças: 1.º jogo da época, campeão da liga x vencedor da taça (se for o mesmo, joga o finalista vencido da taça)
@@ -50,24 +52,32 @@ export const CONT_KO_2LEGS = [[21, 22], [24, 25], 29];
 export const LEAGUE_PHASE_WEEKS = [1, 3, 5, 7, 10, 12, 14, 15];
 export const LEAGUE_PHASE_KO = [[16, 19], [21, 22], [24, 25], [27, 28], 29]; // play-off, oitavos, quartos, meias, final
 export const EURO_DEFS = [
-  { id: 'eu1', region: 'eu', format: 'league', name: 'Liga Elite Europeia', icon: '⭐', tier: 1, repBase: 70, alloc: { eng: 5, esp: 5, ita: 5, ger: 5, fra: 4, pt1: 3, ned: 2, bel: 2, tur: 1, sco: 1, cze: 1, sui: 1, cro: 1 } },
-  { id: 'eu2', region: 'eu', format: 'league', name: 'Taça da Europa', icon: '🟠', tier: 2, repBase: 58, alloc: { eng: 3, esp: 3, ita: 3, ger: 2, fra: 2, pt1: 2, ned: 2, bel: 2, tur: 2, sco: 2, gre: 2, cze: 2, den: 2, nor: 2, pol: 2, sui: 1, swe: 1, cro: 1 } },
-  { id: 'eu3', region: 'eu', format: 'league', name: 'Troféu Continental', icon: '🟢', tier: 3, repBase: 50, alloc: { eng: 1, esp: 1, ita: 1, ger: 1, fra: 1, pt1: 2, ned: 2, bel: 2, tur: 2, sco: 2, gre: 2, sui: 2, cze: 2, den: 2, nor: 2, cro: 2, pol: 3, swe: 3, irl: 3 } },
+  { id: 'eu1', region: 'eu', format: 'league', name: 'Liga Elite Europeia', icon: '⭐', tier: 1, repBase: 70, alloc: { eng: 5, esp: 5, ita: 5, ger: 5, fra: 4, pt1: 3, ned: 2, bel: 1, tur: 1, sco: 1, cze: 1, aut: 1, sui: 1, cro: 1 } },
+  { id: 'eu2', region: 'eu', format: 'league', name: 'Taça da Europa', icon: '🟠', tier: 2, repBase: 58, alloc: { eng: 3, esp: 3, ita: 3, ger: 2, fra: 2, pt1: 2, ned: 2, bel: 3, tur: 2, sco: 2, gre: 1, cze: 2, den: 2, nor: 1, pol: 1, aut: 2, sui: 1, swe: 1, cro: 1 } },
+  { id: 'eu3', region: 'eu', format: 'league', name: 'Troféu Continental', icon: '🟢', tier: 3, repBase: 50, alloc: { eng: 1, esp: 1, ita: 1, ger: 1, fra: 1, pt1: 2, ned: 2, bel: 2, tur: 2, sco: 2, gre: 2, sui: 2, cze: 2, den: 2, nor: 2, cro: 2, pol: 2, swe: 2, irl: 2, cyp: 2, aut: 1 } },
   { id: 'sa1', region: 'sa', name: 'Taça dos Libertadores', icon: '🏆', tier: 1, repBase: 60, koWeeks: EURO_KO_2LEGS, alloc: { bra: 9, arg: 8, col: 5, chi: 5, ecu: 5 } },
+  { id: 'sa2', region: 'sa', name: 'Taça Sul-Americana', icon: '🟡', tier: 2, repBase: 48, koWeeks: EURO_KO_2LEGS, alloc: { bra: 6, arg: 6, col: 6, chi: 7, ecu: 7 } },
   { id: 'na1', region: 'na', name: 'Taça dos Campeões da América do Norte', icon: '🦅', tier: 2, repBase: 50, koWeeks: CONT_KO_2LEGS, alloc: { mex: 7, usa: 6, can: 3 } },
 ];
 export const REGION_LABEL = { eu: 'Competições europeias', sa: 'Competições sul-americanas', na: 'Competições norte-americanas' };
 
 export const NAT_DEFS = {
   nat_league: { id: 'nat_league', name: 'Liga das Seleções', icon: '🛡️' },
+  nat_qual: { id: 'nat_qual', name: 'Qualificação', icon: '🎟️' },
+  nat_wc: { id: 'nat_wc', name: 'Mundial', icon: '🌍' },
   nat_finals: { id: 'nat_finals', name: 'Final Four da Liga das Seleções', icon: '🛡️' },
   nat_euro: { id: 'nat_euro', name: 'Campeonato Europeu', icon: '🇪🇺' },
   nat_friendly: { id: 'nat_friendly', name: 'Amigáveis internacionais', icon: '🤝' },
 };
 
-export const COMING_SOON = [
-  { id: 'mundial', name: 'Mundial', icon: '🌍' },
-];
+export const COMING_SOON = [];
+
+// Calendário das seleções (como na vida real):
+//  - épocas que começam em ano par (2026/27, 2028/29...): Liga das Seleções; Final Four no verão seguinte (anos ímpares)
+//  - épocas que começam em ano ímpar: qualificação; no verão seguinte há Europeu (2028, 2032...) ou Mundial (2030, 2034...)
+export const summerKind = (summerYear) => (summerYear % 2 ? 'finals' : summerYear % 4 === 0 ? 'euro' : 'wc');
+// Vagas no Mundial (32 seleções)
+const WC_QUOTA = { UEFA: 13, CONMEBOL: 6, CONCACAF: 4, AFC: 5, CAF: 4 };
 
 export const CUP_WEEKS = [3, 7, 12, 18, 23, 28];
 export const EURO_GROUP_WEEKS = [2, 4, 6, 9, 11, 14];
@@ -204,10 +214,15 @@ export function setupComps(world) {
       ? makeLeaguePhaseComp(world, def, q[def.id])
       : makeGroupComp(world, def.id, def.name, 'euro', q[def.id], 4, EURO_GROUP_WEEKS, def.koWeeks || EURO_KO_2LEGS, { region: def.region });
   }
-  // Liga das Seleções: 16 seleções europeias, 2 jogos por paragem
-  const nl = UEFA_TEAMS.slice(0, 16).map((t) => t.id);
-  comps.nat_league = makeGroupComp(world, 'nat_league', NAT_DEFS.nat_league.name, 'natleague', nl, 4,
-    [NAT_BREAK_WEEKS[0], NAT_BREAK_WEEKS[0], NAT_BREAK_WEEKS[1], NAT_BREAK_WEEKS[1], NAT_BREAK_WEEKS[2], NAT_BREAK_WEEKS[2]], [], { national: true });
+  // Seleções (2 jogos por paragem): Liga das Seleções nas épocas de ano par, qualificação nas de ano ímpar
+  const natWeeks = [NAT_BREAK_WEEKS[0], NAT_BREAK_WEEKS[0], NAT_BREAK_WEEKS[1], NAT_BREAK_WEEKS[1], NAT_BREAK_WEEKS[2], NAT_BREAK_WEEKS[2]];
+  const byRating = (list) => [...list].sort((a, b) => teamRating(world, b.id) - teamRating(world, a.id)).map((t) => t.id);
+  if (world.year % 2 === 0) {
+    comps.nat_league = makeGroupComp(world, 'nat_league', NAT_DEFS.nat_league.name, 'natleague', byRating(UEFA_TEAMS).slice(0, 16), 4, natWeeks, [], { national: true });
+  } else {
+    const target = summerKind(world.year + 1) === 'euro' ? 'Europeu' : 'Mundial';
+    comps.nat_qual = makeGroupComp(world, 'nat_qual', `Qualificação para o ${target} ${world.year + 1}`, 'natleague', byRating(UEFA_TEAMS).slice(0, 20), 4, natWeeks, [], { national: true });
+  }
   comps.nat_friendly = { id: 'nat_friendly', name: NAT_DEFS.nat_friendly.name, type: 'friendly', teams: [], games: [], national: true };
   return comps;
 }
@@ -295,6 +310,7 @@ function advance(world, comp) {
     if (!allPlayed) return;
     if (!comp.koWeeks || !comp.koWeeks.length) { // Liga das Seleções: só fase de grupos nesta época
       comp.groupWinners = comp.groups.map((g) => groupStandings(g)[0].id);
+      comp.qualified = comp.groups.flatMap((g) => groupStandings(g).slice(0, 2).map((r) => r.id));
       comp.done = true;
       return;
     }
@@ -405,7 +421,7 @@ export function userFixturesThisWeek(state, ovrValue) {
   if (NAT_BREAK_WEEKS.includes(week)) {
     if (calledUp(state, ovrValue)) {
       const nat = nationOf(state);
-      const nl = world.comps.nat_league;
+      const nl = world.comps.nat_league || world.comps.nat_qual;
       const games = nl ? fixturesForWeek(nl, week).filter((f) => f.h === nat || f.a === nat) : [];
       if (games.length) games.forEach((f) => out.push({ ...f, teamId: nat, national: true }));
       else {
@@ -423,16 +439,32 @@ export function userFixturesThisWeek(state, ovrValue) {
 // Ano de Europeu: 2028, 2032... (jogado no fim da época year/year+1 em que year % 4 === 3)
 export const isEuroSummer = (yearEnded) => yearEnded % 4 === 3;
 
+// Seleções apuradas: os 2 primeiros de cada grupo da qualificação (se houve) e o resto pela força
+function qualifiedTeams(world, confed, n) {
+  const pool = Object.values(NAT_TEAMS).filter((t) => t.confed === confed).sort((a, b) => teamRating(world, b.id) - teamRating(world, a.id)).map((t) => t.id);
+  const direct = confed === 'UEFA' ? (world.lastQualified || []).filter((id) => pool.includes(id)) : [];
+  return [...new Set([...direct, ...pool])].slice(0, n);
+}
+
 export function createSummer(world, yearEnded) {
-  const nl = world.comps?.nat_league;
-  if (isEuroSummer(yearEnded)) {
-    const teams = UEFA_TEAMS.slice(0, 16).map((t) => t.id);
-    const comp = makeGroupComp(world, 'nat_euro', `${NAT_DEFS.nat_euro.name} ${yearEnded + 1}`, 'natsummer', teams, 4,
+  const year = yearEnded + 1;
+  const kind = summerKind(year);
+  if (kind === 'euro') {
+    const teams = qualifiedTeams(world, 'UEFA', 16);
+    const comp = makeGroupComp(world, 'nat_euro', `${NAT_DEFS.nat_euro.name} ${year}`, 'natsummer', teams, 4,
       [SUMMER, SUMMER + 1, SUMMER + 2], [SUMMER + 3, SUMMER + 4, SUMMER + 5], { singleRoundRobin: true, national: true, summer: true, neutral: true });
     comp.cur = SUMMER;
     return comp;
   }
-  const winners = nl?.groupWinners || UEFA_TEAMS.slice(0, 4).map((t) => t.id);
+  if (kind === 'wc') {
+    // Mundial: 32 seleções de todas as confederações, 8 grupos, depois oitavos, quartos, meias e final
+    const teams = Object.entries(WC_QUOTA).flatMap(([confed, n]) => qualifiedTeams(world, confed, n));
+    const comp = makeGroupComp(world, 'nat_wc', `${NAT_DEFS.nat_wc.name} ${year}`, 'natsummer', teams, 4,
+      [SUMMER, SUMMER + 1, SUMMER + 2], [SUMMER + 3, SUMMER + 4, SUMMER + 5, SUMMER + 6], { singleRoundRobin: true, national: true, summer: true, neutral: true, worldCup: true, year });
+    comp.cur = SUMMER;
+    return comp;
+  }
+  const winners = world.lastNatWinners || UEFA_TEAMS.slice(0, 4).map((t) => t.id);
   const order = shuffle(winners);
   return {
     id: 'nat_finals', name: NAT_DEFS.nat_finals.name, type: 'natsummer', national: true, summer: true, neutral: true,

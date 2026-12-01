@@ -39,6 +39,8 @@ export const LEAGUES = [
   { id: 'cro', name: 'Liga Croata', country: 'Croácia', flag: '🇭🇷', repBase: 32, repWeight: 0.65, tier: 3 },
   { id: 'chi', name: 'Liga Chilena', country: 'Chile', flag: '🇨🇱', repBase: 30, repWeight: 0.6, tier: 3 },
   { id: 'ecu', name: 'Liga Equatoriana', country: 'Equador', flag: '🇪🇨', repBase: 28, repWeight: 0.6, tier: 3 },
+  { id: 'aut', name: 'Liga Austríaca', country: 'Áustria', flag: '🇦🇹', repBase: 33, repWeight: 0.65, tier: 3 },
+  { id: 'cyp', name: 'Liga Cipriota', country: 'Chipre', flag: '🇨🇾', repBase: 24, repWeight: 0.5, tier: 3 },
 ];
 
 // Subidas e descidas entre divisões do mesmo país (n equipas trocam de lugar)
@@ -707,6 +709,34 @@ const RAW = {
     ['libertadloja', 'Loja Libertad', 'LOJ', 57, '#f2c500', '#c8102e'],
     ['vinotinto', 'Vinotinto Equador', 'VIN', 56, '#8b0000', '#ffffff'],
     ['manta', 'Manta Atuneiros', 'MTA', 56, '#0047ab', '#ffffff'],
+  ],
+  aut: [
+    ['salzburg', 'Salzburgo Touros Vermelhos', 'SAL', 72, '#c8102e', '#ffffff'],
+    ['sturm', 'Graz Puma', 'GRZ', 70, '#111111', '#ffffff'],
+    ['rapid', 'Viena Verde-Branco', 'VVB', 68, '#0a7a2f', '#ffffff'],
+    ['austriawien', 'Viena Violeta', 'VVI', 67, '#5b2c83', '#ffffff'],
+    ['lask', 'Linz Atléticos', 'LIN', 67, '#111111', '#ffffff'],
+    ['wolfsberger', 'Wolfsberg Lobos', 'WOL', 64, '#111111', '#ffffff'],
+    ['hartberg', 'Hartberg Estíria', 'HAR', 62, '#0047ab', '#ffffff'],
+    ['altach', 'Altach Reno', 'ALT', 61, '#111111', '#f2c500'],
+    ['tirol', 'Tirol Montanhas', 'TIR', 61, '#0a7a2f', '#ffffff'],
+    ['bwlinz', 'Linz Azul-Branco', 'LAB', 61, '#0047ab', '#ffffff'],
+    ['gak', 'Graz Atléticos', 'GAK', 60, '#c8102e', '#ffffff'],
+    ['ried', 'Ried Innviertel', 'RIE', 60, '#111111', '#c8102e'],
+  ],
+  cyp: [
+    ['pafos', 'Pafos Afrodite', 'PAF', 66, '#0047ab', '#ffffff'],
+    ['apoel', 'Nicósia Azul-Amarelo', 'NAA', 66, '#f2c500', '#0047ab'],
+    ['omonia', 'Nicósia Trevo', 'NTR', 65, '#0a7a2f', '#ffffff'],
+    ['aeklarnaca', 'Larnaca União', 'LRN', 64, '#f2c500', '#0a7a2f'],
+    ['arislimassol', 'Limassol Verdes', 'LVE', 63, '#0a7a2f', '#111111'],
+    ['apollon', 'Limassol Apolo', 'LAP', 63, '#0047ab', '#ffffff'],
+    ['anorthosis', 'Famagusta Anorthosis', 'FAM', 62, '#0047ab', '#ffffff'],
+    ['ael', 'Limassol Leões', 'LLE', 61, '#f2c500', '#0047ab'],
+    ['achna', 'Achna Etnikos', 'ACH', 59, '#c8102e', '#ffffff'],
+    ['olympiakosnic', 'Nicósia Olímpicos', 'NOL', 58, '#111111', '#0a7a2f'],
+    ['omoniaaradippou', 'Aradippou Trevo', 'ARA', 57, '#0a7a2f', '#ffffff'],
+    ['akritas', 'Chlorakas Akritas', 'CHK', 57, '#c8102e', '#ffffff'],
   ],
 };
 

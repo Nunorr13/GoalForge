@@ -60,7 +60,10 @@ export function applyTheme(state) {
   const root = document.documentElement;
   root.dataset.theme = prefs.mode;
   const clubId = prefs.teamColor && state && state.player && state.player.contract ? state.player.contract.clubId : null;
-  const accent = clubId ? accentFor(clubId, prefs.mode) : accentFor(null, prefs.mode);
+  // Mundial a decorrer: tudo dourado em vez das cores do clube
+  const wc = Object.values(state?.world?.comps || {}).some((c) => c.worldCup && !c.done);
+  root.dataset.event = wc ? 'wc' : '';
+  const accent = wc ? (prefs.mode === 'light' ? '#a67c00' : '#e2b93b') : clubId ? accentFor(clubId, prefs.mode) : accentFor(null, prefs.mode);
   root.style.setProperty('--accent', accent);
   root.style.setProperty('--accent-ink', luminance(accent) > 0.35 ? '#111111' : '#ffffff');
 }

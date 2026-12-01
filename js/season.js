@@ -212,6 +212,9 @@ export function endSeasonWorld(world) {
   const changes = { promoted: [], relegated: [] };
   world.lastSeason = snapshotSeason(world);
   recordHistory(world, world.lastSeason);
+  // seleções: vencedores da Liga das Seleções (Final Four) e apurados da qualificação (Europeu/Mundial)
+  world.lastNatWinners = world.comps?.nat_league?.groupWinners || null;
+  world.lastQualified = world.comps?.nat_qual?.qualified || null;
   // classificações finais (usadas para o apuramento europeu da época seguinte)
   world.lastStandings = Object.fromEntries(Object.entries(world.leagues).map(([lid, lg]) => [lid, standings(lg).map((r) => r.id)]));
   const up = [], down = [];

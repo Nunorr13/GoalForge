@@ -157,6 +157,45 @@ export function playDrumroll(dur = 1.6) {
   for (let t = 0; t < dur; t += 0.06) tone(ac, 90 + Math.random() * 20, t, 0.08, { type: 'triangle', vol: 0.05 + (t / dur) * 0.08 });
 }
 
+// ---------- Mundial ----------
+export function showWcIntro(c) {
+  if (document.querySelector('.celebration')) return;
+  const el = document.createElement('div');
+  el.className = 'celebration wc-intro';
+  const team = getTeam(c.nat);
+  el.innerHTML = `<div class="wc-box">
+      <div class="wc-globe">🌍</div>
+      <div class="wc-kicker">O maior espetáculo do mundo</div>
+      <h1 class="wc-title">MUNDIAL DE ${c.year}</h1>
+      <div class="wc-sub">${c.called ? `Estás convocado pela seleção de ${h(team?.name || '')}. O mundo inteiro vai estar a ver.` : c.qualified ? `A seleção de ${h(team?.name || '')} está no Mundial, mas não foste convocado.` : `A seleção de ${h(team?.name || '')} não se qualificou. Acompanha o torneio nas Competições.`}</div>
+      <div class="wc-trophy">🏆</div>
+      <button class="btn primary big" data-action="celebration-next">Continuar</button>
+    </div>`;
+  confetti(el, 90);
+  document.body.appendChild(el);
+  playFanfare();
+}
+
+export function showWcPreview(c) {
+  if (document.querySelector('.celebration')) return;
+  const el = document.createElement('div');
+  el.className = 'celebration wc-preview';
+  const t = (id) => `${badge(id, 18)} <b>${h(getTeam(id)?.name || id)}</b>`;
+  const pl = (x) => (x ? `<b>${h(x.name)}</b>${x.me ? ' <span class="pill g tiny">Tu</span>' : ''} <span class="tiny">(${h(getTeam(x.teamId)?.name || '')})</span>` : '—');
+  el.innerHTML = `<div class="wc-news">
+      <div class="wc-news-head"><span>📰 EDIÇÃO ESPECIAL</span><span>Mundial ${c.year}</span></div>
+      <h2>Quem vai ganhar o Mundial?</h2>
+      <div class="wc-grid">
+        <div><h3>⭐ Favoritos</h3>${c.favorites.map((id) => `<div>${t(id)}</div>`).join('')}</div>
+        <div><h3>🐴 Podem surpreender</h3>${c.darkHorses.map((id) => `<div>${t(id)}</div>`).join('')}</div>
+        <div><h3>👟 Melhor marcador (aposta dos jornalistas)</h3><div>${pl(c.topScorer)}</div></div>
+        <div><h3>🌟 Jogador revelação</h3><div>${pl(c.revelation)}</div></div>
+      </div>
+      <button class="btn primary big" data-action="celebration-next">Que comece o Mundial!</button>
+    </div>`;
+  document.body.appendChild(el);
+}
+
 // ---------- Gala da Bola d'Ouro ----------
 let galaTimers = [];
 const later = (ms, fn) => galaTimers.push(setTimeout(fn, ms));
@@ -217,7 +256,7 @@ export function showGala(c) {
 // Mostra a próxima celebração pendente (chamado depois de cada render)
 export function checkCelebrations() {
   const list = app.state?.celebrations;
-  if (list && list.length && !document.querySelector('.celebration')) (list[0].type === 'gala' ? showGala : showCelebration)(list[0]);
+  if (list && list.length && !document.querySelector('.celebration')) ({ gala: showGala, wcintro: showWcIntro, wcpreview: showWcPreview }[list[0].type] || showCelebration)(list[0]);
 }
 
 register({

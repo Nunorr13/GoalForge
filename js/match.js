@@ -28,6 +28,16 @@ const DEF_BIAS = {
 };
 const biasOf = (pos) => DEF_BIAS[pos] || { mult: 0.6, boost: 2 };
 
+// Momentos extra por posição (ver createMatch). 'longe' = remate de fora da área (muito mais difícil).
+const EXTRA_MIX = {
+  PL: { longe: 38, remate: 12, cabeca: 14, desmarcacao: 10, drible: 12, passe: 6, defesa: 1 },
+  EXT: { longe: 22, cruzamento: 26, drible: 24, desmarcacao: 8, passe: 12, defesa: 3 },
+  MO: { passe: 40, longe: 20, drible: 20, desmarcacao: 5, defesa: 8 },
+  MC: { passe: 40, defesa: 30, longe: 14, drible: 10 },
+  LAT: { defesa: 52, corte: 20, cruzamento: 16, passe: 10 },
+  DC: { defesa: 52, corte: 38, cabeca: 5, passe: 4 },
+};
+
 export function effectiveOvr(p) {
   // boost: confiança (ou pressão) ganha numa entrevista antes do jogo
   return overall(p.attrs, p.position) * (0.8 + 0.2 * (p.energy / 100)) + (p.boost?.v || 0) + ((p.doping?.weeks || 0) > 0 ? 3 : 0);
@@ -129,11 +139,11 @@ export function createMatch(state, fixture = null) {
     let tries = 0;
     do { m = randInt(lineup.minIn + 3, lineup.minOut - 2); tries++; } while ((usedMinutes.has(m) || usedMinutes.has(m - 1) || usedMinutes.has(m + 1)) && tries < 30);
     usedMinutes.add(m);
-    // momentos extra (além dos de finalização): sobretudo passes, cruzamentos e lances defensivos
-    const EXTRA_W = { remate: 0.03, cabeca: 0.03, desmarcacao: 0.03, drible: 0.12, cruzamento: 0.5, passe: 1.6, defesa: 1.8, corte: 1.8 };
-    // [ALTERADO] o bónus defensivo depende da posição (antes era +6 para toda a gente)
-    const w = i < scoring ? mix : Object.fromEntries(Object.entries({ ...mix, defesa: (mix.defesa || 0) + bias.boost }).map(([k, v]) => [k, v * (EXTRA_W[k] ?? 1)]));
-    moments.push({ minute: m, type: weightedPick(w), done: false });
+    // momentos extra (além das ocasiões principais): dependem da posição. Avançados continuam a ter lances de
+    // golo, mas mais difíceis (remates de longe, cabeceamentos); defesas e laterais quase só defendem.
+    const w = i < scoring ? mix : (EXTRA_MIX[p.position] || EXTRA_MIX.MC);
+    // momentos extra = lances disputados (defesa em cima, ângulo apertado): mais difíceis de converter
+    moments.push({ minute: m, type: weightedPick(w), done: false, hard: i >= scoring });
   }
   moments.sort((a, b) => a.minute - b.minute);
 
@@ -189,8 +199,14 @@ export function shotSigma(state, match, kind) {
   const pressure = clamp(1 + (match.oppRating - effectiveOvr(p)) / 35, 0.85, 1.8);
   // jovens têm menos frieza (círculo maior); no auge não há penalização
   const composure = 1 + (1 - careerPhase(p.age).f) * 1.5;
-  return (0.12 + 1.26 * Math.pow(Math.max(0, 1 - attr / 100), 1.1)) * kindMult * pressure * energyNoise(p) * composure;
+  return (0.12 + 1.26 * Math.pow(Math.max(0, 1 - attr / 100), 1.1)) * kindMult * pressure * energyNoise(p) * composure * (isHard(match) ? HARD_SIGMA : 1);
 }
+
+// Lance disputado: o momento atual é um dos "extra" (ver createMatch)
+export const HARD_SIGMA = 1.7;
+export const HARD_GK = 0.45;
+export const HARD_BLOCK = 0.55;
+export const isHard = (match) => !!match.moments?.find((mo) => !mo.done && mo.minute === match.minute)?.hard;
 
 export function resolveShot(state, match, target, kind = 'remate') {
   const sigma = shotSigma(state, match, kind);
@@ -210,7 +226,7 @@ export function resolveShot(state, match, target, kind = 'remate') {
   // guarda-redes: a força conta em relação à qualidade de quem remata.
   // Um avançado de topo contra um bom GR continua a ter boas hipóteses; de longe é muito mais difícil.
   const q = shotAttr(state.player, kind) * 0.5 + effectiveOvr(state.player) * 0.5;
-  const gkF = clamp(GK_BASE + (gk - q) / 45 + (gk - 70) / 150 + (kind === 'longe' ? 0.35 : 0) + (1 - careerPhase(state.player.age ?? 24).f) * 0.6, 0.05, 1.3);
+  const gkF = clamp(GK_BASE + (gk - q) / 45 + (gk - 70) / 150 + (kind === 'longe' ? 0.35 : 0) + (isHard(match) ? HARD_GK : 0) + (1 - careerPhase(state.player.age ?? 24).f) * 0.6, 0.05, 1.3);
   const pRead = 0.15 + 0.3 * gkF;
   if (chance(pRead)) {
     gkPoint = { x: clamp(actual.x + gauss() * 0.5, 0.4, GOAL_W - 0.4), y: clamp(actual.y + gauss() * 0.35, 0.3, 2.0) };
@@ -220,6 +236,8 @@ export function resolveShot(state, match, target, kind = 'remate') {
     else gkPoint = { x: side === 'esq' ? rand(0.9, 2.4) : rand(GOAL_W - 2.4, GOAL_W - 0.9), y: rand(0.3, 1.8) };
   }
 
+  // lance disputado: o defesa pode bloquear o remate antes de chegar à baliza
+  if (!result && isHard(match) && chance(HARD_BLOCK)) result = 'bloqueado';
   if (!result) {
     match.stats.shotsOn++;
     const kindReach = { remate: 1, perto: 0.85, longe: 1.6, cabeca: 1 }[kind];
@@ -240,6 +258,7 @@ export function resolveShot(state, match, target, kind = 'remate') {
   if (result === 'golo') { match.stats.goals++; delta = 0; }
   else if (result === 'defesa') delta = 0.15;
   else if (result === 'poste' || result === 'barra') delta = 0.05;
+  else if (result === 'bloqueado') delta = -0.05;
   else delta = -0.3;
   match.stats.ratingDelta += delta;
   if (result === 'golo') addGoal(match, 'us', state.player.name, false, true);

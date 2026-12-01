@@ -24,7 +24,7 @@ const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().rep
 
 const EVENT_SENDERS = {
   entrevista: 'Gabinete de Imprensa', critica: 'Assessoria de Comunicação', festa: 'Colega de equipa',
-  caridade: 'Associação Pequenos Craques', lenda: 'Antigo internacional', interview: 'Sala de Imprensa',
+  caridade: 'Associação Pequenos Craques', lenda: 'Antigo internacional', interview: 'Sala de Imprensa', rand: 'Balneário',
 };
 
 export function senderOf(m) {

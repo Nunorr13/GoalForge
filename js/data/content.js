@@ -17,12 +17,13 @@ export const POSITIONS = {
   PL: {
     name: 'Ponta de lança', group: 'ATA',
     weights: { rem: 0.38, vel: 0.16, dri: 0.16, cab: 0.12, fis: 0.08, res: 0.05, pas: 0.05 },
-    moments: { remate: 32, cabeca: 16, drible: 20, desmarcacao: 22, passe: 6, defesa: 4 },
+    // avançado: ~90% dos momentos são para marcar golo
+    moments: { remate: 34, cabeca: 18, drible: 16, desmarcacao: 24, passe: 4, defesa: 1 },
   },
   EXT: {
     name: 'Extremo', group: 'ATA',
     weights: { vel: 0.26, dri: 0.26, rem: 0.16, pas: 0.16, res: 0.06, fis: 0.04, cab: 0.02, def: 0.04 },
-    moments: { drible: 27, remate: 17, passe: 19, cruzamento: 18, desmarcacao: 12, defesa: 7 },
+    moments: { drible: 30, remate: 18, cruzamento: 22, desmarcacao: 16, passe: 10, defesa: 2 },
   },
   MO: {
     name: 'Médio ofensivo', group: 'MED',
@@ -37,12 +38,14 @@ export const POSITIONS = {
   LAT: {
     name: 'Lateral', group: 'DEF',
     weights: { vel: 0.22, def: 0.24, res: 0.12, pas: 0.16, dri: 0.1, fis: 0.1, cab: 0.04, rem: 0.02 },
-    moments: { defesa: 36, passe: 22, drible: 10, corte: 12, cruzamento: 20 },
+    // lateral: sobretudo a defender; ataca pouco (alguns cruzamentos)
+    moments: { defesa: 44, corte: 16, cruzamento: 18, passe: 12, drible: 4 },
   },
   DC: {
     name: 'Defesa central', group: 'DEF',
     weights: { def: 0.36, cab: 0.2, fis: 0.18, vel: 0.1, pas: 0.08, res: 0.06, dri: 0.01, rem: 0.01 },
-    moments: { defesa: 42, corte: 32, cabeca: 12, passe: 14 },
+    // central: defende; só ataca nos cantos (cabeceamento) e passa pouco
+    moments: { defesa: 46, corte: 34, cabeca: 12, passe: 6 },
   },
 };
 
