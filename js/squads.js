@@ -56,12 +56,40 @@ const NAMES = {
     first: ['Achraf', 'Hakim', 'Youssef', 'Sofyan', 'Mohamed', 'Salem', 'Omar', 'Karim', 'Mehdi', 'Ayoub', 'Bilal', 'Hamza', 'Saud', 'Ali', 'Mahmoud'],
     last: ['Hakimi', 'Ziyech', 'En-Nesyri', 'Amrabat', 'Salah', 'Al-Dawsari', 'Marmoush', 'Taremi', 'Azmoun', 'Ounahi', 'Aguerd', 'Mazraoui', 'Al-Shehri', 'Trezeguet', 'Hegazi'],
   },
+  hu: {
+    first: ['Dominik', 'Bence', 'Ádám', 'Dániel', 'Roland', 'Barnabás', 'Milos', 'Zsolt', 'Péter', 'Attila', 'Kristóf', 'Gergő', 'Balázs', 'Márton', 'Levente'],
+    last: ['Nagy', 'Szabó', 'Kovács', 'Tóth', 'Horváth', 'Varga', 'Kiss', 'Molnár', 'Németh', 'Farkas', 'Balogh', 'Papp', 'Szoboszlai', 'Lakatos', 'Fiola'],
+  },
+  ro: {
+    first: ['Andrei', 'Alexandru', 'Ionuț', 'Răzvan', 'Florin', 'Vlad', 'Dennis', 'Nicolae', 'Darius', 'Radu', 'Cristian', 'Ianis', 'Mihai', 'Valentin', 'Bogdan'],
+    last: ['Popescu', 'Ionescu', 'Stanciu', 'Marin', 'Dumitru', 'Rus', 'Drăgușin', 'Mitriță', 'Constantin', 'Munteanu', 'Coman', 'Hagi', 'Nedelcu', 'Tănase', 'Moldovan'],
+  },
+  il: {
+    first: ['Eran', 'Dor', 'Omer', 'Manor', 'Liel', 'Oscar', 'Yonatan', 'Roy', 'Shon', 'Itay', 'Gabi', 'Eli', 'Tomer', 'Mohammad', 'Ofri'],
+    last: ['Cohen', 'Levi', 'Peretz', 'Biton', 'Dabbur', 'Zahavi', 'Solomon', 'Glazer', 'Abada', 'Gloukh', 'Haziza', 'Turgeman', 'Mizrahi', 'Ben Shimon', 'Elhamed'],
+  },
+  cauc: {
+    first: ['Giorgi', 'Levan', 'Khvicha', 'Otar', 'Henrikh', 'Tigran', 'Eduard', 'Vardan', 'Mahir', 'Emin', 'Ramil', 'Davit', 'Nika', 'Saba', 'Toral'],
+    last: ['Beridze', 'Kvaratskhelia', 'Mikautadze', 'Kiteishvili', 'Mkhitaryan', 'Barseghyan', 'Spertsyan', 'Hovhannisyan', 'Mammadov', 'Aliyev', 'Huseynov', 'Lobjanidze', 'Chakvetadze', 'Zivzivadze', 'Sheydayev'],
+  },
+  kz: {
+    first: ['Bauyrzhan', 'Islambek', 'Yerkebulan', 'Abat', 'Nurlan', 'Askhat', 'Dastan', 'Maksim', 'Temirlan', 'Ramazan', 'Serikzhan', 'Aybol', 'Olzhas', 'Arman', 'Didar'],
+    last: ['Islamkhan', 'Kuat', 'Seydakhmet', 'Aymbetov', 'Zhaksylykov', 'Tagybergen', 'Samorodov', 'Muzhikov', 'Abiken', 'Zhukov', 'Bystrov', 'Orazov', 'Sadybekov', 'Kenzhebek', 'Valiullin'],
+  },
+  alb: {
+    first: ['Armando', 'Elseid', 'Kristjan', 'Myrto', 'Amir', 'Arber', 'Vedat', 'Milot', 'Albian', 'Edon', 'Florent', 'Lirim', 'Arijanet', 'Ermir', 'Jasir'],
+    last: ['Broja', 'Hysaj', 'Asllani', 'Uzuni', 'Rrahmani', 'Muriqi', 'Rashica', 'Hadergjonaj', 'Krasniqi', 'Berisha', 'Gashi', 'Hoxha', 'Zhegrova', 'Muslija', 'Lenjani'],
+  },
+  balt: {
+    first: ['Raimonds', 'Kristers', 'Andris', 'Edgaras', 'Fedor', 'Gvidas', 'Karol', 'Mattias', 'Henri', 'Rauno', 'Armands', 'Paulius', 'Justas', 'Konstantin', 'Markus'],
+    last: ['Krollis', 'Tobers', 'Uldriķis', 'Utkus', 'Černych', 'Gineitis', 'Mets', 'Käit', 'Anier', 'Sappinen', 'Saliste', 'Golubickas', 'Lasickas', 'Vassiljev', 'Ikaunieks'],
+  },
   tr: {
     first: ['Emre', 'Burak', 'Arda', 'Kerem', 'Mert', 'Cengiz', 'Hakan', 'Ozan', 'Yusuf', 'Oğuz', 'Barış', 'Kaan', 'Berkay', 'Salih', 'Orkun'],
     last: ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç'],
   },
 };
-const LEAGUE_NAT = { pt1: 'pt', pt2: 'pt', eng: 'en', eng2: 'en', esp: 'es', esp2: 'es', ita: 'it', ger: 'de', ger2: 'de', fra: 'fr', ned: 'nl', bel: 'fr', bra: 'pt', bra2: 'pt', arg: 'es', pt3: 'pt', sco: 'en', sui: 'de', cze: 'slav', den: 'nord', pol: 'slav', irl: 'en', usa: 'en', ita2: 'it', tur: 'tr', gre: 'gr', nor: 'nord', swe: 'nord', mex: 'es', col: 'es', can: 'en', cro: 'slav', chi: 'es', ecu: 'es', aut: 'de', cyp: 'gr' };
+const LEAGUE_NAT = { pt1: 'pt', pt2: 'pt', eng: 'en', eng2: 'en', esp: 'es', esp2: 'es', ita: 'it', ger: 'de', ger2: 'de', fra: 'fr', ned: 'nl', bel: 'fr', bra: 'pt', bra2: 'pt', arg: 'es', pt3: 'pt', sco: 'en', sui: 'de', cze: 'slav', den: 'nord', pol: 'slav', irl: 'en', usa: 'en', ita2: 'it', tur: 'tr', gre: 'gr', nor: 'nord', swe: 'nord', mex: 'es', col: 'es', can: 'en', cro: 'slav', chi: 'es', ecu: 'es', aut: 'de', cyp: 'gr', ukr: 'slav', srb: 'slav', isr: 'il', hun: 'hu', rou: 'ro', svk: 'slav', svn: 'slav', bul: 'slav', aze: 'cauc', kaz: 'kz', rus: 'slav', blr: 'slav', mda: 'ro', bih: 'slav', mne: 'slav', mkd: 'slav', alb: 'alb', kos: 'alb', geo: 'cauc', arm: 'cauc', fin: 'nord', isl: 'nord', fro: 'nord', wal: 'en', nir: 'en', lva: 'balt', ltu: 'balt', est: 'balt', lux: 'fr', mlt: 'it', and: 'es', smr: 'it', gib: 'en', uru: 'es', par: 'es', per: 'es', bol: 'es', ven: 'es' };
 
 // [posição, peso de golos, peso de assistências, bónus de qualidade]
 const TEMPLATE = [
@@ -92,7 +120,7 @@ function makePlayer(world, pool, used, slot, teamRating, young = false) {
   const [pos, gw, aw, qb] = slot;
   return {
     id: newId(world), name: makeName(pool, used), pos,
-    gw: gw * rand(0.8, 1.15), aw: aw * rand(0.8, 1.2),
+    gw: Math.round(gw * rand(0.8, 1.15) * 1000) / 1000, aw: Math.round(aw * rand(0.8, 1.2) * 1000) / 1000,
     age: young ? randInt(17, 20) : randInt(18, 33),
     ovr: Math.round(clamp(teamRating + qb + rand(-4, 4) - (young ? 6 : 0), 45, 95)),
   };

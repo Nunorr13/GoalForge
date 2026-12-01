@@ -2424,6 +2424,1822 @@
   "akritas": [
    "Akritas Chlorakas",
    "AKR"
+  ],
+  "shakhtar": [
+   "Shakhtar Donetsk",
+   "SHA"
+  ],
+  "dynamokyiv": [
+   "Dynamo Kyiv",
+   "DYN"
+  ],
+  "polissya": [
+   "Polissya Zhytomyr",
+   "POL"
+  ],
+  "oleksandriya": [
+   "FC Oleksandriya",
+   "OLE"
+  ],
+  "kryvbas": [
+   "Kryvbas Kryvyi Rih",
+   "KRY"
+  ],
+  "zorya": [
+   "Zorya Luhansk",
+   "ZOR"
+  ],
+  "rukhlviv": [
+   "Rukh Lviv",
+   "RUK"
+  ],
+  "karpaty": [
+   "Karpaty Lviv",
+   "KAR"
+  ],
+  "kolos": [
+   "Kolos Kovalivka",
+   "KOL"
+  ],
+  "lnz": [
+   "LNZ Cherkasy",
+   "LNZ"
+  ],
+  "metalist1925": [
+   "Metalist 1925 Kharkiv",
+   "MET"
+  ],
+  "vorskla": [
+   "Vorskla Poltava",
+   "VOR"
+  ],
+  "obolon": [
+   "Obolon Kyiv",
+   "OBO"
+  ],
+  "veres": [
+   "Veres Rivne",
+   "VER"
+  ],
+  "chornomorets": [
+   "Chornomorets Odesa",
+   "CHO"
+  ],
+  "livyibereh": [
+   "Livyi Bereh Kyiv",
+   "LBK"
+  ],
+  "crvenazvezda": [
+   "Crvena Zvezda",
+   "CZV"
+  ],
+  "partizan": [
+   "FK Partizan",
+   "PAR"
+  ],
+  "tsc": [
+   "TSC Bačka Topola",
+   "TSC"
+  ],
+  "vojvodina": [
+   "FK Vojvodina",
+   "VOJ"
+  ],
+  "cukaricki": [
+   "FK Čukarički",
+   "CUK"
+  ],
+  "radnickinis": [
+   "Radnički Niš",
+   "RNI"
+  ],
+  "novipazar": [
+   "FK Novi Pazar",
+   "NPA"
+  ],
+  "spartaksub": [
+   "Spartak Subotica",
+   "SPA"
+  ],
+  "ofkbeograd": [
+   "OFK Beograd",
+   "OFK"
+  ],
+  "mladostlucani": [
+   "Mladost Lučani",
+   "MLA"
+  ],
+  "imt": [
+   "IMT Beograd",
+   "IMT"
+  ],
+  "napredak": [
+   "Napredak Kruševac",
+   "NAP"
+  ],
+  "zeleznicar": [
+   "Železničar Pančevo",
+   "ZEL"
+  ],
+  "radnik": [
+   "Radnik Surdulica",
+   "RSU"
+  ],
+  "javor": [
+   "Javor Ivanjica",
+   "JAV"
+  ],
+  "jedinstvoub": [
+   "Jedinstvo Ub",
+   "JUB"
+  ],
+  "maccabitelaviv": [
+   "Maccabi Tel Aviv",
+   "MTA"
+  ],
+  "beersheva": [
+   "Hapoel Be'er Sheva",
+   "HBS"
+  ],
+  "maccabihaifa": [
+   "Maccabi Haifa",
+   "MHA"
+  ],
+  "beitar": [
+   "Beitar Jerusalem",
+   "BEI"
+  ],
+  "hapoeltelaviv": [
+   "Hapoel Tel Aviv",
+   "HTA"
+  ],
+  "hapoelhaifa": [
+   "Hapoel Haifa",
+   "HHA"
+  ],
+  "netanya": [
+   "Maccabi Netanya",
+   "NET"
+  ],
+  "petahtikva": [
+   "Hapoel Petah Tikva",
+   "HPT"
+  ],
+  "sakhnin": [
+   "Bnei Sakhnin",
+   "SAK"
+  ],
+  "hapoeljerusalem": [
+   "Hapoel Jerusalem",
+   "HJE"
+  ],
+  "kiryatshmona": [
+   "Ironi Kiryat Shmona",
+   "IKS"
+  ],
+  "reineh": [
+   "Maccabi Bnei Reineh",
+   "MBR"
+  ],
+  "ashdod": [
+   "MS Ashdod",
+   "ASH"
+  ],
+  "tiberias": [
+   "Ironi Tiberias",
+   "TIB"
+  ],
+  "ferencvaros": [
+   "Ferencváros",
+   "FTC"
+  ],
+  "puskas": [
+   "Puskás Akadémia",
+   "PAK"
+  ],
+  "paks": [
+   "Paksi FC",
+   "PAK2"
+  ],
+  "gyor": [
+   "ETO FC Győr",
+   "ETO"
+  ],
+  "fehervar": [
+   "Fehérvár FC",
+   "FEH"
+  ],
+  "mtk": [
+   "MTK Budapest",
+   "MTK"
+  ],
+  "debrecen": [
+   "Debreceni VSC",
+   "DVS"
+  ],
+  "ujpest": [
+   "Újpest FC",
+   "UTE"
+  ],
+  "diosgyor": [
+   "Diósgyőri VTK",
+   "DVT"
+  ],
+  "zte": [
+   "Zalaegerszegi TE",
+   "ZTE"
+  ],
+  "nyiregyhaza": [
+   "Nyíregyháza Spartacus",
+   "NYI"
+  ],
+  "kisvarda": [
+   "Kisvárda FC",
+   "KIS"
+  ],
+  "fcsb": [
+   "FCSB",
+   "FCSB"
+  ],
+  "cfrcluj": [
+   "CFR Cluj",
+   "CFR"
+  ],
+  "ucraiova": [
+   "Universitatea Craiova",
+   "UCV"
+  ],
+  "rapidbuc": [
+   "Rapid București",
+   "RAP"
+  ],
+  "dinamobuc": [
+   "Dinamo București",
+   "DIN"
+  ],
+  "ucluj": [
+   "Universitatea Cluj",
+   "UCJ"
+  ],
+  "farul": [
+   "Farul Constanța",
+   "FAR"
+  ],
+  "sepsi": [
+   "Sepsi OSK",
+   "SEP"
+  ],
+  "otelul": [
+   "Oțelul Galați",
+   "OTE"
+  ],
+  "petrolul": [
+   "Petrolul Ploiești",
+   "PET"
+  ],
+  "hermannstadt": [
+   "FC Hermannstadt",
+   "HER"
+  ],
+  "uta": [
+   "UTA Arad",
+   "UTA"
+  ],
+  "botosani": [
+   "FC Botoșani",
+   "BOT"
+  ],
+  "slobozia": [
+   "Unirea Slobozia",
+   "SLO"
+  ],
+  "csikszereda": [
+   "Csíkszereda",
+   "CSI"
+  ],
+  "metaloglobus": [
+   "Metaloglobus București",
+   "MGB"
+  ],
+  "slovan": [
+   "Slovan Bratislava",
+   "SLO"
+  ],
+  "dac": [
+   "DAC Dunajská Streda",
+   "DAC"
+  ],
+  "zilina": [
+   "MŠK Žilina",
+   "ZIL"
+  ],
+  "trnava": [
+   "Spartak Trnava",
+   "TRN"
+  ],
+  "podbrezova": [
+   "Železiarne Podbrezová",
+   "POD"
+  ],
+  "ruzomberok": [
+   "MFK Ružomberok",
+   "RUZ"
+  ],
+  "trencin": [
+   "AS Trenčín",
+   "TRE"
+  ],
+  "kosice": [
+   "KFC Košice",
+   "KOS"
+  ],
+  "michalovce": [
+   "MFK Zemplín Michalovce",
+   "MIC"
+  ],
+  "komarno": [
+   "KFC Komárno",
+   "KOM"
+  ],
+  "skalica": [
+   "MFK Skalica",
+   "SKA"
+  ],
+  "zlatemoravce": [
+   "ViOn Zlaté Moravce",
+   "ZLM"
+  ],
+  "olimpija": [
+   "Olimpija Ljubljana",
+   "OLI"
+  ],
+  "celje": [
+   "NK Celje",
+   "CEL"
+  ],
+  "maribor": [
+   "NK Maribor",
+   "MAR"
+  ],
+  "koper": [
+   "FC Koper",
+   "KOP"
+  ],
+  "bravo": [
+   "NK Bravo",
+   "BRA"
+  ],
+  "mura": [
+   "NŠ Mura",
+   "MUR"
+  ],
+  "domzale": [
+   "NK Domžale",
+   "DOM"
+  ],
+  "radomlje": [
+   "NK Radomlje",
+   "RAD"
+  ],
+  "primorje": [
+   "NK Primorje",
+   "PRI"
+  ],
+  "nafta": [
+   "NK Nafta 1903",
+   "NAF"
+  ],
+  "ludogorets": [
+   "Ludogorets Razgrad",
+   "LUD"
+  ],
+  "levski": [
+   "Levski Sofia",
+   "LEV"
+  ],
+  "cskasofia": [
+   "CSKA Sofia",
+   "CSK"
+  ],
+  "chernomore": [
+   "Cherno More Varna",
+   "CHM"
+  ],
+  "cska1948": [
+   "CSKA 1948",
+   "C48"
+  ],
+  "lokoplovdiv": [
+   "Lokomotiv Plovdiv",
+   "LPL"
+  ],
+  "botevplovdiv": [
+   "Botev Plovdiv",
+   "BPL"
+  ],
+  "arda": [
+   "Arda Kardzhali",
+   "ARD"
+  ],
+  "slaviasofia": [
+   "Slavia Sofia",
+   "SLA"
+  ],
+  "lokosofia": [
+   "Lokomotiv Sofia",
+   "LSO"
+  ],
+  "beroe": [
+   "Beroe Stara Zagora",
+   "BER"
+  ],
+  "spartakvarna": [
+   "Spartak Varna",
+   "SPV"
+  ],
+  "krumovgrad": [
+   "Krumovgrad",
+   "KRU"
+  ],
+  "septemvri": [
+   "Septemvri Sofia",
+   "SEP"
+  ],
+  "qarabag": [
+   "Qarabağ FK",
+   "QAR"
+  ],
+  "sabah": [
+   "Sabah FK",
+   "SAB"
+  ],
+  "neftci": [
+   "Neftçi PFK",
+   "NEF"
+  ],
+  "zira": [
+   "Zira FK",
+   "ZIR"
+  ],
+  "turan": [
+   "Turan Tovuz",
+   "TUR"
+  ],
+  "sumgayit": [
+   "Sumgayit FK",
+   "SUM"
+  ],
+  "araz": [
+   "Araz-Naxçıvan",
+   "ARA"
+  ],
+  "kapaz": [
+   "Kapaz PFK",
+   "KAP"
+  ],
+  "qabala": [
+   "Qəbələ FK",
+   "QAB"
+  ],
+  "shamakhi": [
+   "Shamakhi FK",
+   "SHA"
+  ],
+  "astana": [
+   "FC Astana",
+   "AST"
+  ],
+  "kairat": [
+   "Kairat Almaty",
+   "KAI"
+  ],
+  "tobol": [
+   "Tobol Kostanay",
+   "TOB"
+  ],
+  "aktobe": [
+   "FC Aktobe",
+   "AKT"
+  ],
+  "ordabasy": [
+   "Ordabasy",
+   "ORD"
+  ],
+  "elimai": [
+   "Elimai",
+   "ELI"
+  ],
+  "kaisar": [
+   "Kaisar",
+   "KAS"
+  ],
+  "zhetysu": [
+   "Zhetysu",
+   "ZHE"
+  ],
+  "atyrau": [
+   "FC Atyrau",
+   "ATY"
+  ],
+  "kyzylzhar": [
+   "Kyzylzhar",
+   "KYZ"
+  ],
+  "zhenis": [
+   "Zhenis",
+   "ZHN"
+  ],
+  "okzhetpes": [
+   "Okzhetpes",
+   "OKZ"
+  ],
+  "zenit": [
+   "Zenit St. Petersburg",
+   "ZEN"
+  ],
+  "krasnodar": [
+   "FC Krasnodar",
+   "KRA"
+  ],
+  "spartakmoscow": [
+   "Spartak Moscow",
+   "SPM"
+  ],
+  "cskamoscow": [
+   "CSKA Moscow",
+   "CSK"
+  ],
+  "lokomoscow": [
+   "Lokomotiv Moscow",
+   "LOK"
+  ],
+  "dinamomoscow": [
+   "Dynamo Moscow",
+   "DYM"
+  ],
+  "rubin": [
+   "Rubin Kazan",
+   "RUB"
+  ],
+  "rostov": [
+   "FC Rostov",
+   "ROS"
+  ],
+  "akhmat": [
+   "Akhmat Grozny",
+   "AKH"
+  ],
+  "kryliasovetov": [
+   "Krylia Sovetov",
+   "KSS"
+  ],
+  "baltika": [
+   "Baltika Kaliningrad",
+   "BAL"
+  ],
+  "dinamomakh": [
+   "Dynamo Makhachkala",
+   "DMA"
+  ],
+  "orenburg": [
+   "FC Orenburg",
+   "ORE"
+  ],
+  "nizhny": [
+   "Pari Nizhny Novgorod",
+   "NIZ"
+  ],
+  "akron": [
+   "Akron Togliatti",
+   "AKR"
+  ],
+  "sochi": [
+   "PFC Sochi",
+   "SOC"
+  ],
+  "dinamominsk": [
+   "Dinamo Minsk",
+   "DMI"
+  ],
+  "bate": [
+   "BATE Borisov",
+   "BAT"
+  ],
+  "shakhtyor": [
+   "Shakhtyor Soligorsk",
+   "SHS"
+  ],
+  "neman": [
+   "Neman Grodno",
+   "NEM"
+  ],
+  "torpedozhodino": [
+   "Torpedo-BelAZ Zhodino",
+   "TOR"
+  ],
+  "dinamobrest": [
+   "Dinamo Brest",
+   "DBR"
+  ],
+  "isloch": [
+   "Isloch Minsk Raion",
+   "ISL"
+  ],
+  "gomel": [
+   "FC Gomel",
+   "GOM"
+  ],
+  "vitebsk": [
+   "ML Vitebsk",
+   "VIT"
+  ],
+  "slaviamozyr": [
+   "Slavia Mozyr",
+   "SLM"
+  ],
+  "arsenaldz": [
+   "Arsenal Dzerzhinsk",
+   "ARS"
+  ],
+  "fcminsk": [
+   "FC Minsk",
+   "FMI"
+  ],
+  "sheriff": [
+   "Sheriff Tiraspol",
+   "SHE"
+  ],
+  "petrocub": [
+   "Petrocub Hîncești",
+   "PET"
+  ],
+  "milsami": [
+   "Milsami Orhei",
+   "MIL"
+  ],
+  "zimbru": [
+   "Zimbru Chișinău",
+   "ZIM"
+  ],
+  "dacia": [
+   "Dacia Buiucani",
+   "DAC"
+  ],
+  "balti": [
+   "FC Bălți",
+   "BAL"
+  ],
+  "spartanii": [
+   "Spartanii Selemet",
+   "SPA"
+  ],
+  "florestimd": [
+   "FC Florești",
+   "FLO"
+  ],
+  "zrinjski": [
+   "Zrinjski Mostar",
+   "ZRI"
+  ],
+  "borac": [
+   "Borac Banja Luka",
+   "BOR"
+  ],
+  "fksarajevo": [
+   "FK Sarajevo",
+   "SAR"
+  ],
+  "zeljeznicar": [
+   "FK Željezničar",
+   "ZEL"
+  ],
+  "velezmostar": [
+   "Velež Mostar",
+   "VEL"
+  ],
+  "siroki": [
+   "Široki Brijeg",
+   "SIR"
+  ],
+  "sloga": [
+   "Sloga Doboj",
+   "SLD"
+  ],
+  "posusje": [
+   "HŠK Posušje",
+   "POS"
+  ],
+  "radnikbij": [
+   "Radnik Bijeljina",
+   "RBI"
+  ],
+  "tuzlacity": [
+   "Tuzla City",
+   "TUZ"
+  ],
+  "igman": [
+   "Igman Konjic",
+   "IGM"
+  ],
+  "gosk": [
+   "GOŠK Gabela",
+   "GOS"
+  ],
+  "buducnost": [
+   "Budućnost Podgorica",
+   "BUD"
+  ],
+  "sutjeska": [
+   "Sutjeska Nikšić",
+   "SUT"
+  ],
+  "decic": [
+   "FK Dečić",
+   "DEC"
+  ],
+  "jedinstvobp": [
+   "Jedinstvo Bijelo Polje",
+   "JBP"
+  ],
+  "petrovac": [
+   "OFK Petrovac",
+   "PTV"
+  ],
+  "mornar": [
+   "Mornar Bar",
+   "MOR"
+  ],
+  "arsenaltivat": [
+   "Arsenal Tivat",
+   "ARS"
+  ],
+  "mladostpg": [
+   "Mladost Podgorica",
+   "MLP"
+  ],
+  "jezero": [
+   "Jezero Plav",
+   "JEZ"
+  ],
+  "bokelj": [
+   "Bokelj Kotor",
+   "BOK"
+  ],
+  "shkendija": [
+   "KF Shkëndija",
+   "SHK"
+  ],
+  "struga": [
+   "FC Struga",
+   "STR"
+  ],
+  "vardar": [
+   "FK Vardar",
+   "VAR"
+  ],
+  "shkupi": [
+   "FC Shkupi",
+   "SKU"
+  ],
+  "rabotnicki": [
+   "FK Rabotnički",
+   "RAB"
+  ],
+  "sileks": [
+   "FK Sileks",
+   "SIL"
+  ],
+  "tikves": [
+   "FK Tikveš",
+   "TIK"
+  ],
+  "bregalnica": [
+   "Bregalnica Štip",
+   "BRE"
+  ],
+  "voska": [
+   "Voska Sport",
+   "VOS"
+  ],
+  "pelister": [
+   "FK Pelister",
+   "PEL"
+  ],
+  "egnatia": [
+   "KF Egnatia",
+   "EGN"
+  ],
+  "partizani": [
+   "FK Partizani",
+   "PZT"
+  ],
+  "kftirana": [
+   "KF Tirana",
+   "TIR"
+  ],
+  "vllaznia": [
+   "KF Vllaznia",
+   "VLL"
+  ],
+  "dinamocity": [
+   "Dinamo City",
+   "DCT"
+  ],
+  "teuta": [
+   "KF Teuta",
+   "TEU"
+  ],
+  "elbasani": [
+   "AF Elbasani",
+   "ELB"
+  ],
+  "flamurtari": [
+   "Flamurtari Vlorë",
+   "FLA"
+  ],
+  "bylis": [
+   "KF Bylis",
+   "BYL"
+  ],
+  "vora": [
+   "KF Vora",
+   "VOR"
+  ],
+  "ballkani": [
+   "KF Ballkani",
+   "BAL"
+  ],
+  "drita": [
+   "KF Drita",
+   "DRI"
+  ],
+  "prishtina": [
+   "FC Prishtina",
+   "PRI"
+  ],
+  "llapi": [
+   "KF Llapi",
+   "LLA"
+  ],
+  "malisheva": [
+   "KF Malisheva",
+   "MAL"
+  ],
+  "dukagjini": [
+   "KF Dukagjini",
+   "DUK"
+  ],
+  "gjilani": [
+   "SC Gjilani",
+   "GJI"
+  ],
+  "ferizaj": [
+   "KF Ferizaj",
+   "FER"
+  ],
+  "feronikeli": [
+   "KF Feronikeli",
+   "FRN"
+  ],
+  "prishtinaere": [
+   "Prishtina e Re",
+   "PER"
+  ],
+  "dinamotbilisi": [
+   "Dinamo Tbilisi",
+   "DTB"
+  ],
+  "dinamobatumi": [
+   "Dinamo Batumi",
+   "DBA"
+  ],
+  "iberia": [
+   "Iberia 1999",
+   "IBE"
+  ],
+  "torpedokutaisi": [
+   "Torpedo Kutaisi",
+   "TKU"
+  ],
+  "dila": [
+   "Dila Gori",
+   "DIL"
+  ],
+  "spaeri": [
+   "FC Spaeri",
+   "SPA"
+  ],
+  "samgurali": [
+   "Samgurali Tskaltubo",
+   "SAM"
+  ],
+  "gagra": [
+   "FC Gagra",
+   "GAG"
+  ],
+  "kolkheti": [
+   "Kolkheti Poti",
+   "KOL"
+  ],
+  "telavi": [
+   "FC Telavi",
+   "TEL"
+  ],
+  "noah": [
+   "FC Noah",
+   "NOA"
+  ],
+  "pyunik": [
+   "FC Pyunik",
+   "PYU"
+  ],
+  "ararat_armenia": [
+   "Ararat-Armenia",
+   "ARA"
+  ],
+  "urartu": [
+   "FC Urartu",
+   "URA"
+  ],
+  "alashkert": [
+   "FC Alashkert",
+   "ALA"
+  ],
+  "araratyerevan": [
+   "Ararat Yerevan",
+   "ARY"
+  ],
+  "van": [
+   "FC Van",
+   "VAN"
+  ],
+  "shirak": [
+   "FC Shirak",
+   "SHI"
+  ],
+  "bkma": [
+   "BKMA Yerevan",
+   "BKM"
+  ],
+  "westarmenia": [
+   "West Armenia",
+   "WAR"
+  ],
+  "hjk": [
+   "HJK Helsinki",
+   "HJK"
+  ],
+  "kups": [
+   "KuPS Kuopio",
+   "KUP"
+  ],
+  "sjk": [
+   "SJK Seinäjoki",
+   "SJK"
+  ],
+  "ilves": [
+   "Ilves Tampere",
+   "ILV"
+  ],
+  "interturku": [
+   "FC Inter Turku",
+   "INT"
+  ],
+  "acoulu": [
+   "AC Oulu",
+   "OUL"
+  ],
+  "lahti": [
+   "FC Lahti",
+   "LAH"
+  ],
+  "vps": [
+   "VPS Vaasa",
+   "VPS"
+  ],
+  "haka": [
+   "FC Haka",
+   "HAK"
+  ],
+  "gnistan": [
+   "IF Gnistan",
+   "GNI"
+  ],
+  "mariehamn": [
+   "IFK Mariehamn",
+   "MAR"
+  ],
+  "jaro": [
+   "FF Jaro",
+   "JAR"
+  ],
+  "vikingurr": [
+   "Víkingur Reykjavík",
+   "VIK"
+  ],
+  "breidablik": [
+   "Breiðablik",
+   "BRE"
+  ],
+  "valur": [
+   "Valur",
+   "VAL"
+  ],
+  "kr": [
+   "KR Reykjavík",
+   "KR"
+  ],
+  "stjarnan": [
+   "Stjarnan",
+   "STJ"
+  ],
+  "fh": [
+   "FH Hafnarfjörður",
+   "FH"
+  ],
+  "ia": [
+   "ÍA Akranes",
+   "IA"
+  ],
+  "fram": [
+   "Fram Reykjavík",
+   "FRA"
+  ],
+  "ka": [
+   "KA Akureyri",
+   "KA"
+  ],
+  "ibv": [
+   "ÍBV",
+   "IBV"
+  ],
+  "afturelding": [
+   "Afturelding",
+   "AFT"
+  ],
+  "vestri": [
+   "Vestri",
+   "VES"
+  ],
+  "klaksvik": [
+   "KÍ Klaksvík",
+   "KI"
+  ],
+  "hb": [
+   "HB Tórshavn",
+   "HB"
+  ],
+  "vikingurg": [
+   "Víkingur Gøta",
+   "VIK"
+  ],
+  "b36": [
+   "B36 Tórshavn",
+   "B36"
+  ],
+  "nsi": [
+   "NSÍ Runavík",
+   "NSI"
+  ],
+  "ebstreymur": [
+   "EB/Streymur",
+   "EBS"
+  ],
+  "b68": [
+   "B68 Toftir",
+   "B68"
+  ],
+  "07vestur": [
+   "07 Vestur",
+   "07V"
+  ],
+  "abargir": [
+   "AB Argir",
+   "AB"
+  ],
+  "tb": [
+   "TB Tvøroyri",
+   "TB"
+  ],
+  "tns": [
+   "The New Saints",
+   "TNS"
+  ],
+  "connahsquay": [
+   "Connah's Quay Nomads",
+   "CQN"
+  ],
+  "penybont": [
+   "Penybont FC",
+   "PEN"
+  ],
+  "caernarfon": [
+   "Caernarfon Town",
+   "CAE"
+  ],
+  "bala": [
+   "Bala Town",
+   "BAL"
+  ],
+  "haverfordwest": [
+   "Haverfordwest County",
+   "HAV"
+  ],
+  "cardiffmet": [
+   "Cardiff Metropolitan",
+   "CMU"
+  ],
+  "barry": [
+   "Barry Town United",
+   "BAR"
+  ],
+  "newtown": [
+   "Newtown AFC",
+   "NEW"
+  ],
+  "colwynbay": [
+   "Colwyn Bay",
+   "COL"
+  ],
+  "aberystwyth": [
+   "Aberystwyth Town",
+   "ABE"
+  ],
+  "flint": [
+   "Flint Town United",
+   "FLI"
+  ],
+  "larne": [
+   "Larne FC",
+   "LAR"
+  ],
+  "linfield": [
+   "Linfield",
+   "LIN"
+  ],
+  "glentoran": [
+   "Glentoran",
+   "GLE"
+  ],
+  "cliftonville": [
+   "Cliftonville",
+   "CLI"
+  ],
+  "crusaders": [
+   "Crusaders",
+   "CRU"
+  ],
+  "coleraine": [
+   "Coleraine",
+   "COL"
+  ],
+  "dungannon": [
+   "Dungannon Swifts",
+   "DUN"
+  ],
+  "glenavon": [
+   "Glenavon",
+   "GLV"
+  ],
+  "portadown": [
+   "Portadown",
+   "POR"
+  ],
+  "ballymena": [
+   "Ballymena United",
+   "BAL"
+  ],
+  "carrick": [
+   "Carrick Rangers",
+   "CAR"
+  ],
+  "loughgall": [
+   "Loughgall",
+   "LOU"
+  ],
+  "rfs": [
+   "FK RFS",
+   "RFS"
+  ],
+  "rigafc": [
+   "Riga FC",
+   "RIG"
+  ],
+  "auda": [
+   "FK Auda",
+   "AUD"
+  ],
+  "valmiera": [
+   "Valmiera FC",
+   "VAL"
+  ],
+  "liepaja": [
+   "FK Liepāja",
+   "LIE"
+  ],
+  "daugavpils": [
+   "BFC Daugavpils",
+   "DAU"
+  ],
+  "jelgava": [
+   "FK Jelgava",
+   "JEL"
+  ],
+  "tukums": [
+   "FK Tukums 2000",
+   "TUK"
+  ],
+  "metta": [
+   "FS Metta",
+   "MET"
+  ],
+  "grobina": [
+   "FK Grobiņa",
+   "GRO"
+  ],
+  "zalgiris": [
+   "Žalgiris Vilnius",
+   "ZAL"
+  ],
+  "kaunozalgiris": [
+   "Kauno Žalgiris",
+   "KZA"
+  ],
+  "hegelmann": [
+   "Hegelmann",
+   "HEG"
+  ],
+  "suduva": [
+   "FK Sūduva",
+   "SUD"
+  ],
+  "panevezys": [
+   "FK Panevėžys",
+   "PAN"
+  ],
+  "siauliai": [
+   "FA Šiauliai",
+   "SIA"
+  ],
+  "banga": [
+   "FK Banga",
+   "BAN"
+  ],
+  "dainava": [
+   "DFK Dainava",
+   "DAI"
+  ],
+  "transinvest": [
+   "FK TransINVEST",
+   "TRA"
+  ],
+  "dziugas": [
+   "FK Džiugas",
+   "DZI"
+  ],
+  "flora": [
+   "FC Flora",
+   "FLO"
+  ],
+  "levadia": [
+   "FCI Levadia",
+   "LEV"
+  ],
+  "paide": [
+   "Paide Linnameeskond",
+   "PAI"
+  ],
+  "kalju": [
+   "Nõmme Kalju",
+   "KAL"
+  ],
+  "kuressaare": [
+   "FC Kuressaare",
+   "KUR"
+  ],
+  "narva": [
+   "Narva Trans",
+   "NAR"
+  ],
+  "tammeka": [
+   "Tartu Tammeka",
+   "TAM"
+  ],
+  "harju": [
+   "Harju JK Laagri",
+   "HAR"
+  ],
+  "vaprus": [
+   "Vaprus Pärnu",
+   "VAP"
+  ],
+  "kalev": [
+   "Tallinna Kalev",
+   "KLV"
+  ],
+  "differdange": [
+   "FC Differdange 03",
+   "DIF"
+  ],
+  "progres": [
+   "Progrès Niederkorn",
+   "PRO"
+  ],
+  "dudelange": [
+   "F91 Dudelange",
+   "DUD"
+  ],
+  "hesperange": [
+   "Swift Hesperange",
+   "HES"
+  ],
+  "racingunion": [
+   "Racing Union",
+   "RAC"
+  ],
+  "petange": [
+   "Union Titus Pétange",
+   "PET"
+  ],
+  "rosport": [
+   "Victoria Rosport",
+   "ROS"
+  ],
+  "jeunesse": [
+   "Jeunesse Esch",
+   "JEU"
+  ],
+  "fola": [
+   "CS Fola Esch",
+   "FOL"
+  ],
+  "hostert": [
+   "FC Hostert",
+   "HOS"
+  ],
+  "kaerjeng": [
+   "UN Käerjéng 97",
+   "KAE"
+  ],
+  "mondorf": [
+   "US Mondorf-les-Bains",
+   "MON"
+  ],
+  "hamrun": [
+   "Ħamrun Spartans",
+   "HAM"
+  ],
+  "floriana": [
+   "Floriana FC",
+   "FLO"
+  ],
+  "hibernians": [
+   "Hibernians FC",
+   "HIB"
+  ],
+  "birkirkara": [
+   "Birkirkara FC",
+   "BIR"
+  ],
+  "valletta": [
+   "Valletta FC",
+   "VAL"
+  ],
+  "sliema": [
+   "Sliema Wanderers",
+   "SLI"
+  ],
+  "marsaxlokk": [
+   "Marsaxlokk FC",
+   "MXK"
+  ],
+  "gzira": [
+   "Gżira United",
+   "GZI"
+  ],
+  "mosta": [
+   "Mosta FC",
+   "MOS"
+  ],
+  "zabbar": [
+   "Żabbar St. Patrick",
+   "ZAB"
+  ],
+  "interescaldes": [
+   "Inter Club d'Escaldes",
+   "INT"
+  ],
+  "atleticescaldes": [
+   "Atlètic Club d'Escaldes",
+   "ATE"
+  ],
+  "uesantacoloma": [
+   "UE Santa Coloma",
+   "UES"
+  ],
+  "fcsantacoloma": [
+   "FC Santa Coloma",
+   "FSC"
+  ],
+  "penya": [
+   "Penya Encarnada",
+   "PEN"
+  ],
+  "ordino": [
+   "FC Ordino",
+   "ORD"
+  ],
+  "pasdelacasa": [
+   "FC Pas de la Casa",
+   "PAS"
+  ],
+  "carroi": [
+   "CE Carroi",
+   "CAR"
+  ],
+  "virtus": [
+   "SS Virtus",
+   "VIR"
+  ],
+  "lafiorita": [
+   "SP La Fiorita",
+   "FIO"
+  ],
+  "trepenne": [
+   "SP Tre Penne",
+   "TPE"
+  ],
+  "trefiori": [
+   "SP Tre Fiori",
+   "TFI"
+  ],
+  "folgore": [
+   "SS Folgore Falciano",
+   "FOL"
+  ],
+  "cosmos": [
+   "SP Cosmos",
+   "COS"
+  ],
+  "murata": [
+   "SP Murata",
+   "MUR"
+  ],
+  "libertas": [
+   "AC Libertas",
+   "LIB"
+  ],
+  "domagnano": [
+   "SP Domagnano",
+   "DOM"
+  ],
+  "juvenesdogana": [
+   "SS Juvenes/Dogana",
+   "JUV"
+  ],
+  "lincoln": [
+   "Lincoln Red Imps",
+   "LIN"
+  ],
+  "stjosephs": [
+   "St Joseph's FC",
+   "STJ"
+  ],
+  "europafc": [
+   "Europa FC",
+   "EUR"
+  ],
+  "manchester62": [
+   "Manchester 62",
+   "M62"
+  ],
+  "brunos": [
+   "Bruno's Magpies",
+   "BRU"
+  ],
+  "lions": [
+   "Lions Gibraltar",
+   "LIO"
+  ],
+  "glacis": [
+   "Glacis United",
+   "GLA"
+  ],
+  "monscalpe": [
+   "Mons Calpe",
+   "MCA"
+  ],
+  "penarol": [
+   "Peñarol",
+   "CAP"
+  ],
+  "nacionaluy": [
+   "Nacional",
+   "NAC"
+  ],
+  "liverpooluy": [
+   "Liverpool Montevideo",
+   "LIV"
+  ],
+  "defensor": [
+   "Defensor Sporting",
+   "DEF"
+  ],
+  "danubio": [
+   "Danubio FC",
+   "DAN"
+  ],
+  "bostonriver": [
+   "Boston River",
+   "BOS"
+  ],
+  "wanderersuy": [
+   "Montevideo Wanderers",
+   "WAN"
+  ],
+  "racinguy": [
+   "Racing Club de Montevideo",
+   "RAC"
+  ],
+  "riverplateuy": [
+   "River Plate Montevideo",
+   "RIV"
+  ],
+  "cerrolargo": [
+   "Cerro Largo",
+   "CLA"
+  ],
+  "juventudlp": [
+   "Juventud de Las Piedras",
+   "JUV"
+  ],
+  "plazacolonia": [
+   "Plaza Colonia",
+   "PCO"
+  ],
+  "progreso": [
+   "Progreso",
+   "PRO"
+  ],
+  "cerro": [
+   "Cerro",
+   "CER"
+  ],
+  "maldonado": [
+   "Deportivo Maldonado",
+   "MAL"
+  ],
+  "miramar": [
+   "Miramar Misiones",
+   "MIR"
+  ],
+  "olimpia": [
+   "Olimpia",
+   "OLI"
+  ],
+  "cerroporteno": [
+   "Cerro Porteño",
+   "CCP"
+  ],
+  "libertad": [
+   "Club Libertad",
+   "LIB"
+  ],
+  "guarani": [
+   "Club Guaraní",
+   "GUA"
+  ],
+  "nacionalpy": [
+   "Club Nacional",
+   "NAC"
+  ],
+  "luqueno": [
+   "Sportivo Luqueño",
+   "LUQ"
+  ],
+  "trinidense": [
+   "Sportivo Trinidense",
+   "TRI"
+  ],
+  "2demayo": [
+   "2 de Mayo",
+   "2DM"
+  ],
+  "ameliano": [
+   "Sportivo Ameliano",
+   "AME"
+  ],
+  "generalcaballero": [
+   "General Caballero JLM",
+   "GCJ"
+  ],
+  "tacuary": [
+   "Club Tacuary",
+   "TAC"
+  ],
+  "recoleta": [
+   "Recoleta FC",
+   "REC"
+  ],
+  "universitario": [
+   "Universitario",
+   "UNI"
+  ],
+  "aliancalima": [
+   "Alianza Lima",
+   "ALI"
+  ],
+  "sportingcristal": [
+   "Sporting Cristal",
+   "SCR"
+  ],
+  "melgar": [
+   "FBC Melgar",
+   "MEL"
+  ],
+  "cienciano": [
+   "Cienciano",
+   "CIE"
+  ],
+  "cuscofc": [
+   "Cusco FC",
+   "CUS"
+  ],
+  "adt": [
+   "ADT Tarma",
+   "ADT"
+  ],
+  "aliancaatletico": [
+   "Alianza Atlético",
+   "AAS"
+  ],
+  "huancayo": [
+   "Sport Huancayo",
+   "HUA"
+  ],
+  "garcilaso": [
+   "Deportivo Garcilaso",
+   "GAR"
+  ],
+  "grau": [
+   "Atlético Grau",
+   "GRA"
+  ],
+  "chankas": [
+   "Los Chankas",
+   "CHA"
+  ],
+  "utc": [
+   "UTC Cajamarca",
+   "UTC"
+  ],
+  "comerciantes": [
+   "Comerciantes Unidos",
+   "COM"
+  ],
+  "bolivar": [
+   "Club Bolívar",
+   "BOL"
+  ],
+  "thestrongest": [
+   "The Strongest",
+   "TST"
+  ],
+  "alwaysready": [
+   "Always Ready",
+   "ARE"
+  ],
+  "blooming": [
+   "Club Blooming",
+   "BLO"
+  ],
+  "oriente": [
+   "Oriente Petrolero",
+   "ORI"
+  ],
+  "nacionalpotosi": [
+   "Nacional Potosí",
+   "NPO"
+  ],
+  "wilstermann": [
+   "Jorge Wilstermann",
+   "WIL"
+  ],
+  "bulobulo": [
+   "San Antonio Bulo Bulo",
+   "SAB"
+  ],
+  "aurora": [
+   "Club Aurora",
+   "AUR"
+  ],
+  "tomayapo": [
+   "Real Tomayapo",
+   "TOM"
+  ],
+  "guabira": [
+   "Guabirá",
+   "GUA"
+  ],
+  "gvsanjose": [
+   "GV San José",
+   "SJO"
+  ],
+  "tachira": [
+   "Deportivo Táchira",
+   "TAC"
+  ],
+  "caracas": [
+   "Caracas FC",
+   "CAR"
+  ],
+  "ucv": [
+   "Universidad Central",
+   "UCV"
+  ],
+  "carabobo": [
+   "Carabobo FC",
+   "CBO"
+  ],
+  "monagas": [
+   "Monagas SC",
+   "MON"
+  ],
+  "pcabello": [
+   "Academia Puerto Cabello",
+   "APC"
+  ],
+  "metropolitanos": [
+   "Metropolitanos FC",
+   "MET"
+  ],
+  "laguaira": [
+   "Deportivo La Guaira",
+   "LGU"
+  ],
+  "portuguesa": [
+   "Portuguesa FC",
+   "POR"
+  ],
+  "zamora": [
+   "Zamora FC",
+   "ZAM"
+  ],
+  "estudiantesmer": [
+   "Estudiantes de Mérida",
+   "EST"
+  ],
+  "rayozuliano": [
+   "Rayo Zuliano",
+   "RAY"
+  ],
+  "alhilal": [
+   "Al-Hilal",
+   "HIL"
+  ],
+  "alnassr": [
+   "Al-Nassr",
+   "NAS"
+  ],
+  "alahlisa": [
+   "Al-Ahli",
+   "AHL"
+  ],
+  "urawa": [
+   "Urawa Red Diamonds",
+   "URA"
+  ],
+  "ulsan": [
+   "Ulsan HD",
+   "ULS"
+  ],
+  "alain": [
+   "Al-Ain",
+   "AIN"
+  ],
+  "alahly": [
+   "Al Ahly",
+   "AHY"
+  ],
+  "pyramids": [
+   "Pyramids FC",
+   "PYR"
+  ],
+  "sundowns": [
+   "Mamelodi Sundowns",
+   "SUN"
+  ],
+  "esperance": [
+   "Espérance de Tunis",
+   "EST"
+  ],
+  "wydad": [
+   "Wydad AC",
+   "WAC"
+  ],
+  "auckland": [
+   "Auckland City",
+   "AUC"
   ]
  },
  "ligas": {
@@ -2462,7 +4278,45 @@
   "chi": "Liga de Primera",
   "ecu": "LigaPro",
   "aut": "Bundesliga Austríaca",
-  "cyp": "Liga Cipriota"
+  "cyp": "Liga Cipriota",
+  "ukr": "Ukrainian Premier League",
+  "srb": "Serbian SuperLiga",
+  "isr": "Israeli Premier League",
+  "hun": "NB I",
+  "rou": "SuperLiga",
+  "svk": "Niké liga",
+  "svn": "PrvaLiga",
+  "bul": "efbet Liga",
+  "aze": "Azerbaijan Premier League",
+  "kaz": "Kazakhstan Premier League",
+  "rus": "Russian Premier League",
+  "blr": "Belarusian Premier League",
+  "mda": "Super Liga",
+  "bih": "Premijer liga BiH",
+  "mne": "Prva CFL",
+  "mkd": "Macedonian First League",
+  "alb": "Kategoria Superiore",
+  "kos": "Superliga e Kosovës",
+  "geo": "Erovnuli Liga",
+  "arm": "Armenian Premier League",
+  "fin": "Veikkausliiga",
+  "isl": "Besta deild",
+  "fro": "Betri deildin",
+  "wal": "Cymru Premier",
+  "nir": "NIFL Premiership",
+  "lva": "Virslīga",
+  "ltu": "A Lyga",
+  "est": "Meistriliiga",
+  "lux": "BGL Ligue",
+  "mlt": "Maltese Premier League",
+  "and": "Primera Divisió",
+  "smr": "Campionato Sammarinese",
+  "gib": "Gibraltar Football League",
+  "uru": "Liga AUF Uruguaya",
+  "par": "División de Honor",
+  "per": "Liga 1",
+  "bol": "División Profesional",
+  "ven": "Liga FUTVE"
  },
  "competicoes": {
   "cup_pt": "Taça de Portugal",
@@ -2534,7 +4388,84 @@
   "nat_league": "Liga das Nações",
   "nat_finals": "Final Four da Liga das Nações",
   "nat_euro": "Euro",
-  "nat_friendly": "Amigáveis internacionais"
+  "nat_friendly": "Amigáveis internacionais",
+  "cup_ukr": "Ukrainian Cup",
+  "sup_ukr": "Ucrânia - Supertaça",
+  "cup_srb": "Serbian Cup",
+  "sup_srb": "Sérvia - Supertaça",
+  "cup_isr": "Israel State Cup",
+  "sup_isr": "Israel - Supertaça",
+  "cup_hun": "Magyar Kupa",
+  "sup_hun": "Hungria - Supertaça",
+  "cup_rou": "Cupa României",
+  "sup_rou": "Roménia - Supertaça",
+  "cup_svk": "Slovnaft Cup",
+  "sup_svk": "Eslováquia - Supertaça",
+  "cup_svn": "Slovenian Cup",
+  "sup_svn": "Eslovénia - Supertaça",
+  "cup_bul": "Bulgarian Cup",
+  "sup_bul": "Bulgária - Supertaça",
+  "cup_aze": "Azerbaijan Cup",
+  "sup_aze": "Azerbaijão - Supertaça",
+  "cup_kaz": "Kazakhstan Cup",
+  "sup_kaz": "Cazaquistão - Supertaça",
+  "cup_rus": "Russian Cup",
+  "sup_rus": "Rússia - Supertaça",
+  "cup_blr": "Belarusian Cup",
+  "sup_blr": "Bielorrússia - Supertaça",
+  "cup_mda": "Moldovan Cup",
+  "sup_mda": "Moldávia - Supertaça",
+  "cup_bih": "Kup BiH",
+  "sup_bih": "Bósnia - Supertaça",
+  "cup_mne": "Montenegrin Cup",
+  "sup_mne": "Montenegro - Supertaça",
+  "cup_mkd": "Macedonian Cup",
+  "sup_mkd": "Macedónia do Norte - Supertaça",
+  "cup_alb": "Albanian Cup",
+  "sup_alb": "Albânia - Supertaça",
+  "cup_kos": "Kosovar Cup",
+  "sup_kos": "Kosovo - Supertaça",
+  "cup_geo": "Georgian Cup",
+  "sup_geo": "Geórgia - Supertaça",
+  "cup_arm": "Armenian Cup",
+  "sup_arm": "Arménia - Supertaça",
+  "cup_fin": "Suomen Cup",
+  "sup_fin": "Finlândia - Supertaça",
+  "cup_isl": "Icelandic Cup",
+  "sup_isl": "Islândia - Supertaça",
+  "cup_fro": "Faroese Cup",
+  "sup_fro": "Ilhas Faroé - Supertaça",
+  "cup_wal": "Welsh Cup",
+  "sup_wal": "País de Gales - Supertaça",
+  "cup_nir": "Irish Cup",
+  "sup_nir": "Irlanda do Norte - Supertaça",
+  "cup_lva": "Latvian Cup",
+  "sup_lva": "Letónia - Supertaça",
+  "cup_ltu": "Lithuanian Cup",
+  "sup_ltu": "Lituânia - Supertaça",
+  "cup_est": "Estonian Cup",
+  "sup_est": "Estónia - Supertaça",
+  "cup_lux": "Coupe de Luxembourg",
+  "sup_lux": "Luxemburgo - Supertaça",
+  "cup_mlt": "FA Trophy",
+  "sup_mlt": "Malta - Supertaça",
+  "cup_and": "Copa Constitució",
+  "sup_and": "Andorra - Supertaça",
+  "cup_smr": "Coppa Titano",
+  "sup_smr": "San Marino - Supertaça",
+  "cup_gib": "Rock Cup",
+  "sup_gib": "Gibraltar - Supertaça",
+  "cup_uru": "Copa AUF Uruguay",
+  "sup_uru": "Uruguai - Supertaça",
+  "cup_par": "Copa Paraguay",
+  "sup_par": "Paraguai - Supertaça",
+  "cup_per": "Copa Bicentenario",
+  "sup_per": "Peru - Supertaça",
+  "cup_bol": "Copa de la División Profesional",
+  "sup_bol": "Bolívia - Supertaça",
+  "cup_ven": "Copa Venezuela",
+  "sup_ven": "Venezuela - Supertaça",
+  "club_wc": "FIFA Club World Cup"
  },
  "media": {
   "pt_tv": "Sport TV",

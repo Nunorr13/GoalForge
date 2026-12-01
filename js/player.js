@@ -19,6 +19,55 @@ export function overall(attrs, pos, noBonus = false) {
 }
 export const ovr = (p) => Math.round(overall(p.attrs, p.position));
 
+// ---------- Altura e estrutura física (escolhidas na criação) ----------
+// Mais alto: mais cabeceamento e força, menos velocidade e drible. Leve: rápido e ágil; robusto: forte mas mais lento.
+export const BUILDS = {
+  leve: { name: 'Leve', fx: { vel: 3, dri: 2, res: 2, fis: -4, cab: -1 } },
+  normal: { name: 'Normal', fx: {} },
+  robusto: { name: 'Robusto', fx: { fis: 5, cab: 1, vel: -3, dri: -2, res: -2 } },
+};
+export const HEIGHT_MIN = 160;
+export const HEIGHT_MAX = 200;
+export function bodyModifiers(height = 180, build = 'normal') {
+  const d = (clamp(height, HEIGHT_MIN, HEIGHT_MAX) - 180) / 5;
+  const m = { cab: 2 * d, fis: 0.8 * d, vel: -1 * d, dri: -0.8 * d };
+  for (const [k, v] of Object.entries(BUILDS[build]?.fx || {})) m[k] = (m[k] || 0) + v;
+  for (const k of Object.keys(m)) { m[k] = Math.round(m[k]); if (!m[k]) delete m[k]; }
+  return m;
+}
+export function applyBody(p, height, build) {
+  p.height = clamp(Math.round(height || 180), HEIGHT_MIN, HEIGHT_MAX);
+  p.build = BUILDS[build] ? build : 'normal';
+  for (const [k, v] of Object.entries(bodyModifiers(p.height, p.build))) p.attrs[k] = clamp(p.attrs[k] + v, 25, 75);
+}
+
+// ---------- Chuteiras do patrocinador ----------
+// As melhores marcas dão atributos enquanto o contrato durar (só se descobre ao assinar: vem no email da marca).
+export const BOOT_BOOSTS = {
+  kicko: { rem: 1 },
+  velto: { rem: 1, vel: 1 },
+  strix: { rem: 2, dri: 1, vel: 1 },
+  aeron: { rem: 3, dri: 2, vel: 2, pas: 1 },
+  titan: { rem: 4, dri: 3, vel: 2, pas: 2 },
+};
+// Mantém o bónus de acordo com as chuteiras que tens agora (tira o antigo, aplica o novo). Devolve o bónus aplicado.
+export function syncBootBoost(p, brandCat) {
+  const sp = (p.sponsors || []).find((s) => brandCat(s.brandId) === 'chuteiras');
+  const want = sp ? sp.brandId : null;
+  if ((p.bootBoost?.brandId || null) === want) return null;
+  if (p.bootBoost) for (const [k, v] of Object.entries(p.bootBoost.applied || {})) p.attrs[k] = clamp(p.attrs[k] - v, 1, 99);
+  p.bootBoost = null;
+  if (!want || !BOOT_BOOSTS[want]) return null;
+  const applied = {};
+  for (const [k, v] of Object.entries(BOOT_BOOSTS[want])) {
+    const before = p.attrs[k];
+    p.attrs[k] = clamp(before + v, 1, 99);
+    applied[k] = p.attrs[k] - before;
+  }
+  p.bootBoost = { brandId: want, applied };
+  return applied;
+}
+
 // Atributos iniciais coerentes com a posição e overall alvo
 export function initialAttrs(pos, target = 50) {
   const w = POSITIONS[pos].weights;
@@ -132,6 +181,7 @@ export const trainingEnergy = (p, intensity) => Math.round(INTENSITIES[intensity
 
 // Gravações antigas: criar o atributo Resistência
 export function ensurePlayer(p) {
+  if (p.height == null) { p.height = 180; p.build = 'normal'; }
   if (p.attrs.res == null) p.attrs.res = Math.round(clamp(p.attrs.fis * 0.8 + 10, 30, 95));
 }
 

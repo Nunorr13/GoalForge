@@ -2,6 +2,7 @@
 import { getTeam } from '../data/nations.js';
 import { save } from '../storage.js';
 import { escapeHtml } from '../utils.js';
+import { imgFor } from '../images.js';
 
 export const app = {
   state: null,
@@ -38,6 +39,9 @@ export const h = escapeHtml;
 export function badge(clubId, size = 26) {
   const c = getTeam(clubId);
   if (!c) return '';
+  // logótipo carregado pelo utilizador (patch de imagens)
+  const src = imgFor('club', clubId);
+  if (src) return `<img class="badge-img" src="${h(src)}" width="${size}" height="${Math.round(size * 1.15)}" alt="" loading="lazy" decoding="async">`;
   const fs = c.short.length > 3 ? 7 : 9;
   return `<svg class="badge-club" width="${size}" height="${size * 1.15}" viewBox="0 0 40 46" aria-hidden="true">
     <path d="M20 2 L37 8 V22 C37 34 29 41 20 44 C11 41 3 34 3 22 V8 Z" fill="${c.c1}" stroke="${c.c2}" stroke-width="3"/>

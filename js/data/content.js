@@ -18,34 +18,36 @@ export const POSITIONS = {
     name: 'Ponta de lança', group: 'ATA',
     weights: { rem: 0.38, vel: 0.16, dri: 0.16, cab: 0.12, fis: 0.08, res: 0.05, pas: 0.05 },
     // avançado: ~90% dos momentos são para marcar golo
-    moments: { remate: 34, cabeca: 18, drible: 16, desmarcacao: 24, passe: 4, defesa: 1 },
+    moments: { remate: 36, cabeca: 18, drible: 16, desmarcacao: 26, passe: 3 },
   },
   EXT: {
     name: 'Extremo', group: 'ATA',
     weights: { vel: 0.26, dri: 0.26, rem: 0.16, pas: 0.16, res: 0.06, fis: 0.04, cab: 0.02, def: 0.04 },
-    moments: { drible: 30, remate: 18, cruzamento: 22, desmarcacao: 16, passe: 10, defesa: 2 },
+    moments: { drible: 30, remate: 20, cruzamento: 22, desmarcacao: 16, passe: 8, defesa: 1 },
   },
   MO: {
     name: 'Médio ofensivo', group: 'MED',
     weights: { pas: 0.3, dri: 0.22, rem: 0.18, vel: 0.1, res: 0.06, fis: 0.05, def: 0.05, cab: 0.04 },
-    moments: { passe: 38, remate: 23, drible: 23, desmarcacao: 7, defesa: 9 },
+    // médio ofensivo: sobretudo passe, muitos remates, pouco a defender
+    moments: { passe: 46, remate: 26, drible: 18, desmarcacao: 6, defesa: 4 },
   },
   MC: {
     name: 'Médio centro', group: 'MED',
     weights: { pas: 0.26, def: 0.2, res: 0.12, fis: 0.12, dri: 0.12, rem: 0.08, vel: 0.06, cab: 0.04 },
-    moments: { passe: 40, defesa: 30, remate: 15, drible: 15 },
+    // médio centro: maioritariamente passe, alguns remates e alguns carrinhos
+    moments: { passe: 56, defesa: 32, remate: 18, drible: 6 },
   },
   LAT: {
     name: 'Lateral', group: 'DEF',
     weights: { vel: 0.22, def: 0.24, res: 0.12, pas: 0.16, dri: 0.1, fis: 0.1, cab: 0.04, rem: 0.02 },
     // lateral: sobretudo a defender; ataca pouco (alguns cruzamentos)
-    moments: { defesa: 44, corte: 16, cruzamento: 18, passe: 12, drible: 4 },
+    moments: { defesa: 50, passe: 22, corte: 10, cruzamento: 15, drible: 3 },
   },
   DC: {
     name: 'Defesa central', group: 'DEF',
     weights: { def: 0.36, cab: 0.2, fis: 0.18, vel: 0.1, pas: 0.08, res: 0.06, dri: 0.01, rem: 0.01 },
-    // central: defende; só ataca nos cantos (cabeceamento) e passa pouco
-    moments: { defesa: 46, corte: 34, cabeca: 12, passe: 6 },
+    // central: quase só carrinhos e passes (e cabeceamentos nos cantos)
+    moments: { defesa: 56, passe: 24, corte: 14, cabeca: 6 },
   },
 };
 
@@ -97,9 +99,11 @@ export const AGENTS = [
 
 // Marcas fictícias de patrocínio por categoria
 export const BRANDS = [
+  { id: 'kicko', name: 'Kicko', cat: 'chuteiras', minRep: 0, prestige: 0.6 },
   { id: 'velto', name: 'Velto', cat: 'chuteiras', minRep: 10, prestige: 0.8 },
   { id: 'strix', name: 'Strix Boots', cat: 'chuteiras', minRep: 40, prestige: 1.1 },
   { id: 'aeron', name: 'Aeron Sport', cat: 'chuteiras', minRep: 70, prestige: 1.5 },
+  { id: 'titan', name: 'Titan Strike', cat: 'chuteiras', minRep: 85, prestige: 1.9 },
   { id: 'fresca', name: 'Água Fresca', cat: 'bebidas', minRep: 5, prestige: 0.7 },
   { id: 'voltz', name: 'Voltz Energy', cat: 'bebidas', minRep: 35, prestige: 1.1 },
   { id: 'cronos', name: 'Cronos Relógios', cat: 'relogios', minRep: 45, prestige: 1.2, minStyle: 20 },

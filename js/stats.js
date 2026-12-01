@@ -50,7 +50,7 @@ export function recordGame(world, compId, h, a, gh, ga, detail = {}) {
       let rating = 6.4 + res + ga2.g * 0.9 + ga2.a * 0.5 + ((pl.ovr || 70) - 75) * 0.02 + gauss() * 0.45;
       if (pl.pos === 'GR') { rating += gc === 0 ? 0.7 : -0.15 * gc; if (gc === 0) r.cs++; }
       else if ((pl.pos === 'DC' || pl.pos === 'LAT') && gc === 0) rating += 0.35;
-      r.rs += clamp(rating, 4.5, 10);
+      r.rs = Math.round((r.rs + clamp(rating, 4.5, 10)) * 10) / 10; // 1 casa decimal (gravação mais pequena)
     }
   }
 
@@ -59,7 +59,7 @@ export function recordGame(world, compId, h, a, gh, ga, detail = {}) {
     const r = row(c, 'me', { name: u.name, pos: u.pos, teamId: u.teamId });
     r.teamId = u.teamId; r.name = u.name;
     const ga2 = per.get('me') || { g: 0, a: 0 };
-    r.g += ga2.g; r.a += ga2.a; r.apps++; r.rs += u.rating;
+    r.g += ga2.g; r.a += ga2.a; r.apps++; r.rs = Math.round((r.rs + u.rating) * 10) / 10;
   }
 }
 

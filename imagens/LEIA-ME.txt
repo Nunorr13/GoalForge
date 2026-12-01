@@ -1,0 +1,21 @@
+GoalForge - patch de imagens (logótipos, troféus e prémios)
+=============================================================
+
+O jogo não traz imagens reais (são marcas registadas). Podes juntar as tuas e carregá-las
+em Opções > Imagens > "Carregar pasta de imagens". Ficam guardadas no teu browser.
+
+Estrutura da pasta (o nome de cada ficheiro é o id do jogo):
+
+  imagens/
+    clubes/    benfica.png, porto.png, realmadrid.png ...   (também seleções: nat_PT.png, nat_BR.png ...)
+    trofeus/   pt1.png (Liga), cup_pt.png (Taça), sup_pt.png (Supertaça), eu1.png, sa1.png, club_wc.png, nat_wc.png ...
+    premios/   bola.png, jovem.png, chuteira.png, garcom.png, mega.png, liga_mvp.png, liga_marcador.png, liga_jovem.png
+
+Também podes pôr tudo numa só pasta com prefixos: clube_benfica.png, trofeu_eu1.png, premio_bola.png.
+Formatos: PNG, JPG, WEBP, GIF, SVG (até 3 MB cada).
+
+A lista completa de ids está em Opções > Imagens > "Lista de ids" (goalforge-imagens-ids.json).
+Esse ficheiro também pode ser preenchido com endereços de imagens (https://...) em vez dos
+nomes entre parênteses e carregado em "Carregar ficheiros".
+
+Para voltar aos emblemas e ícones originais: Opções > Imagens > "Apagar imagens".

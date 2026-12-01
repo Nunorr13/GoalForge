@@ -12,6 +12,9 @@ import { simulateCompsWeek } from './comps.js';
 import { applyTheme } from './ui/theme.js';
 import { checkCelebrations } from './ui/fx.js';
 import { applyCustomNames } from './names.js';
+import { loadImages } from './images.js';
+import { checkAchievements } from './achievements.js';
+import { ovr } from './player.js';
 
 const root = document.getElementById('app');
 
@@ -73,9 +76,12 @@ document.addEventListener('input', (e) => {
 });
 
 applyCustomNames(); // nomes personalizados (antes de qualquer render)
-app.state = load();
+await loadImages(); // patch de imagens (logótipos, troféus, prémios)
+app.state = await load();
 if (app.state) applyCustomNames(app.state.world);
 if (app.state) { ensurePlayer(app.state.player); ensureShop(app.state); ensureSquads(app.state.world); ensureComps(app.state.world, simulateCompsWeek); }
+// gravações antigas: as conquistas que já tinhas ficam desbloqueadas sem pop-ups
+if (app.state && app.state.player && !app.state.player.achievements) checkAchievements(app.state, null, ovr(app.state.player), true);
 render();
 checkBlocking();
 {
