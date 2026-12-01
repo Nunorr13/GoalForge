@@ -273,7 +273,7 @@ export function matchXp(p, minutes, rating) {
   const w = POSITIONS[p.position].weights;
   const amount = 0.4 * (minutes / 90) * clamp(rating / 6.5, 0.6, 1.5) * ageFactor(p.age);
   for (const k of ATTR_KEYS) addXp(p, k, amount * (w[k] || 0) * 1.6);
-  addXp(p, 'res', amount * 0.25); // jogar também dá resistência
+  addXp(p, 'res', amount * 0.45); // jogar também dá resistência
   // grandes exibições aumentam o teto do jogador (sobretudo em jovem)
   const af = ageFactor(p.age);
   const cap = Math.min(99, (p.potentialBase || p.potential) + 7);

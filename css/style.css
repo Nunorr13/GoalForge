@@ -699,3 +699,9 @@ td.z-po { box-shadow: inset 4px 0 0 var(--yellow); } .legend i.z-po { background
 .cchip:hover { border-color: var(--accent); }
 .cchip.sel { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .cchip.mine:not(.sel) { border-color: var(--yellow, #f5c542); }
+
+.boot-bonus { color: var(--green, #3ddc84); font-size: .8em; margin-left: 3px; font-weight: 700; }
+.fut-stat b small { font-size: 10px; margin-left: 1px; }
+.ach-rew { color: var(--green, #3ddc84); }
+.attr-row b { white-space: nowrap; }
+.goal-svg .blocker { transition: opacity .2s, transform .35s ease-out; }

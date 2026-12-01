@@ -34,7 +34,7 @@ import { loadPrefs, savePrefs, HUD_SIZES, applyHud } from './theme.js';
 import { previewVolume } from './fx.js';
 import { parseNamesFile, saveCustomNames, clearCustomNames, loadCustomNames, namesTemplate, applyCustomNames } from '../names.js';
 import { imgFor, awardKeyOf, imageCounts, importImageFiles, clearImages, imagesTemplate } from '../images.js';
-import { ACHIEVEMENTS } from '../achievements.js';
+import { ACHIEVEMENTS, rewardText, PERKS } from '../achievements.js';
 import { BUILDS, BOOT_BOOSTS } from '../player.js';
 import { AVATAR_OPTIONS, NAMES as AV_NAMES } from '../avatar.js';
 
@@ -252,7 +252,7 @@ function playerCard(s) {
   const nation = NATIONS.find((n) => n.id === p.nation);
   const o = ovr(p);
   const boost = p.bootBoost?.applied || {};
-  const stat = (k) => `<div class="fut-stat"><b>${Math.floor(p.attrs[k])}</b><span>${ATTRS[k].short}</span>${boost[k] ? '<i title="Bónus das chuteiras">👟</i>' : ''}</div>`;
+  const stat = (k) => `<div class="fut-stat"><b>${Math.floor(p.attrs[k])}${boost[k] ? `<small>(+${boost[k]})</small>` : ''}</b><span>${ATTRS[k].short}</span></div>`;
   return `<div class="fut-card ${cardTier(o)}">
     <div class="fut-shine"></div>
     <div class="fut-head">
@@ -273,7 +273,8 @@ function achievementsHtml(p) {
   const n = ACHIEVEMENTS.filter((a) => got[a.id]).length;
   return `<div class="card" style="margin-top:14px">
     <h3>🏅 Conquistas <span class="tiny muted">${n}/${ACHIEVEMENTS.length}</span></h3>
-    <div class="ach-grid">${ACHIEVEMENTS.map((a) => `<div class="ach ${got[a.id] ? 'got' : ''}" title="${h(a.desc)}"><span class="ach-ic">${got[a.id] ? a.icon : '🔒'}</span><b>${h(a.name)}</b><span class="tiny muted">${h(a.desc)}${got[a.id] ? ` · ${seasonLabel(got[a.id].year)}` : ''}</span></div>`).join('')}</div>
+    <div class="ach-grid">${ACHIEVEMENTS.map((a) => `<div class="ach ${got[a.id] ? 'got' : ''}" title="${h(a.desc)}"><span class="ach-ic">${got[a.id] ? a.icon : '🔒'}</span><b>${h(a.name)}</b><span class="tiny muted">${h(a.desc)}${got[a.id] ? ` · ${seasonLabel(got[a.id].year)}` : ''}</span>${a.reward ? `<span class="tiny ach-rew">🎁 ${h(rewardText(a.reward))}</span>` : ''}</div>`).join('')}</div>
+    ${Object.keys(p.perks || {}).length ? `<p class="small" style="margin-top:8px">⭐ Perks ativos: ${Object.keys(p.perks).map((k) => `<span class="pill g" title="${h(PERKS[k])}">${h(PERKS[k])}</span>`).join(' ')}</p>` : ''}
   </div>`;
 }
 
@@ -321,7 +322,7 @@ function playerTab(s) {
     </div>
     <div class="card">
       <h3>Atributos <span class="tiny muted" style="text-transform:none">(amarelo = mais importantes para a posição)</span></h3>
-      ${ATTR_KEYS.map((k) => `<div class="attr-row"><span class="${top.includes(k) ? 'key-attr' : ''}">${ATTRS[k].name}</span>${bar(p.attrs[k], 99, p.attrs[k] >= 80 ? '' : p.attrs[k] >= 60 ? 'b' : 'y')}<b>${Math.floor(p.attrs[k])}</b></div>`).join('')}
+      ${ATTR_KEYS.map((k) => { const bb = p.bootBoost?.applied?.[k] || 0; return `<div class="attr-row"><span class="${top.includes(k) ? 'key-attr' : ''}">${ATTRS[k].name}</span>${bar(p.attrs[k], 99, p.attrs[k] >= 80 ? '' : p.attrs[k] >= 60 ? 'b' : 'y')}<b>${Math.floor(p.attrs[k])}${bb > 0 ? `<span class="boot-bonus" title="Bónus das chuteiras">(+${bb})</span>` : ''}</b></div>`; }).join('')}
       <p class="tiny muted" style="margin-top:10px">O overall é a média ponderada dos atributos segundo a posição. Treinos e minutos em jogo fazem subir; a partir dos 30 anos começa o declínio físico.</p>
     </div>
   </div>
