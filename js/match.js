@@ -198,7 +198,7 @@ export const setSpreadK = (k) => { SPREAD_K = k; };
 export function shotSigma(state, match, kind) {
   const p = state.player;
   const attr = shotAttr(p, kind);
-  const kindMult = { remate: 1, perto: 0.8, longe: 1.7, cabeca: 1.3, penalti: 0.62 }[kind];
+  const kindMult = { remate: 1, perto: 0.8, longe: 1.7, cabeca: 1.3, penalti: p.perks?.frieza ? 0.53 : 0.62 }[kind];
   // pressão: quanto mais fraco fores face ao adversário, mais difícil é acertar
   const pressure = clamp(1 + (match.oppRating - effectiveOvr(p)) / 35, 0.85, 1.8);
   // jovens têm menos frieza (círculo maior); no auge não há penalização
@@ -208,17 +208,28 @@ export function shotSigma(state, match, kind) {
 
 // Lance disputado: o momento atual é um dos "extra" (ver createMatch)
 export const HARD_SIGMA = 1.7;
+// GR mais difícil de bater para jogadores jovens (compensa o círculo limitado à altura da baliza)
+export let YOUTH_GK = 1.1;
+export let WEAK_REF = 80;
+export let WEAK_K = 0.55;
+export const setWeak = (ref, k) => { WEAK_REF = ref; WEAK_K = k; };
+export const setYouthGk = (v) => { YOUTH_GK = v; };
 export const HARD_GK = 0.45;
 export const HARD_BLOCK = 0.55;
 export const isHard = (match) => !!match.moments?.find((mo) => !mo.done && mo.minute === match.minute)?.hard;
 
 // O círculo de mira mostra AIM_R desvios: o remate cai SEMPRE dentro dele (normal truncada), mais perto do centro.
 export const AIM_R = 1.6;
+export const AIM_SHRINK = 0.88; // círculo um pouco mais pequeno para todos os remates
+export const AIM_MAX = GOAL_H / 2; // o círculo nunca é maior do que a altura da baliza
 export const AIM = { trunc: true }; // (para testes: trunc=false volta à dispersão antiga)
+// Raio do círculo de mira (metros) para um dado desvio
+export const aimRadius = (sigma) => Math.min(sigma * AIM_R * AIM_SHRINK, AIM_MAX);
 export function aimOffset(sigma) {
+  const s = aimRadius(sigma) / AIM_R;
   let dx, dy;
   do { dx = gauss(); dy = gauss(); } while (AIM.trunc && dx * dx + dy * dy > AIM_R * AIM_R);
-  return { x: dx * sigma, y: dy * sigma * 0.7 };
+  return { x: dx * s, y: dy * s };
 }
 
 export function resolveShot(state, match, target, kind = 'remate') {
@@ -231,8 +242,8 @@ export function resolveShot(state, match, target, kind = 'remate') {
   const gk = clamp(match.oppRating + rand(-3, 3), 45, 92);
   let result;
   let gkPoint;
-  const postHit = (Math.abs(actual.x) < 0.07 || Math.abs(actual.x - GOAL_W) < 0.07) && actual.y < GOAL_H + 0.05;
-  const barHit = Math.abs(actual.y - GOAL_H) < 0.07 && actual.x > 0 && actual.x < GOAL_W;
+  const postHit = (Math.abs(actual.x) < 0.11 || Math.abs(actual.x - GOAL_W) < 0.11) && actual.y < GOAL_H + 0.05;
+  const barHit = Math.abs(actual.y - GOAL_H) < 0.11 && actual.x > 0 && actual.x < GOAL_W;
   if (postHit || barHit) result = postHit ? 'poste' : 'barra';
   else if (actual.x < 0 || actual.x > GOAL_W) result = 'fora';
   else if (actual.y > GOAL_H) result = 'porcima';
@@ -240,7 +251,7 @@ export function resolveShot(state, match, target, kind = 'remate') {
   // guarda-redes: a força conta em relação à qualidade de quem remata.
   // Um avançado de topo contra um bom GR continua a ter boas hipóteses; de longe é muito mais difícil.
   const q = shotAttr(state.player, kind) * 0.5 + effectiveOvr(state.player) * 0.5;
-  const gkF = clamp(GK_BASE + (gk - q) / 45 + (gk - 70) / 150 + (kind === 'longe' ? 0.35 : 0) + (isHard(match) ? HARD_GK : 0) + (1 - careerPhase(state.player.age ?? 24).f) * 0.6, 0.05, 1.3);
+  const gkF = clamp(GK_BASE + (gk - q) / 45 + (gk - 70) / 150 + (kind === 'longe' ? 0.35 : 0) + (isHard(match) ? HARD_GK : 0) + (1 - careerPhase(state.player.age ?? 24).f) * YOUTH_GK, 0.05, 1.6);
   const pRead = 0.15 + 0.3 * gkF;
   if (chance(pRead)) {
     gkPoint = { x: clamp(actual.x + gauss() * 0.5, 0.4, GOAL_W - 0.4), y: clamp(actual.y + gauss() * 0.35, 0.3, 2.0) };
@@ -264,7 +275,9 @@ export function resolveShot(state, match, target, kind = 'remate') {
     let reflex = clamp(0.75 - distCenter * 0.2, 0.02, 0.7) * (0.45 + 0.6 * gkF) * kindReflex;
     if (kind === 'longe') reflex = Math.max(reflex, 0.72 - (q - gk) / 150);
     if (dist > 2.5 && kind !== 'longe') reflex *= 0.3; // atirou-se para o lado errado (de longe tem tempo de reagir)
-    const saveP = Math.min(0.95, Math.max(diveSave, reflex));
+    // remates fracos (pouco remate/cabeceamento) chegam devagar: o GR defende mais vezes, mesmo bem colocados
+    const weak = clamp((WEAK_REF - shotAttr(state.player, kind)) / 45, 0, 0.75);
+    const saveP = Math.min(0.95, Math.max(diveSave, reflex) + (1 - Math.max(diveSave, reflex)) * weak * WEAK_K);
     result = chance(saveP) ? 'defesa' : 'golo';
   }
 
@@ -604,8 +617,8 @@ export function resolvePenalty(state, match, target) {
   const side = weightedPick({ esq: 42, centro: 16, dir: 42 });
   const gkPoint = side === 'centro' ? { x: GOAL_W / 2, y: rand(0.5, 1.3) } : { x: side === 'esq' ? rand(1.0, 2.2) : rand(GOAL_W - 2.2, GOAL_W - 1.0), y: rand(0.3, 1.5) };
   let result;
-  const postHit = (Math.abs(actual.x) < 0.07 || Math.abs(actual.x - GOAL_W) < 0.07) && actual.y < GOAL_H + 0.05;
-  const barHit = Math.abs(actual.y - GOAL_H) < 0.07 && actual.x > 0 && actual.x < GOAL_W;
+  const postHit = (Math.abs(actual.x) < 0.11 || Math.abs(actual.x - GOAL_W) < 0.11) && actual.y < GOAL_H + 0.05;
+  const barHit = Math.abs(actual.y - GOAL_H) < 0.11 && actual.x > 0 && actual.x < GOAL_W;
   if (postHit || barHit) result = postHit ? 'poste' : 'barra';
   else if (actual.x < 0 || actual.x > GOAL_W) result = 'fora';
   else if (actual.y > GOAL_H) result = 'porcima';

@@ -4,6 +4,7 @@ import { shuffle, poisson, clamp, rand } from './utils.js';
 import { ensureSquads, ageSquads } from './squads.js';
 import { recordGame, resetStats, compLeaders, maxTeamGames } from './stats.js';
 import { setupComps } from './comps.js';
+import { REAL_HISTORY } from './data/history.js';
 
 export function createWorld(year) {
   const world = { year, week: 0, clubRating: {}, clubLeague: {}, leagues: {} };
@@ -31,6 +32,19 @@ export function setupSeason(world) {
     };
   }
   world.comps = setupComps(world);
+  addRealHistory(world);
+}
+
+// Histórico da vida real (2016/17 a 2025/26) antes das épocas jogadas no jogo (também em gravações antigas)
+export function addRealHistory(world) {
+  if (world.realHistory === 1) return;
+  if (!world.compHistory) world.compHistory = {};
+  for (const [cid, list] of Object.entries(REAL_HISTORY)) {
+    const cur = world.compHistory[cid] || (world.compHistory[cid] = []);
+    for (const e of list) if (!cur.some((x) => x.year === e.year)) cur.push(JSON.parse(JSON.stringify(e)));
+    cur.sort((a, b) => a.year - b.year);
+  }
+  world.realHistory = 1;
 }
 
 // Gravações antigas: acrescenta clubes/ligas novos (simulando as jornadas já passadas)
@@ -57,6 +71,7 @@ export function ensureNewLeagues(world) {
 export function ensureComps(world, simulateWeek) {
   if (!world.cstats) world.cstats = {};
   if (!world.compHistory && world.lastSeason) recordHistory(world, world.lastSeason); // gravações antigas: começa pela última época
+  addRealHistory(world);
   ensureNewLeagues(world);
   if (world.comps) return;
   ensureSquads(world);

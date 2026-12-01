@@ -62,7 +62,7 @@ export const TRAININGS = {
   fisico: { name: 'Físico e força', icon: '🏋️', attrs: { fis: 0.8, vel: 0.2 } },
   defesa: { name: 'Defesa e marcação', icon: '🛡️', attrs: { def: 0.8, fis: 0.2 } },
   aereo: { name: 'Jogo aéreo', icon: '🦒', attrs: { cab: 0.8, fis: 0.2 } },
-  resistencia: { name: 'Resistência', icon: '🫁', attrs: { res: 0.8, fis: 0.2 } },
+  resistencia: { name: 'Resistência', icon: '🫁', attrs: { res: 1.05, fis: 0.2 } },
 };
 
 export const INTENSITIES = {

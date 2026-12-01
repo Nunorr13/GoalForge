@@ -323,7 +323,8 @@ export function updateReputation(state, match) {
   const derby = isDerby(match.fx.h, match.fx.a);
   const w = 0.051 * clamp(match.minutesPlayed / 90, 0.3, 1) * (derby ? 1.5 : 1) * stage * (p.captain ? 1.15 : 1);
   p.reputation = clamp(p.reputation + (target - p.reputation) * w, 0, 100);
-  p.fans = clamp(p.fans + ((match.rating - 6.5) * 1.5 + match.stats.goals) * (derby ? 2 : 1), 0, 100);
+  const fansDelta = ((match.rating - 6.5) * 1.5 + match.stats.goals) * (derby ? 2 : 1);
+  p.fans = clamp(p.fans + (fansDelta < 0 && p.perks?.idolo ? fansDelta / 2 : fansDelta), 0, 100); // perk Ídolo: maus jogos custam metade
   return p.reputation - before;
 }
 
@@ -550,7 +551,7 @@ export function resolveEvent(state, msg, optId) {
 
 export function sponsorAnnualValue(state, brand) {
   const p = state.player;
-  return 450 * Math.exp(p.reputation / 13.5) * (1 + style(p) / 150) * brand.prestige * agentOf(p).sponsorMult * (1 + (brand.controversy || 0) / 120);
+  return 450 * Math.exp(p.reputation / 13.5) * (1 + style(p) / 150) * brand.prestige * agentOf(p).sponsorMult * (1 + (brand.controversy || 0) / 120) * (p.perks?.estrela ? 1.1 : 1);
 }
 
 function maybeSponsorOffer(state) {
@@ -1114,7 +1115,7 @@ export function endSeason(state) {
 
   const aging = ageSeason(p);
   if (Object.keys(aging).length) report.notes.push('A idade começa a pesar: perdeste alguns pontos físicos.');
-  p.coachRelation = Math.round(p.coachRelation + (55 - p.coachRelation) * 0.3);
+  p.coachRelation = Math.round(p.coachRelation + (55 - p.coachRelation) * (p.perks?.lider ? 0.12 : 0.3)); // perk Líder: a relação desce menos no defeso
   p.recentRatings = p.recentRatings.slice(-3);
   p.injury = p.injury && p.injury.weeks > 4 ? { ...p.injury, weeks: p.injury.weeks - 4 } : null;
   p.energy = 100;

@@ -83,11 +83,11 @@ function historyModal(s, id) {
     const mineRow = e.top.some((t) => t && (myClubs[e.year]?.has(t) || t === nat)) || (e.semis || []).some((t) => myClubs[e.year]?.has(t) || t === nat);
     const third = isLeague ? cell(e.top[2], e.year, e.pts ? ` <span class="tiny muted">${e.pts[2]} pts</span>` : '')
       : `<td>${(e.semis || []).map((t) => `${badge(t, 14)} ${h(clubName(t))}${myClubs[e.year]?.has(t) || t === nat ? ' <span class="pill g tiny">Tu</span>' : ''}`).join('<br>') || '<span class="muted">—</span>'}</td>`;
-    return `<tr class="${mineRow ? 'me' : ''}"><td>${seasonLabel(e.year)}</td>${cell(e.top[0], e.year, isLeague && e.pts ? ` <span class="tiny muted">${e.pts[0]} pts</span>` : '')}${cell(e.top[1], e.year, isLeague && e.pts ? ` <span class="tiny muted">${e.pts[1]} pts</span>` : '')}${third}</tr>`;
+    return `<tr class="${mineRow ? 'me' : ''} ${e.real ? 'hist-real' : ''}"><td>${seasonLabel(e.year)}${e.real ? ' <span class="tiny muted" title="Vida real">📜</span>' : ''}</td>${cell(e.top[0], e.year, isLeague && e.pts ? ` <span class="tiny muted">${e.pts[0]} pts</span>` : '')}${cell(e.top[1], e.year, isLeague && e.pts ? ` <span class="tiny muted">${e.pts[1]} pts</span>` : '')}${third}</tr>`;
   }).join('');
   openModal(`<div class="row between"><h2>${info.icon} ${h(info.name)} · histórico</h2><button class="btn sm" data-action="close-modal">✕</button></div>
     ${list.length ? `<div style="overflow:auto"><table><thead><tr><th>Época</th><th>🥇 ${isLeague ? 'Campeão' : 'Vencedor'}</th><th>🥈 ${isLeague ? '2.º lugar' : 'Finalista'}</th><th>🥉 ${isLeague ? '3.º lugar' : 'Meias-finais'}</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="tiny muted">Linhas destacadas: épocas em que o teu clube (ou a tua seleção) ficou no pódio.</p>`
+      <p class="tiny muted">Linhas destacadas: épocas em que o teu clube (ou a tua seleção) ficou no pódio. 📜 = vida real (2016/17 a 2025/26).</p>`
     : '<p class="muted">Ainda não há épocas terminadas desta competição. O histórico começa a ser guardado no fim de cada época.</p>'}`, 'wide');
 }
 
