@@ -9,6 +9,9 @@ import { inbox, blockingMessage } from './inbox.js';
 import { countInterviewGame, maybeInterview, resolveInterview, gameImportance } from './interviews.js';
 import { addTrait } from './playstyle.js';
 import { dopingWeekly } from './doping.js';
+import { worldCupPreview, worldCupNews } from './worldcup.js';
+import { makeRandEvent, resolveRandEvent } from './randevents.js';
+import { LEAGUE_RECORDS } from './data/records.js';
 import { ensureShop, shopWeekly, refreshShop } from './shop.js';
 import { weeklyNews, seasonEndNews, windowNews, isDerby, sponsorAd, addNews } from './news.js';
 import { simulateCompsWeek, finishComps, compInfo, createSummer, finishSummer, summerComp, advanceSummer, calledUp, nationOf, userFixturesThisWeek, EURO_DEFS, CUP_DEFS, NAT_DEFS } from './comps.js';
@@ -464,7 +467,12 @@ function maybeEvent(state, match) {
   const p = state.player;
   let ev = null;
   if (match && match.rating !== null && match.rating <= 5.4 && chance(0.4)) ev = 'critica';
-  else if (chance(0.1)) ev = pick(['festa', 'caridade', 'lenda']);
+  else if (chance(0.09)) {
+    // eventos aleatórios do dia a dia (balneário, imprensa, redes sociais...)
+    const re = makeRandEvent(state);
+    inbox(state, re.title, re.body, 'event', re.data, 'Balneário');
+    return;
+  } else if (chance(0.1)) ev = pick(['festa', 'caridade', 'lenda']);
   if (!ev) return;
   if (ev === 'caridade' && p.money < 3000) return;
   if (ev === 'lenda' && p.money < legendCost(state)) return;
@@ -480,6 +488,9 @@ export function resolveEvent(state, msg, optId) {
   const r = (k, v) => { p[k] = clamp(p[k] + v, 0, 100); };
   let t = '';
   switch (msg.data.ev) {
+    case 'rand':
+      t = resolveRandEvent(state, msg, optId);
+      break;
     case 'interview':
       t = resolveInterview(state, msg, optId);
       break;
@@ -764,6 +775,8 @@ export function afterGame(state, match) {
   }
   if (match.fx.kind === 'league') state.weekLeague = { h: match.fx.h, a: match.fx.a };
   derbyHero(state, match);
+  trackMilestones(state, match);
+  if (match.fx.kind === 'league' && match.rating !== null) checkLeagueRecords(state, match.fx.leagueId);
   if (!match.national && match.rating !== null) {
     if (match.stats.red) addTrait(p, 'reds');
     if (match.stats.goals && gameImportance(match.fx) >= 2.5) addTrait(p, 'bigGoals', match.stats.goals);
@@ -796,6 +809,46 @@ function derbyHero(state, match) {
   p.fans = clamp(p.fans + 5, 0, 100);
   p.coachRelation = clamp(p.coachRelation + 3, 0, 100);
   addNews(state, 'rivalidade', `${p.name}, o herói do dérbi`, `Os adeptos do **${club.name}** não falam de outra coisa: ${p.name} foi decisivo na vitória sobre o ${opp}.`);
+}
+
+// ---------- Recordes das ligas (ocultos até serem batidos) ----------
+export function leagueRecord(world, lid) {
+  if (!world.leagueRecords) world.leagueRecords = {};
+  if (!world.leagueRecords[lid]) world.leagueRecords[lid] = { ...(LEAGUE_RECORDS[lid] || { goals: 30, assists: 15 }) };
+  return world.leagueRecords[lid];
+}
+
+function checkLeagueRecords(state, lid) {
+  const p = state.player;
+  const world = state.world;
+  const me = world.cstats?.[lid]?.players?.me;
+  if (!me) return;
+  const rec = leagueRecord(world, lid);
+  const name = leagueById(lid)?.name || lid;
+  p.recordFlags = p.recordFlags || {};
+  for (const [key, val, label, unit] of [['goals', me.g, 'melhor marcador', 'golos'], ['assists', me.a, 'mais assistências', 'assistências']]) {
+    const flag = `${world.year}:${lid}:${key}`;
+    if (val > rec[key] && !p.recordFlags[flag]) {
+      p.recordFlags[flag] = true;
+      p.reputation = clamp(p.reputation + 3, 0, 100);
+      p.fans = clamp(p.fans + 4, 0, 100);
+      celebrate(state, { kicker: '📜 Recorde batido!', title: `Parabéns, bateste o recorde de ${label} numa temporada na ${name}!`, sub: `${val} ${unit} — o recorde anterior era de ${rec[key]}.`, icon: '📜' });
+      addNews(state, 'jogador', `Histórico! ${p.name} bate o recorde da ${name}`, `**${val} ${unit}** numa só época: ninguém tinha feito melhor na ${name}. O recorde anterior era de ${rec[key]}.`);
+      (p.milestones = p.milestones || []).push({ year: world.year, text: `Recorde de ${unit} numa época na ${name} (${val})` });
+    }
+  }
+}
+
+// Fim de época: se o jogador bateu algum recorde, passa a ser ele o recordista (para bater de novo)
+function updateLeagueRecords(state) {
+  const world = state.world;
+  for (const [lid, c] of Object.entries(world.cstats || {})) {
+    const me = c.players?.me;
+    if (!me || !LEAGUE_RECORDS[lid]) continue;
+    const rec = leagueRecord(world, lid);
+    rec.goals = Math.max(rec.goals, me.g || 0);
+    rec.assists = Math.max(rec.assists, me.a || 0);
+  }
 }
 
 // ---------- Capitania ----------
@@ -1002,6 +1055,7 @@ export function endSeason(state) {
   p.sponsors = p.sponsors.filter((sp) => sp.endYear > world.year);
 
   seasonEndNews(state);
+  updateLeagueRecords(state);
   const changes = endSeasonWorld(world); // world.year++ e nova época
   const myClub = p.contract.clubId;
   if (changes.relegated.includes(myClub)) report.notes.push(`O ${CLUBS[myClub].name} desceu de divisão.`);
@@ -1012,12 +1066,19 @@ export function endSeason(state) {
   world.comps[summer.id] = summer;
   const nat = nationOf(state);
   state.summerCalled = summer.teams.includes(nat) && calledUp(state, ovr(p), 1);
+  if (summer.worldCup) {
+    // Mundial: intro especial + previsões da imprensa em pop-up (e nas notícias)
+    const pv = worldCupPreview(state, summer);
+    worldCupNews(state, pv);
+    (state.celebrations = state.celebrations || []).push({ type: 'wcintro', year: summer.year, called: state.summerCalled, qualified: summer.teams.includes(nat), nat }, { type: 'wcpreview', ...pv });
+  }
   if (state.summerCalled) {
     inbox(state, `Convocado para o ${summer.name}!`, `Vais representar a **${getTeam(nat).name}** no **${summer.name}**. Os jogos são no verão, antes da nova época: joga-os no separador Semana.`, 'info', null, `Federação · ${getTeam(nat).name}`);
-  } else {
+  } else if (!summer.worldCup) {
     finishSummer(world);
     if (summer.champion) addNews(state, 'resultado', `${getTeam(summer.champion).name} vence o ${summer.name}`, `A **${getTeam(summer.champion).name}** conquistou o **${summer.name}**.`);
   }
+  // (o Mundial fica "a decorrer" durante o defeso — tema dourado — e termina quando começa a nova época)
 
   const aging = ageSeason(p);
   if (Object.keys(aging).length) report.notes.push('A idade começa a pesar: perdeste alguns pontos físicos.');
@@ -1099,7 +1160,11 @@ export function afterSummerGame(state) {
 }
 
 export function startNewSeason(state) {
-  if (summerComp(state.world)) { finishSummer(state.world); }
+  const sc = summerComp(state.world);
+  if (sc) {
+    finishSummer(state.world);
+    if (sc.champion && !state.summerCalled) addNews(state, 'resultado', `${getTeam(sc.champion).name} vence o ${sc.name}`, `A **${getTeam(sc.champion).name}** conquistou o **${sc.name}**.`);
+  }
   state.summerCalled = false;
   state.window = null;
   state.offers = [];
@@ -1110,8 +1175,29 @@ export function startNewSeason(state) {
 }
 
 export function retire(state) {
-  state.player.retired = true;
+  const p = state.player;
+  // a época em curso também entra no resumo
+  if (p.season?.apps > 0 && state.phase !== 'offseason') closeSeasonEntry(state, true);
+  p.retired = true;
+  p.retiredYear = state.world.year;
   state.phase = 'retired';
+}
+
+// Marcos da carreira (para o resumo final) e "vítima favorita" (adversário a quem marcou mais golos)
+function trackMilestones(state, match) {
+  const p = state.player;
+  const year = state.world.year;
+  const add = (text) => (p.milestones = p.milestones || []).push({ year, text });
+  const g = match.stats.goals || 0;
+  if (g > 0 && match.oppId) { p.goalsVs = p.goalsVs || {}; p.goalsVs[match.oppId] = (p.goalsVs[match.oppId] || 0) + g; }
+  if (match.national) {
+    if (p.caps === 1) add(`Estreia pela seleção (${getTeam(match.clubId)?.name || ''})`);
+    return;
+  }
+  const total = (p.history || []).reduce((s, x) => s + (x.goals || 0), 0) + (p.season?.goals || 0);
+  if (g > 0 && total === g) add(`Primeiro golo como profissional, frente ao ${getTeam(match.oppId)?.name || 'adversário'}`);
+  if (g >= 3) add(`Hat-trick${g > 3 ? ` (${g} golos)` : ''} frente ao ${getTeam(match.oppId)?.name || 'adversário'}`);
+  for (const mark of [50, 100, 200, 300, 400, 500, 700, 1000]) if (total >= mark && total - g < mark) add(`${mark}.º golo da carreira`);
 }
 
 export function fireAgent(state) {

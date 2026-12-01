@@ -574,3 +574,43 @@ td.z-po { box-shadow: inset 4px 0 0 var(--yellow); } .legend i.z-po { background
 .iv-mic { position: absolute; right: -6px; bottom: -8px; transform: rotate(-18deg); filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
 .iv-channel { align-self: flex-start; font-weight: 800; font-size: .9rem; padding: 4px 10px; border-radius: 6px; background: var(--ch); color: #fff; letter-spacing: .02em; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 .iv-q { margin: 14px 0; padding: 12px 14px; border-left: 4px solid var(--accent); background: var(--card2); border-radius: 8px; font-size: 1.02rem; font-style: italic; }
+
+/* ===== Mundial (evento especial: tudo dourado) ===== */
+:root[data-event="wc"] body { background: radial-gradient(1200px 600px at 20% -10%, rgba(226, 185, 59, .16) 0%, transparent 60%), var(--bg); }
+:root[data-event="wc"] .sidebar, :root[data-event="wc"] .main-col > .tabs { border-color: #b8902a; box-shadow: 0 0 0 1px rgba(226,185,59,.25), 0 8px 24px rgba(226,185,59,.08); }
+:root[data-event="wc"] .ovr-badge { background: linear-gradient(180deg, #ffe08a, #c99a1e); }
+.wc-intro { background: radial-gradient(circle at 50% 40%, rgba(120, 90, 15, .97), rgba(8, 8, 8, .98) 70%); }
+.wc-box { position: relative; z-index: 2; text-align: center; color: #fff; padding: 24px; }
+.wc-globe { font-size: 4rem; animation: trophyIn .9s cubic-bezier(.2, 1.4, .4, 1) both; }
+.wc-kicker { letter-spacing: .3em; text-transform: uppercase; font-size: .85rem; font-weight: 800; color: #f5d77a; animation: fadeUp .5s .3s both; }
+.wc-title { font-size: clamp(2.4rem, 9vw, 5.2rem); font-weight: 900; letter-spacing: .06em; margin: 6px 0; background: linear-gradient(180deg, #fff6d1, #e2b93b 55%, #a67c00); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 20px rgba(226,185,59,.5)); animation: goalPop .8s .4s cubic-bezier(.2, 1.6, .4, 1) both; }
+.wc-sub { color: #f1e6c4; max-width: 480px; margin: 0 auto 10px; animation: fadeUp .5s .8s both; }
+.wc-trophy { font-size: 5rem; filter: drop-shadow(0 0 30px rgba(245,197,66,.9)); animation: trophyGlow 2.4s 1.2s ease-in-out infinite; }
+.wc-preview { background: rgba(0,0,0,.85); }
+.wc-news { position: relative; z-index: 2; max-width: 620px; width: calc(100% - 24px); background: #f6f1e4; color: #1e1a12; border-radius: 6px; padding: 18px 20px; box-shadow: 0 20px 60px rgba(0,0,0,.6); font-family: Georgia, 'Times New Roman', serif; animation: paperOpen .7s cubic-bezier(.2, 1.3, .4, 1) both; }
+.wc-news-head { display: flex; justify-content: space-between; border-bottom: 3px double #1e1a12; padding-bottom: 6px; font: 800 .75rem system-ui, sans-serif; letter-spacing: .15em; }
+.wc-news h2 { font-size: 1.7rem; margin: 10px 0 12px; }
+.wc-news h3 { color: #6b5a2e; font: 800 .72rem system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 6px; }
+.wc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin-bottom: 14px; font-family: system-ui, sans-serif; }
+.wc-grid > div > div { margin-bottom: 4px; }
+.wc-grid .tiny { color: #6b5a2e; }
+@media (max-width: 520px) { .wc-grid { grid-template-columns: 1fr; } }
+
+/* ===== Resumo de fim de carreira ===== */
+.retire-page { max-width: 980px; margin: 20px auto; padding: 0 12px; }
+.retire-card { padding: 20px; }
+.retire-head { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.legacy { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 8px 12px; border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--yellow) 18%, var(--card2)), var(--card)); border: 1px solid color-mix(in srgb, var(--yellow) 40%, var(--line)); }
+.legacy-ic { font-size: 2rem; }
+.legacy-stars { margin-left: auto; color: var(--yellow); letter-spacing: 2px; font-size: 1.1rem; }
+
+/* ===== FAQ ===== */
+.faq-sec { margin: 16px 0 6px; }
+.faq { border: 1px solid var(--line); border-radius: 10px; background: var(--card2); margin-bottom: 6px; }
+.faq summary { cursor: pointer; padding: 10px 12px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: '+'; color: var(--accent); font-weight: 900; }
+.faq[open] summary::after { content: '−'; }
+.faq[open] summary { border-bottom: 1px solid var(--line); }
+.faq-a { padding: 8px 14px 10px; font-size: .9rem; }
+.faq-a p { margin: 4px 0; } .faq-a ul { margin: 4px 0; padding-left: 18px; }

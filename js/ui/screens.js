@@ -36,7 +36,7 @@ import { parseNamesFile, saveCustomNames, clearCustomNames, loadCustomNames, nam
 
 const TABS = [
   ['semana', '📅 Semana'], ['jogador', '🧍 Jogador'], ['liga', '🏆 Competições'], ['contrato', '📝 Contrato'],
-  ['patrocinios', '💼 Patrocínios'], ['bens', '🏠 Bens'], ['noticias', '📰 Notícias'], ['mensagens', '✉️ Mensagens'], ['ajuda', '❓ Ajuda'],
+  ['patrocinios', '💼 Patrocínios'], ['bens', '🏠 Bens'], ['noticias', '📰 Notícias'], ['mensagens', '✉️ Mensagens'], ['ajuda', '❓ FAQ'],
 ];
 
 // ---------- Painel lateral + separadores ----------
@@ -464,7 +464,8 @@ export function careerModalHtml(s) {
   <h3 style="margin-top:14px">Por temporada</h3>
   <div style="overflow:auto"><table><thead><tr><th>Época</th><th>Clube</th><th>Liga</th><th class="num">OVR</th><th class="num">Jogos</th><th class="num">Golos</th><th class="num">Assist.</th><th class="num">Desarmes</th><th class="num">Aéreos</th><th class="num">S/ sofrer</th><th class="num">Nota</th></tr></thead>
   <tbody>${all.map((x) => `<tr class="${x.current ? 'me' : ''}"><td>${seasonLabel(x.year)}${x.partial ? ' <span class="tiny muted">(até inverno)</span>' : ''}${x.current ? ' <span class="tiny muted">(atual)</span>' : ''}</td><td>${badge(x.clubId, 16)} ${h(clubName(x.clubId))}</td><td>${h(leagueById(x.leagueId).name)}</td><td class="num">${x.ovr}</td><td class="num">${x.apps}</td><td class="num">${x.goals}</td><td class="num">${x.assists}</td><td class="num">${x.tackles}</td><td class="num">${x.aerials}</td><td class="num">${x.cleanSheets || 0}</td><td class="num">${x.avgRating ? ratingTag(x.avgRating) : '–'}</td></tr>`).join('') || '<tr><td colspan="11" class="muted">Sem jogos ainda.</td></tr>'}</tbody></table></div>
-  ${nationalSeasonsHtml(s)}`;
+  ${nationalSeasonsHtml(s)}
+  ${['week', 'offseason', 'freeagent'].includes(s.phase) ? '<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn danger" data-action="retire-ask1">🏁 Retirar-me</button></div>' : ''}`;
 }
 
 // Seleção: jogos, golos, assistências e nota por época
@@ -624,30 +625,81 @@ function offseasonTab(s) {
     <div>${can ? `<p>Se não aceitares nenhuma proposta, continuas no ${h(clubName(p.contract.clubId))} (contrato até ${seasonLabel(p.contract.endYear)}).</p>` : '<p class="red">O teu contrato terminou. Tens de assinar por um clube para começar a época.</p>'}
       <p class="tiny muted">Podes também mudar de agente no separador Contrato & Agente antes de decidir.</p></div>
     <div class="row">
-      ${p.age >= 33 ? '<button class="btn danger" data-action="retire">Terminar carreira</button>' : ''}
+      ${p.age >= 33 ? '<button class="btn danger" data-action="retire-ask1">Terminar carreira</button>' : ''}
       <button class="btn primary big" data-action="start-season" ${can ? '' : 'disabled'}>Começar época ${seasonLabel(s.world.year)} →</button>
     </div>
   </div>`;
 }
 
+// Resumo final da carreira: números, títulos, conquistas, momentos, vítima favorita, controvérsias e veredicto
+const LEGACY_TIERS = [
+  [210, '🐐', 'Um dos maiores de sempre', 'O teu nome vai ser falado durante gerações. Poucos chegaram tão alto.'],
+  [160, '👑', 'Lenda do futebol', 'Uma carreira gigante, cheia de títulos e noites inesquecíveis.'],
+  [120, '🌟', 'Estrela mundial', 'Foste um dos melhores da tua geração.'],
+  [90, '⭐', 'Grande jogador', 'Uma carreira de alto nível, respeitada em todo o lado.'],
+  [65, '👍', 'Jogador sólido', 'Uma carreira honesta e profissional.'],
+  [0, '🌱', 'Carreira modesta', 'Nem todos chegam ao topo — mas viveste o sonho de ser futebolista.'],
+];
 export function renderRetired(s) {
   const p = s.player;
-  const apps = sum(p.history.map((x) => x.apps)), goals = sum(p.history.map((x) => x.goals)), assists = sum(p.history.map((x) => x.assists));
-  const best = Math.max(...p.history.map((x) => x.ovr), ovr(p));
-  const legacy = Math.round(best * 0.6 + p.trophies.length * 3 + p.awards.length * 4 + p.caps * 0.15 + p.reputation * 0.2);
-  return `<div class="creator"><div class="card center col" style="align-items:center">
-    <h1>👏 Fim de carreira</h1>
-    <div class="avatar-stage">${avatarSvg(p.avatar, { size: 160 })}</div>
-    <h2>${h(p.name)}</h2>
-    <p class="muted">Retirou-se aos ${p.age} anos · Melhor overall: ${best}</p>
-    <div class="kv" style="min-width:300px;text-align:left">
-      <span>Jogos</span><b>${apps}</b><span>Golos</span><b>${goals}</b><span>Assistências</span><b>${assists}</b>
-      <span>Troféus</span><b>${p.trophies.length}</b><span>Prémios</span><b>${p.awards.length}</b>
-      <span>Internacionalizações</span><b>${p.caps}</b><span>Ganhos na carreira</span><b>${money(p.careerEarnings)}</b>
-      <span>Pontuação de legado</span><b class="yellow">${legacy}</b>
+  const hist = p.history || [];
+  const apps = sum(hist.map((x) => x.apps)), goals = sum(hist.map((x) => x.goals)), assists = sum(hist.map((x) => x.assists));
+  const rated = hist.filter((x) => x.avgRating && x.apps);
+  const avgR = rated.length ? sum(rated.map((x) => x.avgRating * x.apps)) / sum(rated.map((x) => x.apps)) : null;
+  const best = Math.max(...hist.map((x) => x.ovr || 0), ovr(p));
+  const bolas = p.awards.filter((a) => a.name === "Bola d'Ouro").length;
+  const legacy = Math.round(best * 0.6 + p.trophies.length * 3 + p.awards.length * 4 + bolas * 15 + p.caps * 0.15 + goals * 0.05 + (avgR ? (avgR - 6.5) * 20 : 0));
+  const tier = LEGACY_TIERS.find(([min]) => legacy >= min);
+  const stars = Math.max(1, 6 - LEGACY_TIERS.indexOf(tier));
+  const first = hist[0]?.year ?? p.retiredYear;
+  const clubs = [...new Set(hist.map((x) => x.clubId))];
+  // vítima favorita
+  const fav = Object.entries(p.goalsVs || {}).sort((a, b) => b[1] - a[1])[0];
+  // controvérsias
+  const t = p.traits || {};
+  const contro = [
+    t.fixing ? '🕶️ Envolvido em manipulação de resultados' : '',
+    t.doping ? `💉 Usou doping${t.dopingBan ? ' — e foi suspenso' : ''}` : '',
+    t.prison ? '🔒 Esteve preso' : '',
+    t.reds >= 3 ? `🟥 ${t.reds} expulsões` : '',
+    t.clashes >= 3 ? `💥 ${t.clashes} polémicas com treinadores, colegas ou imprensa` : '',
+    t.parties >= 4 ? `🥳 Conhecido pelas festas (${t.parties})` : '',
+  ].filter(Boolean);
+  const moments = [...(p.milestones || [])];
+  for (const a of p.awards) moments.push({ year: a.year, text: `${a.name === "Bola d'Ouro" ? '🏆 ' : ''}${a.name}` });
+  const firstTrophy = [...p.trophies].sort((a, b) => a.year - b.year)[0];
+  if (firstTrophy) moments.push({ year: firstTrophy.year, text: `Primeiro troféu: ${firstTrophy.name}` });
+  moments.sort((a, b) => a.year - b.year);
+  const styles = playStyles(p, { charisma: style(p) });
+  return `<div class="retire-page"><div class="card retire-card">
+    <div class="retire-head">
+      <div class="avatar-stage">${avatarSvg(p.avatar, { size: 150 })}</div>
+      <div class="col" style="gap:4px">
+        <span class="celebration-kicker" style="margin:0">Fim de carreira</span>
+        <h1 style="margin:0">${h(p.name)}</h1>
+        <span class="muted">${POSITIONS[p.position].name} · ${seasonLabel(first)} a ${seasonLabel(hist.length ? Math.max(...hist.map((x) => x.year)) : first)} · retirou-se aos ${p.age} anos · ${clubs.length} clube(s)</span>
+        <div class="legacy"><span class="legacy-ic">${tier[1]}</span><div><b>${tier[2]}</b><div class="tiny">${tier[3]}</div></div><span class="legacy-stars">${'★'.repeat(stars)}${'☆'.repeat(6 - stars)}</span></div>
+      </div>
     </div>
-    <div>${p.trophies.map((t) => `<span class="trophy">🏆 ${h(t.name)} ${seasonLabel(t.year)}</span>`).join('')}${p.awards.map((t) => `<span class="trophy">🏅 ${h(t.name)} ${seasonLabel(t.year)}</span>`).join('')}</div>
-    <button class="btn primary big" data-action="new-career">Nova carreira</button>
+    <div class="grid g4" style="margin-top:12px">
+      <div class="stat-box"><b>${apps}</b><span>Jogos</span></div>
+      <div class="stat-box"><b>${goals}</b><span>Golos</span></div>
+      <div class="stat-box"><b>${assists}</b><span>Assistências</span></div>
+      <div class="stat-box"><b>${avgR ? avgR.toFixed(2) : '–'}</b><span>Média de carreira</span></div>
+      <div class="stat-box"><b>${p.caps}</b><span>Internacionalizações (${p.intGoals} golos)</span></div>
+      <div class="stat-box"><b>${best}</b><span>Melhor overall</span></div>
+      <div class="stat-box"><b>${money(p.careerEarnings)}</b><span>Ganhos na carreira</span></div>
+      <div class="stat-box"><b>${legacy}</b><span>Pontuação de legado</span></div>
+    </div>
+    ${trophySummary(p)}
+    <div class="grid g2" style="margin-top:12px">
+      <div class="card"><h3>🏆 Títulos</h3>${p.trophies.length ? [...p.trophies].sort((a, b) => a.year - b.year).map((x) => `<div class="small">${seasonLabel(x.year)} · <b>${h(x.name)}</b>${x.clubId && getTeam(x.clubId) ? ` <span class="muted">(${h(getTeam(x.clubId).name)})</span>` : ''}</div>`).join('') : '<p class="muted small">Nenhum título.</p>'}</div>
+      <div class="card"><h3>⭐ Momentos importantes</h3>${moments.length ? moments.slice(0, 30).map((m) => `<div class="small">${seasonLabel(m.year)} · ${h(m.text)}</div>`).join('') : '<p class="muted small">Sem registos.</p>'}</div>
+      <div class="card"><h3>🎯 Vítima favorita</h3>${fav ? `<p>${badge(fav[0], 22)} <b>${h(getTeam(fav[0])?.name || fav[0])}</b> — marcaste-lhes <b>${fav[1]} golo(s)</b>.</p>` : '<p class="muted small">Sem dados.</p>'}
+        <h3 style="margin-top:10px">🎭 Estilo de jogador</h3>${styles.length ? styles.map((x) => `<span class="pill tiny" style="margin:2px">${x.icon} ${h(x.name)}</span>`).join('') : '<p class="muted small">Por definir.</p>'}</div>
+      <div class="card"><h3>⚠️ Controvérsias</h3>${contro.length ? contro.map((c) => `<div class="small">${c}</div>`).join('') : '<p class="small green">Carreira limpa: nenhuma controvérsia.</p>'}</div>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:16px"><button class="btn primary big" data-action="new-career">Nova carreira</button></div>
   </div></div>`;
 }
 
@@ -854,6 +906,14 @@ register({
     app.save(); app.render(); window.scrollTo(0, 0);
   },
   'start-season': () => { const s = app.state; if (!canStartSeason(s)) return; startNewSeason(s); app.save(); app.render(); window.scrollTo(0, 0); },
+  'retire-ask1': () => {
+    openModal(`<h2>🏁 Terminar a carreira?</h2><p><b>Tem a certeza?</b> Vais pendurar as chuteiras e ver o resumo da tua carreira.</p>
+      <div class="row" style="margin-top:12px"><button class="btn danger" data-action="retire-ask2">Sim, tenho a certeza</button><button class="btn" data-action="close-modal">Cancelar</button></div>`);
+  },
+  'retire-ask2': () => {
+    openModal(`<h2>⚠️ Última confirmação</h2><p><b>Tem mesmo a certeza?</b> Esta decisão é definitiva: a carreira termina aqui e não há volta atrás.</p>
+      <div class="row" style="margin-top:12px"><button class="btn danger" data-action="retire-confirm">Retirar-me definitivamente</button><button class="btn" data-action="close-modal">Afinal não</button></div>`);
+  },
   retire: () => {
     openModal(`<h2>Terminar a carreira?</h2><p>Esta decisão é final para este jogador.</p>
       <div class="row" style="margin-top:12px"><button class="btn danger" data-action="retire-confirm">Retirar-me</button><button class="btn" data-action="close-modal">Cancelar</button></div>`);

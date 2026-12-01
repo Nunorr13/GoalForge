@@ -44,12 +44,24 @@ const NAMES = {
     first: ['Giorgos', 'Kostas', 'Dimitris', 'Nikos', 'Giannis', 'Vasilis', 'Christos', 'Panagiotis', 'Thanasis', 'Stelios', 'Andreas', 'Manolis', 'Lefteris', 'Petros', 'Sotiris'],
     last: ['Papadopoulos', 'Pappas', 'Georgiou', 'Nikolaidis', 'Karagiannis', 'Vlachos', 'Oikonomou', 'Makris', 'Christodoulou', 'Alexiou', 'Stamatis', 'Konstantinou', 'Pavlidis', 'Tsimikas', 'Fountas'],
   },
+  jp: {
+    first: ['Takumi', 'Kaoru', 'Wataru', 'Daichi', 'Ritsu', 'Takefusa', 'Junya', 'Ko', 'Ayase', 'Hiroki', 'Kyogo', 'Yuto', 'Shogo', 'Reo', 'Daizen'],
+    last: ['Minamino', 'Mitoma', 'Endo', 'Kamada', 'Doan', 'Kubo', 'Ito', 'Itakura', 'Ueda', 'Tomiyasu', 'Furuhashi', 'Nagatomo', 'Taniguchi', 'Hatate', 'Maeda'],
+  },
+  kr: {
+    first: ['Heung-min', 'Min-jae', 'Kang-in', 'Hee-chan', 'Gue-sung', 'Woo-yeong', 'Jae-sung', 'Seung-ho', 'In-beom', 'Young-gwon', 'Hyeon-gyu', 'Jin-su', 'Seol', 'Ji-sung', 'Sang-ho'],
+    last: ['Son', 'Kim', 'Lee', 'Hwang', 'Cho', 'Jeong', 'Paik', 'Hong', 'Park', 'Oh', 'Seol', 'Jung', 'Yang', 'Choi', 'Kwon'],
+  },
+  ar: {
+    first: ['Achraf', 'Hakim', 'Youssef', 'Sofyan', 'Mohamed', 'Salem', 'Omar', 'Karim', 'Mehdi', 'Ayoub', 'Bilal', 'Hamza', 'Saud', 'Ali', 'Mahmoud'],
+    last: ['Hakimi', 'Ziyech', 'En-Nesyri', 'Amrabat', 'Salah', 'Al-Dawsari', 'Marmoush', 'Taremi', 'Azmoun', 'Ounahi', 'Aguerd', 'Mazraoui', 'Al-Shehri', 'Trezeguet', 'Hegazi'],
+  },
   tr: {
     first: ['Emre', 'Burak', 'Arda', 'Kerem', 'Mert', 'Cengiz', 'Hakan', 'Ozan', 'Yusuf', 'Oğuz', 'Barış', 'Kaan', 'Berkay', 'Salih', 'Orkun'],
     last: ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç'],
   },
 };
-const LEAGUE_NAT = { pt1: 'pt', pt2: 'pt', eng: 'en', eng2: 'en', esp: 'es', esp2: 'es', ita: 'it', ger: 'de', ger2: 'de', fra: 'fr', ned: 'nl', bel: 'fr', bra: 'pt', bra2: 'pt', arg: 'es', pt3: 'pt', sco: 'en', sui: 'de', cze: 'slav', den: 'nord', pol: 'slav', irl: 'en', usa: 'en', ita2: 'it', tur: 'tr', gre: 'gr', nor: 'nord', swe: 'nord', mex: 'es', col: 'es', can: 'en', cro: 'slav', chi: 'es', ecu: 'es' };
+const LEAGUE_NAT = { pt1: 'pt', pt2: 'pt', eng: 'en', eng2: 'en', esp: 'es', esp2: 'es', ita: 'it', ger: 'de', ger2: 'de', fra: 'fr', ned: 'nl', bel: 'fr', bra: 'pt', bra2: 'pt', arg: 'es', pt3: 'pt', sco: 'en', sui: 'de', cze: 'slav', den: 'nord', pol: 'slav', irl: 'en', usa: 'en', ita2: 'it', tur: 'tr', gre: 'gr', nor: 'nord', swe: 'nord', mex: 'es', col: 'es', can: 'en', cro: 'slav', chi: 'es', ecu: 'es', aut: 'de', cyp: 'gr' };
 
 // [posição, peso de golos, peso de assistências, bónus de qualidade]
 const TEMPLATE = [
@@ -65,9 +77,13 @@ const newId = (world) => { world.squadSeq = (world.squadSeq || 0) + 1; return `s
 
 function makeName(pool, used) {
   const p = NAMES[pool] || NAMES.pt;
-  for (let i = 0; i < 25; i++) {
-    const n = `${pick(p.first)} ${pick(p.last)}`;
-    if (!used.has(n)) { used.add(n); return n; }
+  // nome simples; se já existir, apelido duplo (ex.: "João Silva Costa"); só em último caso um número
+  const tries = [() => `${pick(p.first)} ${pick(p.last)}`, () => `${pick(p.first)} ${pick(p.last)} ${pick(p.last)}`, () => `${pick(p.first)} ${pick(p.first)} ${pick(p.last)}`];
+  for (const make of tries) {
+    for (let i = 0; i < 40; i++) {
+      const n = make();
+      if (!used.has(n) && !/\b(\w+) \1$/.test(n)) { used.add(n); return n; }
+    }
   }
   return `${pick(p.first)} ${pick(p.last)} ${++seq}`;
 }

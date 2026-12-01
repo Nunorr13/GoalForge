@@ -2328,6 +2328,102 @@
   "manta": [
    "Manta FC",
    "MAN"
+  ],
+  "salzburg": [
+   "Red Bull Salzburg",
+   "RBS"
+  ],
+  "sturm": [
+   "SK Sturm Graz",
+   "STU"
+  ],
+  "rapid": [
+   "SK Rapid Wien",
+   "RAP"
+  ],
+  "austriawien": [
+   "FK Austria Wien",
+   "FAK"
+  ],
+  "lask": [
+   "LASK",
+   "LASK"
+  ],
+  "wolfsberger": [
+   "Wolfsberger AC",
+   "WAC"
+  ],
+  "hartberg": [
+   "TSV Hartberg",
+   "HAR"
+  ],
+  "altach": [
+   "SCR Altach",
+   "ALT"
+  ],
+  "tirol": [
+   "WSG Tirol",
+   "WSG"
+  ],
+  "bwlinz": [
+   "Blau-Weiß Linz",
+   "BWL"
+  ],
+  "gak": [
+   "Grazer AK",
+   "GAK"
+  ],
+  "ried": [
+   "SV Ried",
+   "RIE"
+  ],
+  "pafos": [
+   "Pafos FC",
+   "PAF"
+  ],
+  "apoel": [
+   "APOEL",
+   "APO"
+  ],
+  "omonia": [
+   "Omonia Nicósia",
+   "OMO"
+  ],
+  "aeklarnaca": [
+   "AEK Larnaca",
+   "AEK"
+  ],
+  "arislimassol": [
+   "Aris Limassol",
+   "ARI"
+  ],
+  "apollon": [
+   "Apollon Limassol",
+   "APL"
+  ],
+  "anorthosis": [
+   "Anorthosis Famagusta",
+   "ANO"
+  ],
+  "ael": [
+   "AEL Limassol",
+   "AEL"
+  ],
+  "achna": [
+   "Ethnikos Achna",
+   "ETH"
+  ],
+  "olympiakosnic": [
+   "Olympiakos Nicosia",
+   "OLN"
+  ],
+  "omoniaaradippou": [
+   "Omonia Aradippou",
+   "OAR"
+  ],
+  "akritas": [
+   "Akritas Chlorakas",
+   "AKR"
   ]
  },
  "ligas": {
@@ -2364,7 +2460,9 @@
   "can": "Canadian Premier League",
   "cro": "SuperSport HNL",
   "chi": "Liga de Primera",
-  "ecu": "LigaPro"
+  "ecu": "LigaPro",
+  "aut": "Bundesliga Austríaca",
+  "cyp": "Liga Cipriota"
  },
  "competicoes": {
   "cup_pt": "Taça de Portugal",
@@ -2421,6 +2519,13 @@
   "sup_cro": "Supertaça da Croácia",
   "sup_chi": "Supercopa de Chile",
   "sup_ecu": "Supercopa de Ecuador",
+  "cup_aut": "ÖFB-Cup",
+  "cup_cyp": "Taça de Chipre",
+  "sup_aut": "Supertaça da Áustria",
+  "sup_cyp": "Supertaça de Chipre",
+  "sa2": "Copa Sudamericana",
+  "nat_qual": "Qualificação",
+  "nat_wc": "Campeonato do Mundo FIFA",
   "sa1": "Copa Libertadores",
   "na1": "Taça dos Campeões da CONCACAF",
   "eu1": "Liga dos Campeões",

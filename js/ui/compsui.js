@@ -192,7 +192,7 @@ function regionItems(s, region) {
   const intl = INTL_REGIONS.find((r) => r.id === region);
   if (intl) {
     // competições continentais da região; as seleções europeias ficam na Europa; amigáveis, prémios e Mundial em todas
-    const natComps = intl.region === 'eu' ? Object.values(w.comps || {}).filter((c) => c.national && c.type !== 'friendly') : [];
+    const natComps = Object.values(w.comps || {}).filter((c) => c.national && c.type !== 'friendly' && (intl.region === 'eu' || c.worldCup));
     return [
       ...EURO_DEFS.filter((c) => (c.region || 'eu') === intl.region).map((c) => ({ id: c.id, icon: c.icon, label: c.name, mine: inComp(w.comps?.[c.id]), out: outOf(w.comps?.[c.id]) })),
       ...natComps.map((c) => ({ id: c.id, icon: NAT_DEFS[c.id]?.icon || '🏳️', label: c.name, mine: (c.teams || []).includes(nat) })),
