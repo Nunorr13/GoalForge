@@ -7,7 +7,7 @@ import { compLeaders } from '../stats.js';
 import { AWARDS } from '../awards.js';
 import { imgFor } from '../images.js';
 import { getTeam } from '../data/nations.js';
-import { mapSvg, MAP_COUNTRIES, countryOfLeague, INTL_REGIONS } from './mapui.js';
+import { mapSvg, MAP_COUNTRIES, countryOfLeague, INTL_REGIONS, MAP_REGIONS, regionOfCountry } from './mapui.js';
 
 const POS_SHORT = { GR: 'GR', PL: 'PL', EXT: 'EXT', MO: 'MO', MC: 'MC', DC: 'DC', LAT: 'LAT' };
 
@@ -229,11 +229,17 @@ export function compsTab(s) {
   else detail = cupDetail(s, sel.id);
   const intl = INTL_REGIONS.find((r) => r.id === region);
   const title = intl ? `${intl.icon} ${intl.label}` : MAP_COUNTRIES.find((c) => c.id === region)?.name;
+  // região do mapa: a escolhida nos separadores, senão a do país/competição selecionado
+  const mapRegion = app.ui.mapRegion || (intl ? intl.region : regionOfCountry(region)) || 'eu';
+  const flagOf = (c) => LEAGUES.find((l) => l.id === c.leagues[0])?.flag || '🏳️';
+  const countries = MAP_COUNTRIES.filter((c) => (c.region || 'eu') === mapRegion).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
   return `<div class="comps-map">
-    <div class="card map-card">${mapSvg({ selected: intl ? null : region, mine: myCountry })}
+    <div class="card map-card">
+      <div class="map-tabs" role="tablist">${MAP_REGIONS.map((r) => `<button class="map-tab ${mapRegion === r.id ? 'sel' : ''}" role="tab" aria-selected="${mapRegion === r.id}" data-action="map-region" data-r="${r.id}">${r.icon} ${r.label}</button>`).join('')}</div>
+      ${mapSvg({ selected: intl ? null : region, mine: myCountry, region: mapRegion })}
+      <div class="country-chips keep-scroll">${countries.map((c) => `<button class="cchip ${c.id === region ? 'sel' : ''} ${c.id === myCountry ? 'mine' : ''}" data-action="map-country" data-id="${c.id}">${flagOf(c)} ${h(c.name)}</button>`).join('')}</div>
       <div class="intl-buttons">${INTL_REGIONS.map((r) => `<button class="btn intl-btn ${region === r.id ? 'sel' : ''}" data-action="map-country" data-id="${r.id}">${r.icon} ${r.label}</button>`).join('')}</div>
-      <div class="country-pick"><label for="country-pick" class="small">🔎 País:</label><select id="country-pick" data-change="map-pick">${intl ? '<option value="" selected disabled>— escolher país —</option>' : ''}${[...MAP_COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'pt')).map((c) => `<option value="${c.id}" ${c.id === region ? 'selected' : ''}>${h(c.name)}</option>`).join('')}</select></div>
-      <p class="tiny muted">Clica num país (ou escolhe-o na lista) para ver as ligas, a taça e a supertaça, ou num dos botões para as competições continentais (Europa, América do Sul e América do Norte), seleções e prémios. ⚽ = o país onde jogas.</p>
+      <p class="tiny muted">Escolhe a região nos separadores e clica num país (no mapa ou na lista) para ver as ligas, a taça e a supertaça. Os botões de baixo abrem as competições continentais, seleções e prémios. ⚽ = o país onde jogas.</p>
     </div>
     <div class="comp-chips"><b class="chips-title">${h(title || '')}</b>${items.map((i) => `<button class="chip ${i.id === sel.id ? 'sel' : ''} ${i.soon ? 'soon' : ''}" ${i.soon ? 'disabled' : `data-action="comp-open" data-id="${i.id}"`}>${i.icon} ${h(i.label)}${i.soon ? ' <span class="pill tiny">Em breve</span>' : i.mine ? ` <span class="pill ${i.out ? '' : 'g'} tiny">${i.out ? 'Eliminado' : 'Tu'}</span>` : ''}</button>`).join('')}</div>
     <section class="comp-detail">${detail}</section>
@@ -243,6 +249,6 @@ export function compsTab(s) {
 register({
   'comp-open': (d) => { app.ui.comp = d.id; app.render(); },
   'comp-history': (d) => historyModal(app.state, d.id),
-  'map-country': (d) => { app.ui.country = d.id; app.ui.comp = null; app.render(); },
-  'map-pick': (d, el) => { if (!el.value) return; app.ui.country = el.value; app.ui.comp = null; app.render(); },
+  'map-country': (d) => { app.ui.country = d.id; app.ui.comp = null; app.ui.mapRegion = regionOfCountry(d.id) || INTL_REGIONS.find((r) => r.id === d.id)?.region || app.ui.mapRegion; app.render(); },
+  'map-region': (d) => { app.ui.mapRegion = d.r; app.render(); },
 });

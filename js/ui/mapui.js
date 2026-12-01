@@ -29,7 +29,7 @@ export const MAP_COUNTRIES = [
   { id: 'mx', name: 'México', code: 'MEX', leagues: ['mex'], cup: 'cup_mex', region: 'na', label: [8, 2], poly: [[-117.1, 32.5], [-115.8, 30.2], [-114.2, 28.0], [-112.2, 26.0], [-110.0, 23.0], [-111.0, 25.6], [-112.8, 28.5], [-114.6, 31.0], [-112.2, 29.0], [-110.5, 27.0], [-109.0, 25.6], [-107.0, 24.3], [-105.5, 22.0], [-105.3, 20.5], [-103.5, 18.3], [-100.0, 16.9], [-96.5, 15.7], [-94.0, 16.0], [-92.2, 14.6], [-90.6, 16.0], [-91.4, 17.2], [-89.1, 17.8], [-88.3, 18.4], [-87.5, 18.5], [-87.0, 21.5], [-90.3, 21.0], [-91.0, 19.2], [-92.0, 18.6], [-94.5, 18.2], [-96.0, 19.0], [-97.2, 21.5], [-97.7, 24.0], [-97.3, 26.0], [-99.5, 27.5], [-101.4, 29.8], [-103.0, 29.0], [-104.5, 29.6], [-106.5, 31.8], [-108.2, 31.3], [-111.0, 31.3], [-114.7, 32.7]] },
   { id: 'co', name: 'Colômbia', code: 'COL', leagues: ['col'], cup: 'cup_col', region: 'sa', poly: [[-77.4, 8.6], [-76.0, 9.5], [-75.5, 10.5], [-74.2, 11.3], [-72.3, 11.9], [-72.0, 11.1], [-72.9, 9.9], [-72.4, 8.0], [-71.3, 7.0], [-70.1, 6.9], [-67.8, 6.2], [-67.3, 5.0], [-67.8, 4.2], [-67.4, 2.3], [-69.9, 1.1], [-69.5, -1.2], [-70.0, -4.2], [-70.7, -3.8], [-72.9, -2.4], [-74.8, -0.2], [-77.0, 0.5], [-78.8, 1.4], [-77.5, 3.9], [-77.4, 6.6], [-77.9, 7.4]] },
   { id: 'us', name: 'Estados Unidos', code: 'EUA', leagues: ['usa'], cup: 'cup_usa', region: 'na', poly: [[-124.7, 48.4], [-95, 49], [-89.5, 48], [-83, 46], [-82.5, 42], [-79, 43.5], [-75, 45], [-67, 47.3], [-70, 43], [-70.6, 41.6], [-74, 40.5], [-76, 35.5], [-81, 31.5], [-80, 25.5], [-82.7, 28], [-84.5, 30], [-89.5, 30.2], [-94, 29.5], [-97.3, 26], [-99.5, 27.5], [-103, 29], [-106.5, 31.8], [-111, 31.3], [-117.1, 32.5], [-120.6, 34.6], [-124.2, 40.5]] },
-  { id: 'br', name: 'Brasil', code: 'BRA', leagues: ['bra', 'bra2'], cup: 'cup_bra', region: 'sa', poly: [[-50, 5], [-35, -5], [-39, -15], [-41, -22], [-48, -26], [-53, -33], [-55.7, -27.4], [-57.6, -22.0], [-60, -15], [-65, -10], [-70, -9], [-73.5, -7.5], [-70.0, -4.2], [-69.5, -1.2], [-69.9, 1.1], [-67.4, 2.3], [-60, 5]] },
+  { id: 'br', name: 'Brasil', code: 'BRA', leagues: ['bra', 'bra2'], cup: 'cup_bra', region: 'sa', poly: [[-50, 5], [-35, -5], [-39, -15], [-41, -22], [-48, -26], [-53, -33], [-55.7, -27.4], [-57.6, -22.0], [-58.2, -20.1], [-58.0, -16.3], [-60.2, -15.1], [-60.5, -13.8], [-61.9, -13.5], [-65.3, -9.8], [-66.6, -9.9], [-68.0, -10.8], [-69.6, -11.0], [-70.5, -11.0], [-72.9, -9.0], [-73.5, -7.5], [-70.0, -4.2], [-69.5, -1.2], [-69.9, 1.1], [-67.4, 2.3], [-60, 5]] },
   { id: 'ar', name: 'Argentina', code: 'ARG', leagues: ['arg'], cup: 'cup_arg', region: 'sa', poly: [[-57.6, -22.0], [-62.5, -22.2], [-65.7, -22.1], [-67.2, -24.5], [-68.6, -27.0], [-70.0, -30.0], [-70.4, -35.0], [-71.8, -40.0], [-72.3, -45.0], [-73.2, -50.0], [-72.4, -52.0], [-68.6, -52.3], [-67.2, -50.0], [-65.8, -47.5], [-67.5, -46.0], [-64.0, -42.5], [-65.0, -41.0], [-62.2, -39.0], [-57.5, -38.0], [-56.8, -36.4], [-58.4, -34.2], [-58.4, -33.0], [-57.6, -30.2], [-55.7, -27.4], [-53.8, -26.0], [-54.6, -25.6], [-57.6, -25.3]] },
   { id: 'ua', name: 'Ucrânia', code: 'UCR', leagues: ['ukr'], cup: 'cup_ukr', region: 'eu', poly: [[22.1,48.4],[22.7,49.6],[24.0,50.5],[24.1,51.6],[26.0,51.9],[28.0,51.6],[30.5,51.4],[32.2,52.1],[34.4,51.8],[35.4,50.6],[38.2,50.0],[40.1,49.6],[39.7,47.8],[38.2,47.1],[35.5,46.6],[33.6,46.2],[33.5,45.2],[32.5,45.4],[31.0,46.6],[30.1,45.8],[28.2,45.5],[28.5,46.6],[29.6,47.4],[28.0,48.3],[26.6,48.3],[24.9,47.7],[22.9,47.9]] },
   { id: 'rs', name: 'Sérvia', code: 'SRB', leagues: ['srb'], cup: 'cup_srb', region: 'eu', poly: [[18.9,45.9],[20.3,46.1],[21.4,44.8],[22.7,44.5],[22.9,43.2],[22.4,42.3],[21.6,42.3],[20.6,42.9],[20.3,42.8],[19.2,43.5],[19.6,44.0],[19.1,44.9]] },
@@ -41,7 +41,7 @@ export const MAP_COUNTRIES = [
   { id: 'bg', name: 'Bulgária', code: 'BUL', leagues: ['bul'], cup: 'cup_bul', region: 'eu', poly: [[22.7,44.5],[23.0,43.8],[25.0,43.7],[26.1,43.9],[27.6,44.0],[28.6,43.7],[27.9,42.0],[26.0,41.7],[24.0,41.5],[22.9,41.3],[22.4,42.3],[22.9,43.2]] },
   { id: 'az', name: 'Azerbaijão', code: 'AZE', leagues: ['aze'], cup: 'cup_aze', region: 'eu', poly: [[45.0,41.3],[46.6,41.8],[48.6,41.8],[49.5,40.6],[48.9,38.4],[48.0,38.8],[46.5,38.9],[45.5,39.6],[46.5,40.3],[45.6,40.8]] },
   { id: 'kz', name: 'Cazaquistão', code: 'CAZ', leagues: ['kaz'], cup: 'cup_kaz', region: 'eu', at: [48.6, 48.4], poly: [[46.5,48.5],[47.5,45.5],[49.5,46.5],[51.5,45.5],[53,42.5],[55,41.3],[56,45],[58,45.5],[62,44],[70,41],[80,42.5],[80,50],[70,55],[61,54],[54,51.5],[50,51.5],[47,50.5]] },
-  { id: 'ru', name: 'Rússia', code: 'RUS', leagues: ['rus'], cup: 'cup_rus', region: 'eu', at: [40, 57], poly: [[27.8,57.3],[28.2,56.2],[30.8,55.6],[31.8,54.0],[32.7,53.3],[32.2,52.1],[34.4,51.8],[35.4,50.6],[38.2,50.0],[40.1,49.6],[39.7,47.8],[38.2,47.1],[38.5,46.0],[37.5,44.5],[40.0,43.4],[42.5,43.2],[46.6,41.8],[48.0,42.6],[47.5,45.5],[49.5,46.5],[55,46],[55,70],[28,70],[30,69.7],[31,67],[29.5,66.5],[30.0,62.5],[28.0,60.5],[30.0,60.0],[28.0,59.5]] },
+  { id: 'ru', name: 'Rússia', code: 'RUS', leagues: ['rus'], cup: 'cup_rus', region: 'eu', at: [40, 57], poly: [[27.8,57.3],[28.2,56.2],[30.8,55.6],[31.8,54.0],[32.7,53.3],[32.2,52.1],[34.4,51.8],[35.4,50.6],[38.2,50.0],[40.1,49.6],[39.7,47.8],[38.2,47.1],[38.5,46.0],[37.5,44.5],[40.0,43.4],[42.5,43.2],[46.6,41.8],[48.0,42.6],[47.5,45.5],[49.5,46.5],[47,50.5],[50,51.5],[54,51.5],[61,54],[64,54],[64,70],[28,70],[30,69.7],[31,67],[29.5,66.5],[30.0,62.5],[28.0,60.5],[30.0,60.0],[28.0,59.5]] },
   { id: 'by', name: 'Bielorrússia', code: 'BLR', leagues: ['blr'], cup: 'cup_blr', region: 'eu', poly: [[23.5,53.9],[23.6,52.0],[24.1,51.6],[26.0,51.9],[28.0,51.6],[30.5,51.4],[31.8,52.1],[32.7,53.3],[31.8,54.0],[30.8,55.6],[28.2,56.2],[26.6,55.7],[25.8,54.9],[24.4,53.9]] },
   { id: 'md', name: 'Moldávia', code: 'MDA', leagues: ['mda'], cup: 'cup_mda', region: 'eu', poly: [[26.6,48.3],[28.0,48.3],[29.6,47.4],[28.5,46.6],[28.2,45.5],[28.1,46.9],[27.0,48.0]] },
   { id: 'ba', name: 'Bósnia', code: 'BIH', leagues: ['bih'], cup: 'cup_bih', region: 'eu', poly: [[15.8,45.2],[17.0,45.2],[18.6,45.0],[19.1,44.9],[19.6,44.0],[19.2,43.5],[18.5,42.5],[17.7,43.0],[16.6,43.9],[15.8,44.7]] },
@@ -71,10 +71,15 @@ export const MAP_COUNTRIES = [
   { id: 've', name: 'Venezuela', code: 'VEN', leagues: ['ven'], cup: 'cup_ven', region: 'sa', poly: [[-72.9,9.9],[-72.3,11.9],[-71.3,12.0],[-68.0,10.6],[-64.0,10.6],[-61.9,10.7],[-60.0,8.5],[-60.7,7.0],[-61.4,5.9],[-60.7,5.2],[-62.8,4.0],[-64.6,4.1],[-63.4,2.2],[-64.4,1.4],[-66.9,1.2],[-67.8,4.2],[-67.3,5.0],[-67.8,6.2],[-70.1,6.9],[-71.3,7.0],[-72.4,8.0]] },
 ];
 
-// Projeções simples (equiretangulares) para cada região
-const EU = { lon: [-25, 50], lat: [70.5, 29.5], x: [8, 612], y: [26, 456] };
-const NA = { lon: [-141, -52], lat: [62, 14], x: [650, 890], y: [36, 194] };
-const SA = { lon: [-82, -33], lat: [13, -56], x: [668, 872], y: [234, 452] };
+// Projeções simples (equiretangulares): cada região é mostrada sozinha, em grande (viewBox 900x600)
+const EU = { lon: [-25, 60], lat: [71, 29.5], x: [10, 890], y: [20, 590] };
+const NA = { lon: [-145, -50], lat: [64, 6], x: [30, 870], y: [30, 580] };
+const SA = { lon: [-92, -28], lat: [14, -57], x: [180, 720], y: [20, 590] };
+export const MAP_REGIONS = [
+  { id: 'eu', label: 'Europa', icon: '🌍' },
+  { id: 'na', label: 'América do Norte', icon: '🌎' },
+  { id: 'sa', label: 'América do Sul', icon: '🌎' },
+];
 // Botões das competições continentais (por baixo do mapa)
 export const INTL_REGIONS = [
   { id: 'intl', region: 'eu', label: 'Competições europeias', icon: '⭐' },
@@ -91,42 +96,46 @@ export function countryOfLeague(lid) {
   return MAP_COUNTRIES.find((c) => c.leagues.includes(lid)) || null;
 }
 
-export function mapSvg({ selected, mine }) {
-  const shapes = MAP_COUNTRIES.map((c) => {
-    const r = REGIONS[c.region] || EU;
+export const regionOfCountry = (id) => MAP_COUNTRIES.find((c) => c.id === id)?.region || null;
+
+export function mapSvg({ selected, mine, region = 'eu' }) {
+  const r = REGIONS[region] || EU;
+  const list = MAP_COUNTRIES.filter((c) => (c.region || 'eu') === region);
+  // primeiro os países grandes, depois os pequenos (ficam por cima e clicáveis)
+  const items = list.map((c) => {
     const pts = c.poly.map((p) => proj(r, p));
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
     const w = Math.max(...xs) - Math.min(...xs), hgt = Math.max(...ys) - Math.min(...ys);
-    // país muito pequeno (Andorra, Malta...): desenhado como um ponto; pequeno: etiqueta com o código de 3 letras
-    const dot = w < 7 && hgt < 7;
+    return { c, pts, w, hgt, area: w * hgt };
+  }).sort((a, b) => b.area - a.area);
+  const shapes = items.map(({ c, pts, w, hgt }) => {
+    const dot = w < 9 && hgt < 9;
     const anchor = c.at ? proj(r, c.at) : null;
     let cx = anchor ? anchor[0] : pts.reduce((s, p) => s + p[0], 0) / pts.length;
     let cy = anchor ? anchor[1] : pts.reduce((s, p) => s + p[1], 0) / pts.length;
-    cx += c.label?.[0] || 0; cy += c.label?.[1] || 0;
-    const label = dot || w < 46 || hgt < 16 ? (c.code || c.short || c.name) : (c.short || c.name);
-    const small = dot || w < 46 || hgt < 16;
+    cx += (c.label?.[0] || 0) * 1.4; cy += (c.label?.[1] || 0) * 1.4;
+    const full = c.short || c.name;
+    const small = dot || w < full.length * 6.5 || hgt < 16;
+    const label = small ? (c.code || full) : full;
     const d = `M${pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' L')} Z`;
     return `<g class="map-country ${small ? 'small' : ''} ${c.id === selected ? 'sel' : ''} ${c.id === mine ? 'mine' : ''}" data-action="map-country" data-id="${c.id}" tabindex="0" role="button" aria-label="${c.name}">
       <title>${c.name}</title>
-      ${dot ? `<circle class="map-dot" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5"/>` : `<path d="${d}"/>`}
-      <text x="${cx.toFixed(1)}" y="${(cy + (dot ? -7 : 3)).toFixed(1)}" text-anchor="middle">${label}</text>
-      ${c.id === mine ? `<g class="map-pin" transform="translate(${cx.toFixed(1)},${(cy - 16).toFixed(1)})"><circle r="9"/><text y="4" text-anchor="middle">⚽</text></g>` : ''}
+      ${dot ? `<circle class="map-dot-hit" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="11"/><circle class="map-dot" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5"/>` : `<path d="${d}"/>`}
+      <text x="${cx.toFixed(1)}" y="${(cy + (dot ? -9 : 4)).toFixed(1)}" text-anchor="middle">${label}</text>
+      ${c.id === mine ? `<g class="map-pin" transform="translate(${cx.toFixed(1)},${(cy - (dot ? 26 : 18)).toFixed(1)})"><circle r="10"/><text y="4" text-anchor="middle">⚽</text></g>` : ''}
     </g>`;
   });
-  const clip = (x, y, w, hh, id) => `<clipPath id="clip-${id}"><rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="14"/></clipPath>`;
-  const panel = (x, y, w, hh) => `<rect class="map-sea" x="${x}" y="${y}" width="${w}" height="${hh}" rx="14"/><rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="14" fill="url(#mapgrid)"/>`;
-  const region = (id) => shapes.filter((x, i) => MAP_COUNTRIES[i].region === id).join('');
-  return `<svg class="map-svg" viewBox="0 0 900 462" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Mapa das competições">
+  const title = MAP_REGIONS.find((x) => x.id === region)?.label || '';
+  return `<svg class="map-svg" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Mapa das competições: ${title}">
     <defs>
-      <pattern id="mapgrid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0 L0 0 0 30" fill="none" class="map-gridline"/></pattern>
-      ${clip(0, 0, 620, 462, 'eu')}${clip(636, 0, 264, 204, 'na')}${clip(636, 216, 264, 246, 'sa')}
+      <pattern id="mapgrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0 L0 0 0 40" fill="none" class="map-gridline"/></pattern>
+      <radialGradient id="mapsea" cx="50%" cy="40%" r="75%"><stop offset="0" class="map-sea-a"/><stop offset="1" class="map-sea-b"/></radialGradient>
+      <filter id="mapshadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".35"/></filter>
+      <clipPath id="clip-map"><rect x="0" y="0" width="900" height="600" rx="16"/></clipPath>
     </defs>
-    ${panel(0, 0, 620, 462)}${panel(636, 0, 264, 204)}${panel(636, 216, 264, 246)}
-    <g clip-path="url(#clip-eu)">${region('eu')}</g>
-    <g clip-path="url(#clip-na)">${region('na')}</g>
-    <g clip-path="url(#clip-sa)">${region('sa')}</g>
-    <text class="map-region" x="16" y="24">EUROPA</text>
-    <text class="map-region" x="650" y="24">AMÉRICA DO NORTE</text>
-    <text class="map-region" x="650" y="238">AMÉRICA DO SUL</text>
+    <rect x="0" y="0" width="900" height="600" rx="16" fill="url(#mapsea)" class="map-sea"/>
+    <rect x="0" y="0" width="900" height="600" rx="16" fill="url(#mapgrid)"/>
+    <g clip-path="url(#clip-map)" filter="url(#mapshadow)">${shapes.join('')}</g>
+    <text class="map-region" x="22" y="34">${title.toUpperCase()}</text>
   </svg>`;
 }

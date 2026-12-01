@@ -30,7 +30,7 @@ import { playStyles, mainStyle } from '../playstyle.js';
 import { userFixturesThisWeek, summerUserFixture, summerComp, compInfo, simulateCompsWeek, EURO_DEFS } from '../comps.js';
 import { ensureComps } from '../season.js';
 import { courtQuestion, answerCourt, COURT_TO_WIN } from '../legal.js';
-import { loadPrefs, savePrefs } from './theme.js';
+import { loadPrefs, savePrefs, HUD_SIZES, applyHud } from './theme.js';
 import { previewVolume } from './fx.js';
 import { parseNamesFile, saveCustomNames, clearCustomNames, loadCustomNames, namesTemplate, applyCustomNames } from '../names.js';
 import { imgFor, awardKeyOf, imageCounts, importImageFiles, clearImages, imagesTemplate } from '../images.js';
@@ -992,6 +992,9 @@ register({
       <label class="row" style="margin-top:6px;cursor:pointer"><input type="checkbox" data-change="sound-toggle" ${pr.sound !== false ? 'checked' : ''}> <span class="small">🔊 Sons (golos, apito e troféus)</span></label>
       <label class="row volume-row" style="margin-top:6px"><span class="small">Volume</span><input type="range" min="0" max="100" step="5" value="${pr.volume ?? 70}" data-input="sound-volume" data-change="sound-volume-test" aria-label="Volume dos efeitos sonoros" ${pr.sound === false ? 'disabled' : ''}><b class="small" id="vol-val">${pr.volume ?? 70}%</b></label>
       <p class="tiny muted">As cores do clube só aparecem nos detalhes (botões, bordas, barras e destaques). Os fundos ficam neutros.</p>
+      <h3 style="margin-top:14px">Tamanho do HUD</h3>
+      <div class="theme-opts">${Object.entries(HUD_SIZES).map(([k, v]) => `<button class="btn ${(pr.hud || 2) === Number(k) ? 'sel' : ''}" data-action="hud-size" data-size="${k}">${k} · ${v.label}</button>`).join('')}</div>
+      <p class="tiny muted">Escolhe conforme o teu ecrã: 3 para 1440p, 2 para 1080p (normal) e 1 para 720p.</p>
       <h3 style="margin-top:14px">Nomes</h3>
       <p class="tiny muted">Muda os nomes dos clubes, ligas e competições com um ficheiro JSON (por exemplo <b>nomes/nomes-reais.json</b>, que vem com o jogo). ${loadCustomNames() ? '<span class="green">Estás a usar nomes personalizados.</span>' : 'Estás a usar os nomes originais do jogo.'}</p>
       <div class="opts">
@@ -1015,6 +1018,7 @@ register({
       <button class="btn" data-action="close-modal">Fechar</button></div>
       <p class="tiny muted" style="margin-top:10px">O jogo grava automaticamente no browser depois de cada ação.</p>`);
   },
+  'hud-size': (d) => { savePrefs({ ...loadPrefs(), hud: Number(d.size) }); applyHud(); app.render(); runAction('settings', document.body); },
   'theme-mode': (d) => { savePrefs({ ...loadPrefs(), mode: d.mode }); app.render(); runAction('settings', document.body); },
   'theme-team': (d, el) => { savePrefs({ ...loadPrefs(), teamColor: el.checked }); app.render(); },
   'sound-toggle': (d, el) => { savePrefs({ ...loadPrefs(), sound: el.checked }); const r = document.querySelector('[data-input="sound-volume"]'); if (r) r.disabled = !el.checked; },

@@ -66,4 +66,12 @@ export function applyTheme(state) {
   const accent = wc ? (prefs.mode === 'light' ? '#a67c00' : '#e2b93b') : clubId ? accentFor(clubId, prefs.mode) : accentFor(null, prefs.mode);
   root.style.setProperty('--accent', accent);
   root.style.setProperty('--accent-ink', luminance(accent) > 0.35 ? '#111111' : '#ffffff');
+  applyHud(prefs);
+}
+
+// Tamanho do HUD (Opções): 1 = 720p, 2 = 1080p (normal), 3 = 1440p
+export const HUD_SIZES = { 1: { label: '720p', zoom: 0.75 }, 2: { label: '1080p', zoom: 1 }, 3: { label: '1440p', zoom: 1.33 } };
+export function applyHud(prefs = loadPrefs()) {
+  const z = HUD_SIZES[prefs.hud || 2]?.zoom || 1;
+  document.documentElement.style.zoom = z === 1 ? '' : String(z);
 }

@@ -672,3 +672,30 @@ td.z-po { box-shadow: inset 4px 0 0 var(--yellow); } .legend i.z-po { background
 .ach { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2, transparent); opacity: .55; }
 .ach.got { opacity: 1; border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
 .ach-ic { font-size: 22px; }
+
+/* ---------- Guarda-redes animado ---------- */
+.goal-svg .gk-limb { transition: transform .32s cubic-bezier(.2,.8,.3,1); }
+.goal-svg .gk-inner.idle { animation: gkIdle 1.1s ease-in-out infinite; }
+@keyframes gkIdle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+.goal-svg .net.net-hit { animation: netHit .5s ease-out; transform-origin: 426px 192px; }
+@keyframes netHit { 0% { transform: scale(1); } 35% { transform: scale(1.025, 1.04); } 100% { transform: scale(1); } }
+
+/* ---------- Mapa das competições (uma região de cada vez) ---------- */
+.map-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.map-tab { flex: 1; min-width: 140px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2, transparent); color: var(--text); font-weight: 700; cursor: pointer; }
+.map-tab:hover { border-color: var(--accent); }
+.map-tab.sel { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.map-svg { max-height: 560px; border-radius: 16px; }
+.map-sea-a { stop-color: color-mix(in srgb, var(--blue, #3b82f6) 22%, var(--bg2)); }
+.map-sea-b { stop-color: color-mix(in srgb, var(--blue, #3b82f6) 6%, var(--bg)); }
+.map-country path { stroke-linejoin: round; stroke-width: 1.2; }
+.map-country text { font-size: 12px; }
+.map-country.small text { font-size: 9px; }
+.map-country.mine path { fill: color-mix(in srgb, var(--yellow, #f5c542) 30%, var(--card)); }
+.map-dot-hit { fill: transparent; }
+.map-country:hover .map-dot, .map-country:focus-visible .map-dot { fill: var(--accent); }
+.country-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; max-height: 118px; overflow-y: auto; padding: 2px; }
+.cchip { font-size: 12px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--card2, transparent); color: var(--text); cursor: pointer; }
+.cchip:hover { border-color: var(--accent); }
+.cchip.sel { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.cchip.mine:not(.sel) { border-color: var(--yellow, #f5c542); }
