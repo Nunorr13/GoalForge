@@ -131,6 +131,9 @@ export function makeOffer(state, clubId, opts = {}) {
   // renovação: o clube nunca oferece menos tempo de jogo (nem menos salário) do que o contrato atual
   const sameClubRenewal = opts.renewal && p.contract && p.contract.clubId === clubId;
   if (sameClubRenewal && ROLE_ORDER.indexOf(role) < ROLE_ORDER.indexOf(p.contract.role)) role = p.contract.role;
+  // nenhum clube oferece um papel mais de 2 níveis abaixo do atual (ex.: estrela -> no mínimo rotação)
+  const curIdx = p.contract?.role ? ROLE_ORDER.indexOf(p.contract.role) : -1;
+  if (curIdx >= 0 && ROLE_ORDER.indexOf(role) < curIdx - 2) role = ROLE_ORDER[curIdx - 2];
   let wage = Math.round(baseWage(rating, role, p.reputation) * agent.wageMult * rand(0.9, 1.12) / 10) * 10;
   if (sameClubRenewal) wage = Math.max(wage, Math.round(p.contract.wage * rand(1.02, 1.12) / 10) * 10);
   const years = opts.years || (p.age >= 31 ? randInt(1, 2) : randInt(2, 5));

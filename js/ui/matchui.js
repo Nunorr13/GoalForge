@@ -6,7 +6,7 @@ import { ROLES } from '../data/content.js';
 import {
   GOAL_W, GOAL_H, advanceTo, finalizeMatch, resolveShot, shotSigma, resolvePass, passOdds,
   resolveDribble, dribbleOdds, resolveTackle, tackleOdds, resolveAerial, aerialOdds, crossOdds, resolveCross, runOdds, resolveRun,
-  tieLevel, playExtraTime, startShootout, shootoutScore, nextKickSide, isPlayerKick, aiKick, resolvePenalty,
+  tieLevel, playExtraTime, startShootout, shootoutScore, nextKickSide, isPlayerKick, aiKick, resolvePenalty, AIM_R,
 } from '../match.js';
 import { afterGame, endWeek, afterSummerGame, seasonRounds } from '../career.js';
 import { createMatch as newMatch } from '../match.js';
@@ -247,6 +247,15 @@ function momentHtml(s, m) {
   </div>`;
 }
 
+// Membros do guarda-redes: cada braço/perna roda à volta do ombro/anca (animados com transições CSS)
+function GK_LIMB(id, x, y, rot, kind) {
+  const arm = kind === 'arm';
+  return `<g class="gk-limb" id="gk-${id}" style="transform: translate(${x}px, ${y}px) rotate(${rot}deg)">
+    <path d="M0,0 L0,${arm ? 32 : 66}" stroke="${arm ? '#f5c542' : '#d9a27a'}" stroke-width="${arm ? 11 : 12}" stroke-linecap="round"/>
+    ${arm ? '<circle cy="39" r="8.5" fill="#fff" stroke="#bbb" stroke-width="1.5"/>' : '<path d="M-6,46 L-6,66" stroke="#fff" stroke-width="12" stroke-linecap="round"/><ellipse cx="2" cy="74" rx="10" ry="5.5" fill="#111"/>'}
+  </g>`;
+}
+
 function goalSvg(a) {
   // rede
   let net = '';
@@ -257,19 +266,25 @@ function goalSvg(a) {
     <rect x="0" y="0" width="852" height="${GROUND}" fill="#16261d"/>
     <rect x="0" y="${GROUND}" width="852" height="${400 - GROUND}" fill="#2f7a3f"/>
     <rect x="0" y="${GROUND + 30}" width="852" height="30" fill="#2a6e39"/>
-    <g stroke="#ffffff22" stroke-width="1.5">${net}</g>
+    <g class="net" id="net" stroke="#ffffff22" stroke-width="1.5">${net}</g>
     <rect x="${X0 - 8}" y="${TOP - 8}" width="8" height="${GROUND - TOP + 8}" fill="#f4f4f4"/>
     <rect x="${X1}" y="${TOP - 8}" width="8" height="${GROUND - TOP + 8}" fill="#f4f4f4"/>
     <rect x="${X0 - 8}" y="${TOP - 8}" width="${X1 - X0 + 16}" height="8" fill="#f4f4f4"/>
     <g class="gk" id="gk" style="transform: translate(426px, 228px) rotate(0deg)">
-      <circle cx="0" cy="-70" r="15" fill="#d9a27a"/>
-      <rect x="-22" y="-54" width="44" height="66" rx="10" fill="#f5c542"/>
-      <path d="M-20,-48 L-48,-20 M20,-48 L48,-20" stroke="#f5c542" stroke-width="11" stroke-linecap="round"/>
-      <circle cx="-50" cy="-18" r="8" fill="#fff"/><circle cx="50" cy="-18" r="8" fill="#fff"/>
-      <path d="M-10,10 L-16,84 M10,10 L16,84" stroke="#222" stroke-width="13" stroke-linecap="round"/>
+      <g class="gk-inner idle" id="gk-inner">
+        ${GK_LIMB('legL', -9, 8, 6, 'leg')}${GK_LIMB('legR', 9, 8, -6, 'leg')}
+        <rect x="-20" y="0" width="40" height="17" rx="6" fill="#222"/>
+        <rect x="-22" y="-54" width="44" height="62" rx="11" fill="#f5c542"/>
+        <path d="M-22,-30 L22,-30" stroke="#d9a520" stroke-width="3"/>
+        <text x="0" y="-16" text-anchor="middle" font-size="16" font-weight="900" fill="#7a5a00" font-family="system-ui">1</text>
+        ${GK_LIMB('armL', -18, -46, 58, 'arm')}${GK_LIMB('armR', 18, -46, -58, 'arm')}
+        <rect x="-5" y="-60" width="10" height="8" fill="#c98f66"/>
+        <circle cx="0" cy="-71" r="15" fill="#d9a27a"/>
+        <path d="M-15,-74 Q-14,-90 0,-89 Q14,-90 15,-74 Q8,-82 0,-82 Q-8,-82 -15,-74 Z" fill="#2a1c12"/>
+      </g>
     </g>
     <g id="aim" style="display:none" pointer-events="none">
-      <circle id="aim-sigma" r="40" fill="#f5c54222" stroke="#f5c542" stroke-dasharray="6 5" stroke-width="2"/>
+      <ellipse id="aim-sigma" rx="40" ry="28" fill="#f5c54222" stroke="#f5c542" stroke-dasharray="6 5" stroke-width="2"/>
       <circle r="5" fill="#f5c542"/>
     </g>
     <g class="ball" id="ball" style="transform: translate(426px, 372px) scale(1)">
@@ -361,8 +376,7 @@ function mountPenalty(s, m) {
   const svg = document.getElementById('goal-svg');
   if (!svg || !so.pk) return;
   const aim = document.getElementById('aim');
-  const sig = document.getElementById('aim-sigma');
-  sig.setAttribute('r', String(shotSigma(s, m, 'penalti') * PPM));
+  setAim(shotSigma(s, m, 'penalti'));
   svg.addEventListener('pointermove', (e) => {
     const p = svgPoint(svg, e);
     aim.style.display = '';
@@ -502,17 +516,19 @@ export function mountMatch() {
 }
 
 function svgPoint(svg, evt) {
-  const pt = svg.createSVGPoint();
-  pt.x = evt.clientX; pt.y = evt.clientY;
-  return pt.matrixTransform(svg.getScreenCTM().inverse());
+  // mapeamento pelo retângulo do SVG (funciona também com o zoom do HUD)
+  const r = svg.getBoundingClientRect();
+  const vb = svg.viewBox.baseVal;
+  const k = Math.min(r.width / vb.width, r.height / vb.height);
+  const ox = (r.width - vb.width * k) / 2, oy = (r.height - vb.height * k) / 2;
+  return { x: vb.x + (evt.clientX - r.left - ox) / k, y: vb.y + (evt.clientY - r.top - oy) / k };
 }
 
 function mountShot(s, m, a) {
   const svg = document.getElementById('goal-svg');
   if (!svg) return;
   const aim = document.getElementById('aim');
-  const sig = document.getElementById('aim-sigma');
-  sig.setAttribute('r', String(shotSigma(s, m, a.kind) * PPM));
+  setAim(shotSigma(s, m, a.kind));
   svg.addEventListener('pointermove', (e) => {
     const p = svgPoint(svg, e);
     aim.style.display = '';
@@ -540,38 +556,95 @@ function mountShot(s, m, a) {
   });
 }
 
+function setAim(sigma) {
+  const el = document.getElementById('aim-sigma');
+  if (!el) return;
+  // o remate cai sempre dentro desta elipse (ver aimOffset em match.js)
+  el.setAttribute('rx', String(sigma * AIM_R * PPM));
+  el.setAttribute('ry', String(sigma * AIM_R * 0.7 * PPM));
+}
+
+// Pose do guarda-redes para chegar ao ponto T (metros): mergulho lateral, salto ou agachar.
+const GK_STAND = { x: GOAL_W / 2, y: 0.86 }; // anca do GR parado
+const GK_REACH = 0.86; // da anca às luvas com os braços esticados
+function gkPose(T) {
+  const vx = T.x - GK_STAND.x, vy = T.y - GK_STAND.y;
+  const dist = Math.hypot(vx, vy);
+  if (dist < 0.35) return { body: { ...GK_STAND }, angle: 0, arms: [70, -70], legs: [10, -10] }; // fica ao meio, braços abertos
+  const ux = vx / dist, uy = vy / dist;
+  let body = { x: T.x - ux * GK_REACH, y: T.y - uy * GK_REACH };
+  if (dist < GK_REACH) body = { x: GK_STAND.x + vx * 0.3, y: GK_STAND.y + Math.max(0, vy) * 0.3 };
+  body.y = clamp(body.y, 0.3, 1.6);
+  const angle = clamp(Math.atan2(T.x - body.x, T.y - body.y) * 180 / Math.PI, -100, 100);
+  const side = Math.sign(vx) || 1;
+  if (Math.abs(angle) < 25 && vy > 0.4) return { body, angle, arms: [172, -172], legs: [4, -4] }; // salto
+  if (vy < -0.3 && Math.abs(vx) < 0.9) return { body: { x: body.x, y: Math.max(0.5, body.y) }, angle: angle * 0.5, arms: [20, -20], legs: [28, -28] }; // agacha
+  // mergulho: braços esticados para a bola, perna de trás aberta
+  return { body, angle, arms: [180 - 10 * side, 180 - 10 * side - 20 * side], legs: side > 0 ? [24, -6] : [6, -24] };
+}
+
+function applyGk(pose, instant) {
+  const gk = document.getElementById('gk');
+  if (!gk) return;
+  const set = (id, x, y, rot) => { const el = document.getElementById(`gk-${id}`); if (el) { if (instant) el.style.transition = 'none'; el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg)`; } };
+  document.getElementById('gk-inner')?.classList.remove('idle');
+  if (instant) gk.style.transition = 'none';
+  gk.style.transform = `translate(${sx(pose.body.x)}px, ${sy(pose.body.y)}px) rotate(${pose.angle}deg)`;
+  set('armL', -18, -46, pose.arms[0]); set('armR', 18, -46, pose.arms[1]);
+  set('legL', -9, 8, pose.legs[0]); set('legR', 9, 8, pose.legs[1]);
+}
+
+// Animação do remate coerente com o resultado: golo entra; defesa desvia; bloqueio fica antes da baliza;
+// poste/barra ressalta para fora; fora/por cima sai da baliza.
 function animateShot(shot) {
   const ball = document.getElementById('ball');
-  const gk = document.getElementById('gk');
-  if (!ball || !gk) return;
-  if (shot.animated) {
-    ball.style.transition = 'none'; gk.style.transition = 'none';
+  if (!ball || !document.getElementById('gk')) return;
+  const instant = !!shot.animated;
+  const A = shot.actual;
+  const center = GOAL_W / 2;
+  let T = { ...shot.gkPoint };
+  if (shot.result === 'golo') {
+    // não chegou: as luvas ficam a ~0,9 m da bola
+    const d = Math.hypot(A.x - T.x, A.y - T.y);
+    if (d < 0.9) {
+      const vx = T.x - A.x, vy = T.y - A.y, n = Math.hypot(vx, vy) || 1;
+      const dir = n > 0.05 ? { x: vx / n, y: vy / n } : { x: A.x > center ? -1 : 1, y: 0 };
+      T = { x: clamp(A.x + dir.x * 0.9, 0.3, GOAL_W - 0.3), y: clamp(A.y + dir.y * 0.9, 0.2, 2.3) };
+    }
+  } else if (shot.result === 'defesa') T = { ...A }; // as luvas tocam na bola
+  else if (shot.result === 'bloqueado') T = { x: center + (T.x - center) * 0.35, y: 0.86 + (T.y - 0.86) * 0.3 };
+  const pose = gkPose(T);
+  // trajetória da bola em 1 ou 2 fases
+  const phases = [];
+  const at = (x, y, sc) => `translate(${sx(x)}px, ${sy(y)}px) scale(${sc})`;
+  if (shot.result === 'golo') phases.push(at(A.x, A.y, 0.62));
+  else if (shot.result === 'defesa') {
+    phases.push(at(A.x, A.y, 0.66));
+    const out = A.y > 1.9 ? { x: A.x + (A.x > center ? 0.4 : -0.4), y: GOAL_H + 0.6 } : { x: A.x > center ? GOAL_W + 0.35 : -0.35, y: A.y + 0.3 };
+    phases.push(at(out.x, out.y, 0.58));
+  } else if (shot.result === 'bloqueado') {
+    const mid = { x: center + (A.x - center) * 0.3, y: 0.55 };
+    phases.push(`translate(${sx(mid.x)}px, ${sy(mid.y) + 45}px) scale(0.9)`);
+    phases.push(`translate(${sx(mid.x) + (A.x > center ? 70 : -70)}px, ${GROUND + 40}px) scale(0.92)`);
+  } else if (shot.result === 'poste' || shot.result === 'barra') {
+    phases.push(at(A.x, A.y, 0.64));
+    const out = shot.result === 'barra' ? { x: A.x, y: GOAL_H + 0.9 } : { x: A.x < center ? -0.4 : GOAL_W + 0.4, y: Math.max(0.3, A.y - 0.3) };
+    phases.push(at(out.x, out.y, 0.6));
+  } else phases.push(at(A.x, A.y, 0.6));
+  if (instant) {
+    ball.style.transition = 'none';
+    ball.style.transform = phases[phases.length - 1];
+    applyGk(pose, true);
+    return;
   }
-  const bx = sx(shot.actual.x), by = sy(shot.actual.y);
-  // posição visual do GR: coerente com o resultado
-  let gp = { ...shot.gkPoint };
-  const dBall = Math.hypot(shot.actual.x - gp.x, shot.actual.y - gp.y);
-  if (shot.result === 'golo' && dBall < 1.3) {
-    // não chegou: fica a ~1.3 m da bola, do lado do centro da baliza
-    const vx = gp.x - shot.actual.x, vy = gp.y - shot.actual.y;
-    const n = Math.hypot(vx, vy) || 1;
-    const dirx = n > 0.05 ? vx / n : (shot.actual.x > GOAL_W / 2 ? -1 : 1);
-    const diry = n > 0.05 ? vy / n : 0;
-    gp = { x: clamp(shot.actual.x + dirx * 1.3, 0.4, GOAL_W - 0.4), y: clamp(shot.actual.y + diry * 1.3, 0.4, 2) };
-  } else if (shot.result === 'defesa') {
-    gp = { x: shot.actual.x + (shot.actual.x > GOAL_W / 2 ? -0.45 : 0.45), y: Math.max(0.5, shot.actual.y - 0.2) };
-  }
-  const gx = sx(gp.x), gy = sy(gp.y);
-  const dx = gp.x - GOAL_W / 2;
-  const angle = clamp((dx / 2.6) * 75, -80, 80);
-  const gkY = Math.min(gy + 10, 228 + Math.abs(dx) * 8);
-  const apply = () => {
-    ball.style.transform = `translate(${bx}px, ${by}px) scale(0.62)`;
-    gk.style.transform = `translate(${gx}px, ${gkY}px) rotate(${angle}deg)`;
-  };
-  if (shot.animated) apply();
-  else requestAnimationFrame(() => requestAnimationFrame(apply));
   shot.animated = true;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    ball.style.transform = phases[0];
+    // o GR reage um instante depois do remate
+    setTimeout(() => applyGk(pose, false), 60);
+    if (phases[1]) setTimeout(() => { ball.style.transition = 'transform .45s cubic-bezier(.3,.6,.4,1)'; ball.style.transform = phases[1]; }, 560);
+    if (shot.result === 'golo') setTimeout(() => document.getElementById('net')?.classList.add('net-hit'), 520);
+  }));
 }
 
 function mountTiming(s, m, a) {

@@ -30,10 +30,10 @@ const biasOf = (pos) => DEF_BIAS[pos] || { mult: 0.6, boost: 2 };
 
 // Momentos extra por posição (ver createMatch). 'longe' = remate de fora da área (muito mais difícil).
 const EXTRA_MIX = {
-  PL: { longe: 38, remate: 14, cabeca: 14, desmarcacao: 12, drible: 12, passe: 2 },
-  EXT: { longe: 22, cruzamento: 28, drible: 26, desmarcacao: 8, passe: 8, defesa: 1 },
-  MO: { passe: 48, longe: 24, drible: 18, desmarcacao: 4, defesa: 4 },
-  MC: { passe: 55, defesa: 22, longe: 17, drible: 4 },
+  PL: { longe: 12, remate: 24, cabeca: 22, desmarcacao: 20, drible: 20, passe: 2 },
+  EXT: { longe: 9, cruzamento: 32, drible: 30, desmarcacao: 12, remate: 6, passe: 10, defesa: 1 },
+  MO: { passe: 52, longe: 11, drible: 22, desmarcacao: 8, remate: 3, defesa: 4 },
+  MC: { passe: 60, defesa: 24, longe: 9, drible: 7 },
   LAT: { defesa: 52, passe: 24, corte: 10, cruzamento: 12 },
   DC: { defesa: 58, passe: 26, corte: 14, cabeca: 2 },
 };
@@ -192,6 +192,9 @@ const energyNoise = (p) => 1 + Math.max(0, 70 - p.energy) / 120;
 const GK_BASE = 0.55;
 const shotAttr = (p, kind) => (kind === 'cabeca' ? p.attrs.cab * 0.8 + p.attrs.fis * 0.2 : p.attrs.rem);
 
+// SPREAD_K compensa a mira truncada (o remate nunca sai do círculo) para a taxa de golo ficar como antes
+export let SPREAD_K = 1.2;
+export const setSpreadK = (k) => { SPREAD_K = k; };
 export function shotSigma(state, match, kind) {
   const p = state.player;
   const attr = shotAttr(p, kind);
@@ -200,7 +203,7 @@ export function shotSigma(state, match, kind) {
   const pressure = clamp(1 + (match.oppRating - effectiveOvr(p)) / 35, 0.85, 1.8);
   // jovens têm menos frieza (círculo maior); no auge não há penalização
   const composure = 1 + (1 - careerPhase(p.age).f) * 1.5;
-  return (0.12 + 1.26 * Math.pow(Math.max(0, 1 - attr / 100), 1.1)) * kindMult * pressure * energyNoise(p) * composure * (isHard(match) ? HARD_SIGMA : 1);
+  return SPREAD_K * (0.12 + 1.26 * Math.pow(Math.max(0, 1 - attr / 100), 1.1)) * kindMult * pressure * energyNoise(p) * composure * (isHard(match) ? HARD_SIGMA : 1);
 }
 
 // Lance disputado: o momento atual é um dos "extra" (ver createMatch)
@@ -209,9 +212,19 @@ export const HARD_GK = 0.45;
 export const HARD_BLOCK = 0.55;
 export const isHard = (match) => !!match.moments?.find((mo) => !mo.done && mo.minute === match.minute)?.hard;
 
+// O círculo de mira mostra AIM_R desvios: o remate cai SEMPRE dentro dele (normal truncada), mais perto do centro.
+export const AIM_R = 1.6;
+export const AIM = { trunc: true }; // (para testes: trunc=false volta à dispersão antiga)
+export function aimOffset(sigma) {
+  let dx, dy;
+  do { dx = gauss(); dy = gauss(); } while (AIM.trunc && dx * dx + dy * dy > AIM_R * AIM_R);
+  return { x: dx * sigma, y: dy * sigma * 0.7 };
+}
+
 export function resolveShot(state, match, target, kind = 'remate') {
   const sigma = shotSigma(state, match, kind);
-  const actual = { x: target.x + gauss() * sigma, y: target.y + gauss() * sigma * 0.7 };
+  const off = aimOffset(sigma);
+  const actual = { x: target.x + off.x, y: target.y + off.y };
   if (actual.y < 0.08) actual.y = 0.08;
   match.stats.shots++;
 
@@ -584,7 +597,8 @@ export function resolvePenalty(state, match, target) {
   const so = match.shootout;
   const p = state.player;
   const sigma = shotSigma(state, match, 'penalti');
-  const actual = { x: target.x + gauss() * sigma, y: target.y + gauss() * sigma * 0.7 };
+  const off = aimOffset(sigma);
+  const actual = { x: target.x + off.x, y: target.y + off.y };
   if (actual.y < 0.08) actual.y = 0.08;
   // o guarda-redes escolhe um lado antes do remate (às vezes fica ao meio)
   const side = weightedPick({ esq: 42, centro: 16, dir: 42 });

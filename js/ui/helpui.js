@@ -35,7 +35,7 @@ export function helpTab() {
 
     <h3 class="faq-sec">⚽ Jogos</h3>
     ${q('Quantos momentos decisivos tenho por jogo?', '<p>Entre <b>3 e 7</b> (máximo 4 se entrares do banco). Avançados têm quase só lances de golo; extremos atacam e cruzam; defesas e laterais defendem, com poucos lances ofensivos (os centrais sobem nos cantos). Os momentos extra são <b>lances disputados</b>: mais difíceis de finalizar e o remate pode ser bloqueado.</p>')}
-    ${q('Que tipos de momento existem?', '<p><b>Remate/cabeceamento:</b> clica na baliza (o círculo é a margem de erro). <b>Remate de longe:</b> muito mais difícil. <b>Drible</b> e <b>desmarcação</b>: se acertares, ficas na cara do golo. <b>Passe</b>, <b>cruzamento</b> (escolhe a zona livre) e <b>carrinho</b> (acerta na zona verde).</p>')}
+    ${q('Que tipos de momento existem?', '<p><b>Remate/cabeceamento:</b> clica na baliza; a bola cai sempre dentro do círculo amarelo (mais perto do centro). <b>Remate de longe:</b> raro e muito mais difícil. <b>Drible</b> e <b>desmarcação</b>: se acertares, ficas na cara do golo. <b>Passe</b>, <b>cruzamento</b> (escolhe a zona livre) e <b>carrinho</b> (acerta na zona verde).</p>')}
     ${q('Prolongamento e penáltis?', '<p>Nas eliminatórias, se o jogo (ou o agregado das duas mãos) acabar empatado há <b>prolongamento</b> e depois <b>penáltis</b> como na vida real: 5 para cada lado e morte súbita. Se estiveres em campo bates o teu (clicas na baliza) e vês os penáltis dos colegas e dos adversários um a um.</p>')}
     ${q('E se for expulso?', '<p>Sais do jogo na hora (sem mais momentos) e a equipa joga com 10. O castigo depende da gravidade: <b>1 jogo</b> (2.º amarelo ou travar uma ocasião), até <b>5 jogos</b> por agressão.</p>')}
     ${q('O que muda nos dérbis?', '<p>Contam mais para a reputação e a dobrar para os adeptos. Se fores decisivo num dérbi ganho, o treinador ou o presidente dão-te os parabéns.</p>')}
@@ -69,6 +69,7 @@ export function helpTab() {
     ${q('Manipulação de resultados e doping?', '<p>Aceitar dinheiro para perder: 5-20% de ser apanhado (12 jogos de castigo). Doping (Vendedor de substâncias): +3 overall e +50% evolução por 4 semanas, mas 7% por semana de controlo positivo — 6 meses a 2 anos de suspensão.</p>')}
 
     <h3 class="faq-sec">⚙️ Opções</h3>
+    ${q('O jogo está grande/pequeno demais no meu ecrã?', '<p>Opções → <b>Tamanho do HUD</b>: 3 para ecrãs 1440p, 2 para 1080p (normal) e 1 para 720p.</p>')}
     ${q('Posso ter logótipos e troféus reais?', '<p>Sim, com um patch de imagens teu: Opções → Imagens → <b>Carregar pasta de imagens</b>, com as pastas <b>clubes/</b>, <b>trofeus/</b> e <b>premios/</b> e o id de cada um como nome do ficheiro (ex.: clubes/benfica.png). A lista de ids está no botão <b>Lista de ids</b> e em imagens/LEIA-ME.txt.</p>')}
     ${q('Posso usar nomes reais?', '<p>Sim: Opções → Carregar nomes personalizados, e escolhe <b>nomes/nomes-reais.json</b> (clubes, ligas, competições e órgãos de comunicação). Podes repor os originais a qualquer momento.</p>')}
   </div>
