@@ -5,6 +5,7 @@ import { CUP_DEFS, SUPER_DEFS, EURO_DEFS, NAT_DEFS, COMING_SOON, groupStandings,
 import { standings, findFixture, seasonLabel } from '../season.js';
 import { compLeaders } from '../stats.js';
 import { AWARDS } from '../awards.js';
+import { imgFor } from '../images.js';
 import { getTeam } from '../data/nations.js';
 import { mapSvg, MAP_COUNTRIES, countryOfLeague, INTL_REGIONS } from './mapui.js';
 
@@ -163,6 +164,9 @@ function cupDetail(s, compId) {
       ${prev && !c.summer ? `<p class="small muted">Vencedor da época passada (${seasonLabel(s.world.lastSeason.year)}): ${badge(prev, 14)} <b>${h(clubName(prev))}</b></p>` : ''}
       ${c.waiting && c.waiting.length && c.rounds.length === 1 ? `<p class="tiny muted">${c.waiting.length} equipas entram diretamente na ronda seguinte.</p>` : ''}
     </div>
+    ${(c.qualifying || []).length ? `<details class="card quals" style="margin-top:12px"><summary><b>🎟️ Pré-eliminatórias</b> <span class="tiny muted">(jogadas no verão)</span></summary>
+      ${c.qualifying.map((q) => `<h3 style="margin-top:10px">${h(q.name)}</h3>${q.rounds.map((r) => `<p class="small muted" style="margin:6px 0 2px">${h(r.name)}</p><div class="ties">${r.ties.map((t) => tieHtml(t, highlight)).join('')}</div>`).join('')}`).join('')}
+    </details>` : ''}
     ${c.format === 'league' ? leaguePhaseTable(c, highlight) : c.groups ? `<div class="grid groups-grid" style="margin-top:12px">${c.groups.map((g) => groupTable(g, highlight)).join('')}</div>` : ''}
     ${(c.rounds || []).slice().reverse().map((r) => `<div class="card" style="margin-top:12px"><h3>${h(r.name)}${r.week < 100 ? ` <span class="tiny muted">· ${r.legs === 2 ? `duas mãos: jornadas ${r.week + 1} e ${r.week2 + 1}` : `jornada ${r.week + 1}`}</span>` : ''}</h3><div class="ties">${r.ties.map((t) => tieHtml(t, highlight)).join('')}</div></div>`).join('')}
     ${c.type === 'friendly' ? `<div class="card" style="margin-top:12px"><h3>Jogos</h3>${(c.games || []).slice(-20).reverse().map((g) => tieHtml({ ...g, played: true, winner: g.gh > g.ga ? g.h : g.ga > g.gh ? g.a : null }, highlight)).join('') || '<p class="muted small">Ainda sem jogos.</p>'}</div>` : ''}
@@ -173,7 +177,7 @@ function awardsDetail(s) {
   const hist = s.world.awardsHistory || [];
   const cell = (w) => (w ? `<b>${h(w.name)}</b>${w.me ? ' <span class="pill g tiny">Tu</span>' : ''}<div class="tiny muted">${w.teamId ? `${badge(w.teamId, 12)} ${h(clubName(w.teamId))} · ` : ''}${h(w.value || '')}</div>` : '<span class="muted">—</span>');
   return `<div class="card"><h2>🏆 Prémios individuais</h2>
-      <div class="grid awards-grid">${Object.entries(AWARDS).map(([, a]) => `<div class="award-box"><div class="award-ico">${a.icon}</div><b>${a.name}</b><span class="tiny muted">${a.desc}</span><span class="tiny">+${a.rep} reputação</span></div>`).join('')}</div>
+      <div class="grid awards-grid">${Object.entries(AWARDS).map(([k, a]) => `<div class="award-box"><div class="award-ico">${imgFor('award', k) ? `<img class="trophy-img" src="${h(imgFor('award', k))}" alt="">` : a.icon}</div><b>${a.name}</b><span class="tiny muted">${a.desc}</span><span class="tiny">+${a.rep} reputação</span></div>`).join('')}</div>
       <p class="tiny muted" style="margin-top:8px">Entregues no fim de cada época a todos os jogadores do mundo (é preciso ter feito pelo menos 20 jogos). A Mega Bola d'Ouro é entregue no fim de cada década (2020-2029, 2030-2039...) ao jogador que mais se destacou nesses anos.</p>
     </div>
     <div class="card" style="margin-top:12px;overflow:auto"><h3>Vencedores</h3>
@@ -196,6 +200,7 @@ function regionItems(s, region) {
     return [
       ...EURO_DEFS.filter((c) => (c.region || 'eu') === intl.region).map((c) => ({ id: c.id, icon: c.icon, label: c.name, mine: inComp(w.comps?.[c.id]), out: outOf(w.comps?.[c.id]) })),
       ...natComps.map((c) => ({ id: c.id, icon: NAT_DEFS[c.id]?.icon || '🏳️', label: c.name, mine: (c.teams || []).includes(nat) })),
+      ...(w.comps?.club_wc ? [{ id: 'club_wc', icon: '🌐', label: w.comps.club_wc.name, mine: inComp(w.comps.club_wc), out: outOf(w.comps.club_wc) }] : []),
       { id: 'nat_friendly', icon: NAT_DEFS.nat_friendly.icon, label: NAT_DEFS.nat_friendly.name, mine: (w.comps?.nat_friendly?.games || []).some((g) => g.h === nat || g.a === nat) },
       { id: 'awards', icon: '🏆', label: "Bola d'Ouro e prémios" },
       ...COMING_SOON.map((c) => ({ id: c.id, icon: c.icon, label: c.name, soon: true })),
@@ -227,7 +232,8 @@ export function compsTab(s) {
   return `<div class="comps-map">
     <div class="card map-card">${mapSvg({ selected: intl ? null : region, mine: myCountry })}
       <div class="intl-buttons">${INTL_REGIONS.map((r) => `<button class="btn intl-btn ${region === r.id ? 'sel' : ''}" data-action="map-country" data-id="${r.id}">${r.icon} ${r.label}</button>`).join('')}</div>
-      <p class="tiny muted">Clica num país para ver as ligas, a taça e a supertaça, ou num dos botões para as competições continentais (Europa, América do Sul e América do Norte), seleções e prémios. ⚽ = o país onde jogas.</p>
+      <div class="country-pick"><label for="country-pick" class="small">🔎 País:</label><select id="country-pick" data-change="map-pick">${intl ? '<option value="" selected disabled>— escolher país —</option>' : ''}${[...MAP_COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, 'pt')).map((c) => `<option value="${c.id}" ${c.id === region ? 'selected' : ''}>${h(c.name)}</option>`).join('')}</select></div>
+      <p class="tiny muted">Clica num país (ou escolhe-o na lista) para ver as ligas, a taça e a supertaça, ou num dos botões para as competições continentais (Europa, América do Sul e América do Norte), seleções e prémios. ⚽ = o país onde jogas.</p>
     </div>
     <div class="comp-chips"><b class="chips-title">${h(title || '')}</b>${items.map((i) => `<button class="chip ${i.id === sel.id ? 'sel' : ''} ${i.soon ? 'soon' : ''}" ${i.soon ? 'disabled' : `data-action="comp-open" data-id="${i.id}"`}>${i.icon} ${h(i.label)}${i.soon ? ' <span class="pill tiny">Em breve</span>' : i.mine ? ` <span class="pill ${i.out ? '' : 'g'} tiny">${i.out ? 'Eliminado' : 'Tu'}</span>` : ''}</button>`).join('')}</div>
     <section class="comp-detail">${detail}</section>
@@ -238,4 +244,5 @@ register({
   'comp-open': (d) => { app.ui.comp = d.id; app.render(); },
   'comp-history': (d) => historyModal(app.state, d.id),
   'map-country': (d) => { app.ui.country = d.id; app.ui.comp = null; app.render(); },
+  'map-pick': (d, el) => { if (!el.value) return; app.ui.country = el.value; app.ui.comp = null; app.render(); },
 });

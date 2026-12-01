@@ -90,7 +90,9 @@ export function buildFixtures(clubIds, cycles = 2) {
 export const leagueCycles = (n) => Math.max(2, Math.round(34 / Math.max(1, n - 1)));
 
 export function expectedGoals(rH, rA) {
-  const d = rH - rA + 2; // vantagem de casa
+  let d = rH - rA + 2; // vantagem de casa
+  // diferenças enormes (ex.: campeão de San Marino contra um gigante): limite suave para não haver 0-10
+  if (Math.abs(d) > 18) d = Math.sign(d) * (18 + (Math.abs(d) - 18) * 0.3);
   // diferenças grandes de força dão menos golos do que antes (goleadas raras, artilheiros realistas)
   return { home: 1.35 * Math.exp(d / 19), away: 1.1 * Math.exp(-d / 19) };
 }

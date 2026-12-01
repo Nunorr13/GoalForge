@@ -1,13 +1,14 @@
 // Nomes personalizados: um ficheiro JSON (Opções > Carregar nomes personalizados) muda os nomes de clubes,
 // ligas e competições. Fica guardado no browser e é aplicado sempre que o jogo arranca.
 // Formato: { "clubes": { id: [nome, sigla] | nome }, "ligas": { id: nome }, "competicoes": { id: nome } }
-import { CLUBS, LEAGUES } from './data/leagues.js';
-import { CUP_DEFS, SUPER_DEFS, EURO_DEFS, NAT_DEFS } from './comps.js';
+import { CLUBS, LEAGUES, GUEST_CLUBS } from './data/leagues.js';
+import { CUP_DEFS, SUPER_DEFS, EURO_DEFS, NAT_DEFS, CLUB_WC_DEF } from './comps.js';
 import { MEDIA } from './data/media.js';
 
 const KEY = 'goalforge-names';
 const hasStorage = () => typeof localStorage !== 'undefined';
-const compDefs = () => [...CUP_DEFS, ...SUPER_DEFS, ...EURO_DEFS, ...Object.values(NAT_DEFS)];
+const compDefs = () => [...CUP_DEFS, ...SUPER_DEFS, ...EURO_DEFS, ...Object.values(NAT_DEFS), CLUB_WC_DEF];
+const anyClub = (id) => CLUBS[id] || GUEST_CLUBS[id];
 
 export function loadCustomNames() {
   if (!hasStorage()) return null;
@@ -24,7 +25,7 @@ export function parseNamesFile(text) {
   const str = (v, max) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
   const out = { clubes: {}, ligas: {}, competicoes: {}, media: {} };
   for (const [id, v] of Object.entries(raw.clubes || {})) {
-    if (!CLUBS[id]) continue;
+    if (!anyClub(id)) continue;
     const name = str(Array.isArray(v) ? v[0] : typeof v === 'object' && v ? v.nome || v.name : v, 40);
     const short = str(Array.isArray(v) ? v[1] : typeof v === 'object' && v ? v.sigla || v.short : null, 6);
     if (name) out.clubes[id] = short ? [name, short] : [name];
@@ -44,9 +45,10 @@ export function saveCustomNames(names) { if (hasStorage()) localStorage.setItem(
 export function applyCustomNames(world = null, names = loadCustomNames()) {
   if (!names) return false;
   for (const [id, [name, short]] of Object.entries(names.clubes || {})) {
-    if (!CLUBS[id]) continue;
-    CLUBS[id].name = name;
-    if (short) CLUBS[id].short = short;
+    const club = anyClub(id);
+    if (!club) continue;
+    club.name = name;
+    if (short) club.short = short;
   }
   for (const l of LEAGUES) if (names.ligas?.[l.id]) l.name = names.ligas[l.id];
   for (const d of compDefs()) if (names.competicoes?.[d.id]) d.name = names.competicoes[d.id];
@@ -62,7 +64,7 @@ export function applyCustomNames(world = null, names = loadCustomNames()) {
 export function namesTemplate() {
   return {
     _info: 'GoalForge - modelo de nomes. Edita os nomes (mantém os ids da esquerda) e carrega em Opções > Carregar nomes personalizados. Clubes: [nome, sigla de 3-4 letras].',
-    clubes: Object.fromEntries(Object.values(CLUBS).map((c) => [c.id, [c.name, c.short]])),
+    clubes: Object.fromEntries([...Object.values(CLUBS), ...Object.values(GUEST_CLUBS)].map((c) => [c.id, [c.name, c.short]])),
     ligas: Object.fromEntries(LEAGUES.map((l) => [l.id, l.name])),
     competicoes: Object.fromEntries(compDefs().map((d) => [d.id, d.name])),
     media: Object.fromEntries(MEDIA.map((m) => [m.id, m.name])),

@@ -3,12 +3,13 @@ import { app, register, h, badge, clubName, toast } from './app.js';
 import { AVATAR_OPTIONS, NAMES, avatarSvg, defaultAvatar, randomAvatar } from '../avatar.js';
 import { NATIONS, POSITIONS, ROLES } from '../data/content.js';
 import { newGame, startOffers, acceptOffer } from '../career.js';
-import { ovr } from '../player.js';
+import { ovr, BUILDS, bodyModifiers, HEIGHT_MIN, HEIGHT_MAX } from '../player.js';
+import { ATTRS } from '../data/content.js';
 import { money } from '../utils.js';
 import { CLUBS } from '../data/leagues.js';
 
 export function initCreator() {
-  app.creator = { step: 1, name: '', nation: 'PT', position: 'PL', foot: 'Direito', avatar: defaultAvatar(), state: null, offers: null };
+  app.creator = { step: 1, name: '', nation: 'PT', position: 'PL', foot: 'Direito', height: 180, build: 'normal', avatar: defaultAvatar(), state: null, offers: null };
 }
 
 function optLabel(key, val) {
@@ -56,11 +57,27 @@ export function renderCreator() {
             ${['Direito', 'Esquerdo', 'Ambos'].map((f) => `<button class="btn choice ${f === c.foot ? 'sel' : ''}" data-action="cr-foot" data-foot="${f}">${f}</button>`).join('')}
           </div>
         </div>
+        <div><span class="small muted">Altura</span>
+          <div class="row" style="margin-top:4px;gap:10px"><input type="range" min="${HEIGHT_MIN}" max="${HEIGHT_MAX}" step="1" value="${c.height}" data-input="cr-height" aria-label="Altura em centímetros" style="flex:1"><b id="cr-height-val">${c.height} cm</b></div>
+        </div>
+        <div><span class="small muted">Estrutura física</span>
+          <div class="row" style="margin-top:4px">
+            ${Object.entries(BUILDS).map(([id, b]) => `<button class="btn choice ${id === c.build ? 'sel' : ''}" data-action="cr-build" data-build="${id}">${b.name}</button>`).join('')}
+          </div>
+          <p class="tiny muted" style="margin-top:6px" id="cr-body-fx">${bodyFxText(c)}</p>
+        </div>
         <div class="grow"></div>
         <button class="btn primary big" data-action="cr-continue">Continuar →</button>
       </div>
     </div>
   </div>`;
+}
+
+// Efeito da altura e da estrutura nos atributos iniciais
+function bodyFxText(c) {
+  const m = bodyModifiers(c.height, c.build);
+  const list = Object.entries(m).map(([k, v]) => `<span class="${v > 0 ? 'green' : 'red'}">${ATTRS[k].short} ${v > 0 ? '+' : ''}${v}</span>`).join(' · ');
+  return `${list || 'Sem efeito nos atributos (equilibrado).'} <br>Mais alto = melhor no jogo aéreo e mais forte, mas mais pesado e lento. Leve = rápido e ágil; robusto = forte nos duelos.`;
 }
 
 function posHint(pos) {
@@ -113,12 +130,18 @@ register({
   'av-random': () => { app.creator.avatar = randomAvatar(); app.render(); },
   'cr-pos': (d) => { app.creator.position = d.pos; app.render(); },
   'cr-foot': (d) => { app.creator.foot = d.foot; app.render(); },
+  'cr-build': (d) => { app.creator.build = d.build; app.render(); },
+  'cr-height': (d, el) => {
+    app.creator.height = Number(el.value);
+    const v = document.getElementById('cr-height-val'); if (v) v.textContent = `${el.value} cm`;
+    const fx = document.getElementById('cr-body-fx'); if (fx) fx.innerHTML = bodyFxText(app.creator);
+  },
   'cr-nation': (d, el) => { app.creator.nation = el.value; },
   'cr-name': (d, el) => { app.creator.name = el.value; },
   'cr-continue': () => {
     const c = app.creator;
     if (!c.name.trim()) { toast('Dá um nome ao teu jogador.'); document.getElementById('cr-name').focus(); return; }
-    c.state = newGame({ name: c.name.trim(), nation: c.nation, position: c.position, foot: c.foot, avatar: { ...c.avatar } });
+    c.state = newGame({ name: c.name.trim(), nation: c.nation, position: c.position, foot: c.foot, height: c.height, build: c.build, avatar: { ...c.avatar } });
     c.offers = startOffers(c.state);
     c.step = 2;
     app.render();

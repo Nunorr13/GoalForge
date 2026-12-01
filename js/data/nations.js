@@ -1,6 +1,6 @@
 // Seleções nacionais (equipas para a Liga das Seleções, Campeonato Europeu e amigáveis).
 // id = 'nat_' + código da nacionalidade do jogador (ver NATIONS em content.js).
-import { CLUBS } from './leagues.js';
+import { CLUBS, GUEST_CLUBS } from './leagues.js';
 
 // [código, nome, sigla, rating, cor1, cor2, confederação, pool de nomes]
 const RAW = [
@@ -66,5 +66,5 @@ export const natId = (code) => `nat_${code}`;
 export const UEFA_TEAMS = Object.values(NAT_TEAMS).filter((t) => t.confed === 'UEFA').sort((a, b) => b.baseRating - a.baseRating);
 
 // Registo único de equipas (clubes + seleções) para nomes, emblemas e cores
-export const getTeam = (id) => CLUBS[id] || NAT_TEAMS[id] || null;
+export const getTeam = (id) => CLUBS[id] || NAT_TEAMS[id] || GUEST_CLUBS[id] || null;
 export const isNational = (id) => !!NAT_TEAMS[id];

@@ -1,7 +1,7 @@
 // Competições além das ligas: taças nacionais, competições europeias e seleções.
 // Cada competição vive em world.comps[id] com grupos (tabela) e/ou eliminatórias (rounds).
 // Os jogos acontecem em semanas fixas do calendário; o jogo do utilizador é jogado com momentos decisivos.
-import { leagueById, B_PARENT } from './data/leagues.js';
+import { leagueById, B_PARENT, GUEST_CLUBS } from './data/leagues.js';
 import { NAT_TEAMS, UEFA_TEAMS, natId, getTeam, isNational } from './data/nations.js';
 import { NATIONS } from './data/content.js';
 import { buildFixtures, simScore, standings } from './season.js';
@@ -38,6 +38,44 @@ export const CUP_DEFS = [
   { id: 'cup_ecu', name: 'Taça Equatoriana', flag: '🇪🇨', leagues: ['ecu'] },
   { id: 'cup_aut', name: 'Taça Austríaca', flag: '🇦🇹', leagues: ['aut'] },
   { id: 'cup_cyp', name: 'Taça Cipriota', flag: '🇨🇾', leagues: ['cyp'] },
+  { id: 'cup_ukr', name: 'Taça Ucraniana', flag: '🇺🇦', leagues: ['ukr'] },
+  { id: 'cup_srb', name: 'Taça Sérvia', flag: '🇷🇸', leagues: ['srb'] },
+  { id: 'cup_isr', name: 'Taça Israelita', flag: '🇮🇱', leagues: ['isr'] },
+  { id: 'cup_hun', name: 'Taça Húngara', flag: '🇭🇺', leagues: ['hun'] },
+  { id: 'cup_rou', name: 'Taça Romena', flag: '🇷🇴', leagues: ['rou'] },
+  { id: 'cup_svk', name: 'Taça Eslovaca', flag: '🇸🇰', leagues: ['svk'] },
+  { id: 'cup_svn', name: 'Taça Eslovena', flag: '🇸🇮', leagues: ['svn'] },
+  { id: 'cup_bul', name: 'Taça Búlgara', flag: '🇧🇬', leagues: ['bul'] },
+  { id: 'cup_aze', name: 'Taça Azeri', flag: '🇦🇿', leagues: ['aze'] },
+  { id: 'cup_kaz', name: 'Taça Cazaque', flag: '🇰🇿', leagues: ['kaz'] },
+  { id: 'cup_rus', name: 'Taça Russa', flag: '🇷🇺', leagues: ['rus'] },
+  { id: 'cup_blr', name: 'Taça Bielorrussa', flag: '🇧🇾', leagues: ['blr'] },
+  { id: 'cup_mda', name: 'Taça Moldava', flag: '🇲🇩', leagues: ['mda'] },
+  { id: 'cup_bih', name: 'Taça Bósnia', flag: '🇧🇦', leagues: ['bih'] },
+  { id: 'cup_mne', name: 'Taça Montenegrina', flag: '🇲🇪', leagues: ['mne'] },
+  { id: 'cup_mkd', name: 'Taça Macedónia', flag: '🇲🇰', leagues: ['mkd'] },
+  { id: 'cup_alb', name: 'Taça Albanesa', flag: '🇦🇱', leagues: ['alb'] },
+  { id: 'cup_kos', name: 'Taça Kosovar', flag: '🇽🇰', leagues: ['kos'] },
+  { id: 'cup_geo', name: 'Taça Georgiana', flag: '🇬🇪', leagues: ['geo'] },
+  { id: 'cup_arm', name: 'Taça Arménia', flag: '🇦🇲', leagues: ['arm'] },
+  { id: 'cup_fin', name: 'Taça Finlandesa', flag: '🇫🇮', leagues: ['fin'] },
+  { id: 'cup_isl', name: 'Taça Islandesa', flag: '🇮🇸', leagues: ['isl'] },
+  { id: 'cup_fro', name: 'Taça Feroesa', flag: '🇫🇴', leagues: ['fro'] },
+  { id: 'cup_wal', name: 'Taça Galesa', flag: '🏴󠁧󠁢󠁷󠁬󠁳󠁿', leagues: ['wal'] },
+  { id: 'cup_nir', name: 'Taça Norte-Irlandesa', flag: '🇬🇧', leagues: ['nir'] },
+  { id: 'cup_lva', name: 'Taça Letã', flag: '🇱🇻', leagues: ['lva'] },
+  { id: 'cup_ltu', name: 'Taça Lituana', flag: '🇱🇹', leagues: ['ltu'] },
+  { id: 'cup_est', name: 'Taça Estónia', flag: '🇪🇪', leagues: ['est'] },
+  { id: 'cup_lux', name: 'Taça Luxemburguesa', flag: '🇱🇺', leagues: ['lux'] },
+  { id: 'cup_mlt', name: 'Taça Maltesa', flag: '🇲🇹', leagues: ['mlt'] },
+  { id: 'cup_and', name: 'Taça Andorrana', flag: '🇦🇩', leagues: ['and'] },
+  { id: 'cup_smr', name: 'Taça São-Marinhense', flag: '🇸🇲', leagues: ['smr'] },
+  { id: 'cup_gib', name: 'Taça de Gibraltar', flag: '🇬🇮', leagues: ['gib'] },
+  { id: 'cup_uru', name: 'Taça Uruguaia', flag: '🇺🇾', leagues: ['uru'] },
+  { id: 'cup_par', name: 'Taça Paraguaia', flag: '🇵🇾', leagues: ['par'] },
+  { id: 'cup_per', name: 'Taça Peruana', flag: '🇵🇪', leagues: ['per'] },
+  { id: 'cup_bol', name: 'Taça Boliviana', flag: '🇧🇴', leagues: ['bol'] },
+  { id: 'cup_ven', name: 'Taça Venezuelana', flag: '🇻🇪', leagues: ['ven'] },
 ];
 
 // Supertaças: 1.º jogo da época, campeão da liga x vencedor da taça (se for o mesmo, joga o finalista vencido da taça)
@@ -51,12 +89,24 @@ export const EURO_KO_2LEGS = [[16, 19], [21, 22], [24, 25], 29];
 export const CONT_KO_2LEGS = [[21, 22], [24, 25], 29];
 export const LEAGUE_PHASE_WEEKS = [1, 3, 5, 7, 10, 12, 14, 15];
 export const LEAGUE_PHASE_KO = [[16, 19], [21, 22], [24, 25], [27, 28], 29]; // play-off, oitavos, quartos, meias, final
+// Formato atual: entradas diretas (alloc) + pré-eliminatórias (qual) jogadas no verão (simuladas) para completar as 36 vagas.
+//  eu1: caminho dos campeões (campeões das ligas sem entrada direta) e caminho das ligas; quem perde desce para a eu2, e daí para a eu3.
+//  sa1 (Libertadores): 28 diretos + 4 das fases prévias (os eliminados vão para a Sul-Americana).
+//  sa2 (Sul-Americana): 1.º de cada grupo direto aos oitavos; os 2.º jogam um play-off contra os 3.º da Libertadores.
+// A Liga Russa não tem vagas (seleções e clubes russos estão suspensos pela UEFA).
+export const EU_TOP = ['eng', 'esp', 'ita', 'ger', 'fra', 'pt1', 'ned', 'bel', 'tur', 'cze', 'sco', 'aut', 'sui', 'gre', 'den', 'nor', 'pol', 'cro', 'swe', 'srb', 'ukr', 'isr', 'cyp', 'hun', 'rou', 'svk', 'bul', 'aze', 'svn', 'kaz', 'irl', 'blr', 'mda', 'bih', 'fin', 'geo', 'arm', 'isl', 'lva', 'alb', 'kos', 'mkd', 'mne', 'ltu', 'est', 'fro', 'nir', 'lux', 'mlt', 'wal', 'and', 'gib', 'smr'];
+export const SA_TOP = ['bra', 'arg', 'uru', 'col', 'par', 'chi', 'ecu', 'per', 'bol', 'ven'];
 export const EURO_DEFS = [
-  { id: 'eu1', region: 'eu', format: 'league', name: 'Liga Elite Europeia', icon: '⭐', tier: 1, repBase: 70, alloc: { eng: 5, esp: 5, ita: 5, ger: 5, fra: 4, pt1: 3, ned: 2, bel: 1, tur: 1, sco: 1, cze: 1, aut: 1, sui: 1, cro: 1 } },
-  { id: 'eu2', region: 'eu', format: 'league', name: 'Taça da Europa', icon: '🟠', tier: 2, repBase: 58, alloc: { eng: 3, esp: 3, ita: 3, ger: 2, fra: 2, pt1: 2, ned: 2, bel: 3, tur: 2, sco: 2, gre: 1, cze: 2, den: 2, nor: 1, pol: 1, aut: 2, sui: 1, swe: 1, cro: 1 } },
-  { id: 'eu3', region: 'eu', format: 'league', name: 'Troféu Continental', icon: '🟢', tier: 3, repBase: 50, alloc: { eng: 1, esp: 1, ita: 1, ger: 1, fra: 1, pt1: 2, ned: 2, bel: 2, tur: 2, sco: 2, gre: 2, sui: 2, cze: 2, den: 2, nor: 2, cro: 2, pol: 2, swe: 2, irl: 2, cyp: 2, aut: 1 } },
-  { id: 'sa1', region: 'sa', name: 'Taça dos Libertadores', icon: '🏆', tier: 1, repBase: 60, koWeeks: EURO_KO_2LEGS, alloc: { bra: 9, arg: 8, col: 5, chi: 5, ecu: 5 } },
-  { id: 'sa2', region: 'sa', name: 'Taça Sul-Americana', icon: '🟡', tier: 2, repBase: 48, koWeeks: EURO_KO_2LEGS, alloc: { bra: 6, arg: 6, col: 6, chi: 7, ecu: 7 } },
+  { id: 'eu1', region: 'eu', format: 'league', name: 'Liga Elite Europeia', icon: '⭐', tier: 1, repBase: 70, alloc: { eng: 5, esp: 5, ita: 4, ger: 4, fra: 3, pt1: 2, ned: 2, bel: 1, tur: 1, cze: 1, sco: 1 },
+    qual: [{ name: 'Caminho dos campeões', slots: 5, champions: true }, { name: 'Caminho das ligas', slots: 2, from: { pt1: 1, ned: 1, bel: 1, tur: 1, sco: 1, cze: 1, aut: 1, sui: 1, gre: 1, den: 1 } }] },
+  { id: 'eu2', region: 'eu', format: 'league', name: 'Taça da Europa', icon: '🟠', tier: 2, repBase: 58, alloc: { eng: 2, esp: 2, ita: 2, ger: 2, fra: 2, pt1: 1, ned: 1, bel: 1, tur: 1, sco: 1, cze: 1, aut: 1, sui: 1, gre: 1, den: 1, nor: 1, pol: 1, swe: 1, cro: 1 },
+    qual: [{ name: 'Pré-eliminatórias', slots: 17, losersOf: 'eu1', from: { nor: 1, pol: 1, cro: 1, srb: 1, ukr: 1, isr: 1, cyp: 1, hun: 1, rou: 1, svk: 1 } }] },
+  { id: 'eu3', region: 'eu', format: 'league', name: 'Troféu Continental', icon: '🟢', tier: 3, repBase: 50, alloc: { eng: 1, esp: 1, ita: 1, ger: 1, fra: 1, pt1: 1, ned: 1, bel: 1, tur: 1, sco: 1, gre: 1, cze: 1, den: 1, nor: 1, sui: 1, aut: 1 },
+    qual: [{ name: 'Pré-eliminatórias', slots: 20, losersOf: 'eu2', runnersUp: true }] },
+  { id: 'sa1', region: 'sa', name: 'Taça dos Libertadores', icon: '🏆', tier: 1, repBase: 60, koWeeks: EURO_KO_2LEGS, alloc: { bra: 6, arg: 5, uru: 3, par: 3, col: 3, chi: 2, ecu: 2, per: 2, bol: 1, ven: 1 },
+    qual: [{ name: 'Fases prévias', slots: 4, from: { bra: 1, arg: 1, uru: 1, par: 1, col: 1, chi: 2, ecu: 2, per: 2, bol: 2, ven: 2 } }] },
+  { id: 'sa2', region: 'sa', name: 'Taça Sul-Americana', icon: '🟡', tier: 2, repBase: 48, koWeeks: LEAGUE_PHASE_KO, playoffFrom: 'sa1', alloc: { bra: 6, arg: 6, uru: 2, par: 2, col: 2, chi: 2, ecu: 2, per: 2, bol: 2, ven: 2 },
+    qual: [{ name: 'Eliminados da Libertadores', slots: 4, losersOf: 'sa1', direct: true }] },
   { id: 'na1', region: 'na', name: 'Taça dos Campeões da América do Norte', icon: '🦅', tier: 2, repBase: 50, koWeeks: CONT_KO_2LEGS, alloc: { mex: 7, usa: 6, can: 3 } },
 ];
 export const REGION_LABEL = { eu: 'Competições europeias', sa: 'Competições sul-americanas', na: 'Competições norte-americanas' };
@@ -69,6 +119,11 @@ export const NAT_DEFS = {
   nat_euro: { id: 'nat_euro', name: 'Campeonato Europeu', icon: '🇪🇺' },
   nat_friendly: { id: 'nat_friendly', name: 'Amigáveis internacionais', icon: '🤝' },
 };
+
+// Mundial de Clubes: de 4 em 4 anos (2029, 2033...), no verão, 32 clubes de todos os continentes
+export const CLUB_WC_DEF = { id: 'club_wc', name: 'Mundial de Clubes', icon: '🌐', repBase: 72 };
+export const isClubWcYear = (summerYear) => summerYear >= 2029 && (summerYear - 2029) % 4 === 0;
+const CWC_QUOTA = { eu: 12, sa: 6, na: 5 };
 
 export const COMING_SOON = [];
 
@@ -88,7 +143,7 @@ const SUMMER = 100; // semanas "virtuais" do verão (torneios de seleções)
 const ROUND_NAMES = { 64: 'Primeira eliminatória', 32: '1/16 de final', 16: 'Oitavos de final', 8: 'Quartos de final', 4: 'Meias-finais', 2: 'Final' };
 
 export function teamRating(world, id) {
-  return world.clubRating[id] ?? world.natRating?.[id] ?? NAT_TEAMS[id]?.baseRating ?? 70;
+  return world.clubRating[id] ?? world.natRating?.[id] ?? NAT_TEAMS[id]?.baseRating ?? GUEST_CLUBS[id]?.baseRating ?? 70;
 }
 
 // Informação geral sobre qualquer competição (ligas incluídas)
@@ -104,6 +159,7 @@ export function compInfo(compId) {
   if (sup) return { id: compId, name: sup.name, kind: 'cup', repBase: leagueById(sup.league).repBase, icon: '🛡️' };
   const eu = EURO_DEFS.find((c) => c.id === compId);
   if (eu) return { id: compId, name: eu.name, kind: 'euro', repBase: eu.repBase, icon: eu.icon };
+  if (compId === CLUB_WC_DEF.id) return { id: compId, name: CLUB_WC_DEF.name, kind: 'euro', repBase: CLUB_WC_DEF.repBase, icon: CLUB_WC_DEF.icon };
   const nat = NAT_DEFS[compId];
   if (nat) return { id: compId, name: nat.name, kind: 'national', repBase: compId === 'nat_friendly' ? 50 : 66, icon: nat.icon };
   return { id: compId, name: compId, kind: 'other', repBase: 40, icon: '🏆' };
@@ -174,15 +230,77 @@ function euroQualifiers(world) {
   };
   const used = new Set();
   const out = {};
+  const quals = {};
+  const losers = {};
+  const take = (lid, n) => { const picks = order(lid).filter((id) => !used.has(id) && !B_PARENT[id]).slice(0, n); picks.forEach((id) => used.add(id)); return picks; };
+  // por ordem das competições: entradas diretas e depois as pré-eliminatórias (quem perde desce para a seguinte)
   for (const def of EURO_DEFS) {
     out[def.id] = [];
-    for (const [lid, n] of Object.entries(def.alloc)) {
-      const picks = order(lid).filter((id) => !used.has(id)).slice(0, n);
-      picks.forEach((id) => used.add(id));
-      out[def.id].push(...picks);
+    for (const [lid, n] of Object.entries(def.alloc)) out[def.id].push(...take(lid, n));
+    quals[def.id] = [];
+    losers[def.id] = [];
+    for (const q of def.qual || []) {
+      let pool = [];
+      if (q.losersOf) pool.push(...(losers[q.losersOf] || []));
+      if (q.champions) {
+        const top = def.region === 'sa' ? SA_TOP : EU_TOP;
+        for (const lid of top) if (!def.alloc[lid]) pool.push(...take(lid, 1));
+      }
+      if (q.runnersUp) for (const lid of EU_TOP) if (!def.alloc[lid]) pool.push(...take(lid, 2));
+      for (const [lid, n] of Object.entries(q.from || {})) pool.push(...take(lid, n));
+      pool = [...new Set(pool)];
+      const need = 36 - out[def.id].length;
+      if (q.direct) {
+        // vão diretos (os mais fortes) até completar as vagas da prova
+        const sorted = pool.sort((a, b) => teamRating(world, b) - teamRating(world, a));
+        out[def.id].push(...sorted.slice(0, q.slots));
+        continue;
+      }
+      const slots = Math.min(q.slots, def.format === 'league' ? need : q.slots, pool.length);
+      const r = runQualifying(world, pool, slots);
+      out[def.id].push(...r.winners);
+      losers[def.id].push(...r.losers);
+      quals[def.id].push({ name: q.name, rounds: r.rounds });
     }
+    // segurança: completa com os melhores ainda livres se faltar alguém (formato de 36 equipas)
+    if (def.format === 'league' && out[def.id].length < 36) {
+      const spare = (def.region === 'sa' ? SA_TOP : EU_TOP).flatMap((lid) => order(lid)).filter((id) => !used.has(id) && !out[def.id].includes(id));
+      for (const id of spare.slice(0, 36 - out[def.id].length)) { used.add(id); out[def.id].push(id); }
+    }
+    if (def.format === 'league') out[def.id] = out[def.id].slice(0, 36);
   }
+  out._quals = quals;
   return out;
+}
+
+// Pré-eliminatórias (simuladas, a duas mãos): emparelha os mais fortes com os mais fracos até sobrarem "slots" equipas
+function runQualifying(world, pool, slots) {
+  let alive = [...pool].sort((a, b) => teamRating(world, b) - teamRating(world, a));
+  const losers = [];
+  const rounds = [];
+  let guard = 0;
+  while (alive.length > slots && guard++ < 10) {
+    const excess = alive.length - slots;
+    const nTies = Math.min(excess, Math.floor(alive.length / 2));
+    const playing = alive.slice(alive.length - nTies * 2);
+    // sorteio: cabeças de série (metade mais forte) contra não cabeças de série
+    const seeded = playing.slice(0, nTies), unseeded = shuffle(playing.slice(nTies));
+    const ties = [];
+    for (let i = 0; i < nTies; i++) {
+      const h = unseeded[i], a = seeded[i]; // o cabeça de série joga a 2.ª mão em casa
+      const rh = teamRating(world, h), ra = teamRating(world, a);
+      const [g1h, g1a] = simScore(rh, ra);
+      const [g2a, g2h] = simScore(ra, rh);
+      const aggH = g1h + g2h, aggA = g1a + g2a;
+      const winner = aggH > aggA ? h : aggA > aggH ? a : (chance(0.5 + (ra - rh) / 100) ? a : h);
+      ties.push({ h, a, leg1: { gh: g1h, ga: g1a }, gh: aggH, ga: aggA, winner, pens: aggH === aggA, played: true });
+      losers.push(winner === h ? a : h);
+    }
+    rounds.push({ name: `${rounds.length + 1}.ª pré-eliminatória`, ties });
+    const out = new Set(ties.map((t) => (t.winner === t.h ? t.a : t.h)));
+    alive = alive.filter((id) => !out.has(id));
+  }
+  return { winners: alive, losers, rounds };
 }
 
 // Fase de liga (formato europeu atual): uma tabela única, cada equipa joga 8 jogos contra adversários diferentes
@@ -212,7 +330,8 @@ export function setupComps(world) {
   for (const def of EURO_DEFS) {
     comps[def.id] = def.format === 'league'
       ? makeLeaguePhaseComp(world, def, q[def.id])
-      : makeGroupComp(world, def.id, def.name, 'euro', q[def.id], 4, EURO_GROUP_WEEKS, def.koWeeks || EURO_KO_2LEGS, { region: def.region });
+      : makeGroupComp(world, def.id, def.name, 'euro', q[def.id], 4, EURO_GROUP_WEEKS, def.koWeeks || EURO_KO_2LEGS, { region: def.region, ...(def.playoffFrom ? { playoffFrom: def.playoffFrom } : {}) });
+    if (q._quals[def.id]?.length) comps[def.id].qualifying = q._quals[def.id];
   }
   // Seleções (2 jogos por paragem): Liga das Seleções nas épocas de ano par, qualificação nas de ano ímpar
   const natWeeks = [NAT_BREAK_WEEKS[0], NAT_BREAK_WEEKS[0], NAT_BREAK_WEEKS[1], NAT_BREAK_WEEKS[1], NAT_BREAK_WEEKS[2], NAT_BREAK_WEEKS[2]];
@@ -261,7 +380,7 @@ export function fixturesForWeek(comp, week) {
 }
 
 // Resultado de um jogo (simulado ou do utilizador). Em eliminatórias, empate decide-se nos penáltis.
-export function recordFixture(world, f, gh, ga) {
+export function recordFixture(world, f, gh, ga, pensWinner = null) {
   const comp = world.comps[f.compId];
   if (f.kind === 'group') {
     const g = comp.groups[f.gi];
@@ -280,7 +399,7 @@ export function recordFixture(world, f, gh, ga) {
     if (aggH === aggA) {
       // penáltis: no jogo a duas mãos a equipa da casa da 2.ª mão é t.a
       const ph = 0.5 + (teamRating(world, t.h) - teamRating(world, t.a)) / 100;
-      t.winner = chance(ph) ? t.h : t.a;
+      t.winner = pensWinner && (pensWinner === t.h || pensWinner === t.a) ? pensWinner : chance(ph) ? t.h : t.a;
       t.pens = true;
     } else t.winner = aggH > aggA ? t.h : t.a;
     return t;
@@ -324,6 +443,20 @@ function advance(world, comp) {
       return;
     }
     const st = comp.groups.map((g) => groupStandings(g));
+    if (comp.playoffFrom) {
+      // 1.º lugar direto aos oitavos; 2.º lugar joga o play-off contra os 3.º classificados da outra prova
+      const other = world.comps[comp.playoffFrom];
+      const thirds = other?.groups ? other.groups.map((g) => groupStandings(g)[2]?.id).filter(Boolean) : [];
+      const seconds = st.map((g) => g[1].id);
+      comp.seeds = st.map((g) => g[0].id);
+      if (thirds.length === seconds.length) {
+        comp.teams = [...new Set([...comp.teams, ...thirds])];
+        const ties = seconds.map((sec, i) => ({ h: thirds[(i + 1) % thirds.length], a: sec }));
+        comp.rounds.push(newRound('Play-off', ties, comp.koWeeks[0]));
+        return;
+      }
+      comp.seeds = null;
+    }
     const ties = [];
     for (let i = 0; i < st.length; i += 2) {
       ties.push({ h: st[i][0].id, a: st[i + 1][1].id });
@@ -340,7 +473,7 @@ function advance(world, comp) {
     comp.done = true;
     return;
   }
-  if (comp.format === 'league' && last.name === 'Play-off') {
+  if ((comp.format === 'league' || comp.playoffFrom) && comp.seeds && last.name === 'Play-off') {
     // oitavos: cada um dos 8 primeiros recebe o vencedor de um play-off (1.º contra o vencedor do 16.º x 17.º, ...)
     const ties = comp.seeds.map((seed, i) => ({ h: winners[7 - i], a: seed }));
     comp.rounds.push(newRound(ROUND_NAMES[16], ties, comp.koWeeks[1]));
@@ -473,13 +606,50 @@ export function createSummer(world, yearEnded) {
   };
 }
 
+// Mundial de Clubes: campeões continentais dos últimos 4 anos + os melhores clubes (no máximo 2 por país),
+// mais os convidados da Ásia, África e Oceânia
+export function createClubWorldCup(world, year) {
+  const hist = world.compHistory || {};
+  const champs = (cid) => (hist[cid] || []).slice(-4).map((x) => x.top?.[0]).filter((id) => id && world.clubRating[id] != null);
+  const teams = [];
+  const perCountry = {};
+  const add = (id) => {
+    const lg = world.clubLeague[id];
+    const country = leagueById(lg)?.country || lg;
+    if (teams.includes(id) || (perCountry[country] || 0) >= 2) return false;
+    perCountry[country] = (perCountry[country] || 0) + 1;
+    teams.push(id);
+    return true;
+  };
+  const best = (leagues) => Object.keys(world.clubLeague).filter((id) => leagues.includes(world.clubLeague[id]) && !B_PARENT[id]).sort((a, b) => teamRating(world, b) - teamRating(world, a));
+  for (const [region, n] of Object.entries(CWC_QUOTA)) {
+    const start = teams.length;
+    const champIds = region === 'eu' ? champs('eu1') : region === 'sa' ? champs('sa1') : champs('na1');
+    for (const id of champIds) if (teams.length - start < n) add(id);
+    const leagues = region === 'eu' ? EU_TOP : region === 'sa' ? SA_TOP : ['mex', 'usa', 'can'];
+    for (const id of best(leagues)) { if (teams.length - start >= n) break; add(id); }
+  }
+  teams.push(...Object.keys(GUEST_CLUBS));
+  const comp = makeGroupComp(world, CLUB_WC_DEF.id, `${CLUB_WC_DEF.name} ${year}`, 'clubsummer', teams.slice(0, 32), 4,
+    [SUMMER + 10, SUMMER + 11, SUMMER + 12], [SUMMER + 13, SUMMER + 14, SUMMER + 15, SUMMER + 16], { singleRoundRobin: true, summer: true, neutral: true, clubWorldCup: true, year });
+  comp.cur = SUMMER + 10;
+  return comp;
+}
+
 export function summerComp(world) {
   return Object.values(world.comps || {}).find((c) => c.summer && !c.done) || null;
 }
 
 export function summerUserFixture(state) {
   const comp = summerComp(state.world);
-  if (!comp || !state.summerCalled) return null;
+  if (!comp) return null;
+  if (comp.clubWorldCup) {
+    const club = state.player.contract?.clubId;
+    if (!club || !comp.teams.includes(club)) return null;
+    const f = fixturesForWeek(comp, comp.cur).find((x) => x.h === club || x.a === club);
+    return f ? { ...f, teamId: club, summer: true } : null;
+  }
+  if (!state.summerCalled) return null;
   const nat = nationOf(state);
   const f = fixturesForWeek(comp, comp.cur).find((x) => x.h === nat || x.a === nat);
   return f ? { ...f, teamId: nat, national: true, summer: true } : null;
@@ -502,9 +672,13 @@ export function advanceSummer(world) {
   }
 }
 
-export function finishSummer(world) {
+// onlyNational: termina só os torneios de seleções (o Mundial de Clubes fica para o utilizador jogar)
+export function finishSummer(world, onlyNational = false) {
   let guard = 0;
-  while (summerComp(world) && guard++ < 20) advanceSummer(world);
+  while (summerComp(world) && guard++ < 40) {
+    if (onlyNational && summerComp(world).clubWorldCup) break;
+    advanceSummer(world);
+  }
 }
 
 // ---------- Ajuda para a interface ----------

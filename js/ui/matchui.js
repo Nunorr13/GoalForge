@@ -6,6 +6,7 @@ import { ROLES } from '../data/content.js';
 import {
   GOAL_W, GOAL_H, advanceTo, finalizeMatch, resolveShot, shotSigma, resolvePass, passOdds,
   resolveDribble, dribbleOdds, resolveTackle, tackleOdds, resolveAerial, aerialOdds, crossOdds, resolveCross, runOdds, resolveRun,
+  tieLevel, playExtraTime, startShootout, shootoutScore, nextKickSide, isPlayerKick, aiKick, resolvePenalty,
 } from '../match.js';
 import { afterGame, endWeek, afterSummerGame, seasonRounds } from '../career.js';
 import { createMatch as newMatch } from '../match.js';
@@ -37,7 +38,7 @@ function startTimer() {
 function tick() {
   const s = app.state;
   const m = s && s.match;
-  if (!m || s.phase !== 'match' || m.active) { stopTimer(); return; }
+  if (!m || s.phase !== 'match' || m.active || m.etPending || m.etOver || m.shootout) { stopTimer(); return; }
   const next = pendingMoments(m)[0];
   const nextMinute = m.minute + 1;
   if (next && nextMinute >= next.minute) {
@@ -76,7 +77,16 @@ function endMatch() {
   stopTimer();
   playWhistle();
   const s = app.state;
-  finalizeMatch(s, s.match);
+  const m = s.match;
+  // eliminatória empatada no fim dos 90': prolongamento (e depois penáltis)
+  if (!m.extraTime && !m.shootout && tieLevel(s, m)) {
+    advanceTo(s, m, 90);
+    m.etPending = true;
+    app.save(); app.render();
+    return;
+  }
+  m.etOver = false;
+  finalizeMatch(s, m);
   s.phase = 'postmatch';
   app.save(); app.render();
 }
@@ -138,11 +148,11 @@ export function renderMatchScreen() {
   const m = s.match;
   if (s.phase === 'prematch') return prematch(s, m);
   if (s.phase === 'postmatch') return postmatch(s, m);
-  const moment = m.active ? momentHtml(s, m) : '';
+  const moment = m.etPending || m.etOver ? extraTimeHtml(s, m) : m.shootout ? shootoutHtml(s, m) : m.active ? momentHtml(s, m) : '';
   return `<div class="shell">
     ${scoreboard(m)}
     <div class="grid side-grid" style="margin-top:14px">
-      <div>${moment || `<div class="card center"><p class="muted">${m.lineup.minIn !== null && m.minute < m.lineup.minIn ? `Estás no banco. Entras aos ${m.lineup.minIn}'.` : m.lineup.minIn === null ? 'Não estás em campo neste jogo.' : 'O jogo decorre...'}</p>
+      <div>${moment || `<div class="card center"><p class="muted">${m.stats.red ? '🟥 Foste expulso: vês o resto do jogo no balneário e a equipa joga com 10.' : m.lineup.minIn !== null && m.minute < m.lineup.minIn ? `Estás no banco. Entras aos ${m.lineup.minIn}'.` : m.lineup.minIn === null ? 'Não estás em campo neste jogo.' : m.minute >= m.lineup.minOut ? 'Foste substituído. O jogo decorre...' : 'O jogo decorre...'}</p>
         <button class="btn" data-action="m-skip">⏩ Avançar</button></div>`}</div>
       <div class="card"><h3>Relato</h3><div class="feed" id="feed">${feedHtml(m)}</div></div>
     </div>
@@ -197,12 +207,13 @@ function postmatch(s, m) {
     <div class="grid g2" style="margin-top:14px">
       <div class="card center">
         <h2>${res}</h2>
-        ${m.pens ? `<p class="${m.pens.winner === m.clubId ? 'green' : 'red'}"><b>${m.pens.winner === m.clubId ? 'Vitória nos penáltis!' : 'Derrota nos penáltis.'}</b></p>` : ''}
+        ${m.extraTime ? '<p class="small muted">Após prolongamento</p>' : ''}
+        ${m.pens ? `<p class="${m.pens.winner === m.clubId ? 'green' : 'red'}"><b>${m.pens.winner === m.clubId ? 'Vitória nos penáltis' : 'Derrota nos penáltis'}${m.pens.score ? ` (${m.pens.score})` : ''}${m.pens.winner === m.clubId ? '!' : '.'}</b></p>` : ''}
         ${m.knockout && m.qualified !== undefined ? `<p class="small ${m.qualified ? 'green' : 'red'}">${m.qualified ? `✅ Apurado — ${h(m.roundName)} ultrapassada` : `❌ Eliminado da ${h(compInfo(m.compId).name)}`}</p>` : ''}
         ${played ? `<p class="muted">A tua nota</p><div class="big-rating ${ratingTag(m.rating).match(/r-\w+/)[0]}">${m.rating.toFixed(1)}</div>
           <p class="small muted" style="margin-top:8px">${m.minutesPlayed} minutos jogados</p>` : '<p class="muted">Não jogaste.</p>'}
         ${m.injury ? (m.injury.weeks > 0 ? `<p class="red">🚑 Lesão: ${h(m.injury.name)} (${m.injury.weeks} sem. de paragem)</p>` : `<p class="yellow">🩹 ${h(m.injury.name)} — sem gravidade, podes jogar.</p>`) : ''}
-        ${st.red ? '<p class="red">🟥 Foste expulso — falhas o próximo jogo.</p>' : ''}
+        ${st.red ? `<p class="red">🟥 Foste expulso (${h(st.redReason || 'vermelho direto')}) — ${(st.redBan || 1) === 1 ? 'falhas o próximo jogo' : `${st.redBan} jogos de castigo`}${m.national ? ' pela seleção' : ''}.</p>` : ''}
         <button class="btn primary big" style="margin-top:12px" data-action="m-continue">Continuar →</button>
       </div>
       <div class="card"><h3>Estatísticas</h3>
@@ -275,6 +286,102 @@ function shotHtml(s, m, a) {
   return `${goalSvg(a)}
     ${a.stage === 'shoot' ? `<p class="tiny muted center">O círculo amarelo mostra a tua margem de erro (depende do remate/cabeceamento, cansaço e pressão). ${tip} O guarda-redes tenta adivinhar o lado.</p>` : ''}`;
 }
+
+// ---------- Prolongamento e penáltis ----------
+
+function aggText(s, m) {
+  const f = m.fx;
+  if (f.leg !== 2) return '';
+  const t = s.world.comps[f.compId]?.rounds?.[f.ri]?.ties?.[f.ti];
+  if (!t || !t.leg1) return '';
+  const us = t.h === m.clubId ? t.leg1.gh + (m.home ? m.score.them : m.score.us) : t.leg1.ga + (m.home ? m.score.us : m.score.them);
+  const them = t.h === m.clubId ? t.leg1.ga + (m.home ? m.score.us : m.score.them) : t.leg1.gh + (m.home ? m.score.them : m.score.us);
+  return ` (agregado ${us}-${them})`;
+}
+
+function extraTimeHtml(s, m) {
+  if (m.etPending) {
+    return `<div class="moment-box center">
+      <h2>⏱️ Fim dos 90 minutos</h2>
+      <p>A eliminatória está empatada${h(aggText(s, m))}. Há <b>prolongamento</b> — e, se continuar empatado, <b>penáltis</b>.</p>
+      <button class="btn primary big" data-action="m-et">Jogar o prolongamento →</button>
+    </div>`;
+  }
+  return `<div class="moment-box center">
+    <h2>⏱️ Fim do prolongamento</h2>
+    <p>Resultado final após 120 minutos: <b>${m.score.us}-${m.score.them}</b> para ${m.score.us > m.score.them ? 'a tua equipa' : 'o adversário'}${h(aggText(s, m))}.</p>
+    <button class="btn primary big" data-action="m-end">Terminar o jogo →</button>
+  </div>`;
+}
+
+function shootoutHtml(s, m) {
+  const so = m.shootout;
+  const sc = shootoutScore(so);
+  const row = (side) => {
+    const ks = so.kicks.filter((k) => k.side === side);
+    const total = Math.max(5, ks.length, side === 'us' ? sc.themT : sc.usT);
+    let out = '';
+    for (let i = 0; i < total; i++) {
+      const k = ks[i];
+      out += k ? `<span class="pk ${k.scored ? 'in' : 'out'}${k.me ? ' me' : ''}" title="${h(k.name)}">${k.scored ? '⚽' : '✖'}</span>` : '<span class="pk"></span>';
+    }
+    const id = side === 'us' ? m.clubId : m.oppId;
+    return `<div class="pk-row">${badge(id, 26)}<b class="pk-team">${h(clubName(id))}</b><div class="pk-dots">${out}</div><b class="pk-score">${side === 'us' ? sc.us : sc.them}</b></div>`;
+  };
+  const last = so.kicks[so.kicks.length - 1];
+  const lastTxt = last ? `<p class="pk-last ${last.side === 'us' ? (last.scored ? 'green' : 'red') : (last.scored ? 'red' : 'green')}">${last.me ? '<b>Tu</b>' : `<b>${h(last.name)}</b> (${h(clubName(last.side === 'us' ? m.clubId : m.oppId))})`}: ${last.scored ? `GOLO ${last.me ? '' : `— ${h(last.how)}`}` : `falhou — ${h(last.how)}`}</p>` : '<p class="muted">Os capitães já escolheram a baliza. Vai começar o desempate!</p>';
+  let body;
+  if (so.winner) {
+    const won = so.winner === m.clubId;
+    body = `<h3 class="${won ? 'green' : 'red'}">${won ? '🎉 A tua equipa vence nos penáltis!' : '💔 A tua equipa perde nos penáltis.'}</h3>
+      <button class="btn primary big" data-action="so-finish">Continuar →</button>`;
+  } else if (so.pk) {
+    const pk = so.pk;
+    body = `<p><b>${pk.stage === 'shoot' ? '🎯 É a tua vez! Escolhe onde rematar.' : ''}</b></p>${goalSvg(pk)}
+      ${pk.stage === 'shoot' ? '<p class="tiny muted center">O guarda-redes escolhe um lado antes do remate. O círculo mostra a tua margem de erro.</p>' : `<div class="outcome ${pk.shot.result === 'golo' ? 'green' : 'red'}" style="animation: pop .3s .55s both">${{ golo: 'GOLO! Não tremeste!', defesa: 'Defendido! O guarda-redes adivinhou...', fora: 'Ao lado...', porcima: 'Por cima da barra...', poste: 'Ao poste!!', barra: 'Na barra!!' }[pk.shot.result]}</div>
+      <button class="btn primary" data-action="so-next" style="animation: pop .3s .6s both">Continuar →</button>`}`;
+  } else {
+    const side = nextKickSide(so);
+    const idx = side === 'us' ? sc.usT : sc.themT;
+    const name = so.takers[side][idx % so.takers[side].length];
+    body = `<p class="muted">Próximo: <b>${h(name)}</b> (${h(clubName(side === 'us' ? m.clubId : m.oppId))})${idx >= 5 ? ' · morte súbita' : ''}</p>
+      <div class="row center-row"><button class="btn primary" data-action="so-next">Ver penálti ▶</button><button class="btn" data-action="so-auto">⏩ ${so.playerName ? 'Até à minha vez' : 'Até ao fim'}</button></div>`;
+  }
+  return `<div class="moment-box shootout">
+    <div class="row between"><h2>🎯 Desempate por penáltis</h2><span class="pill y">${sc.us} - ${sc.them}</span></div>
+    ${row('us')}${row('them')}
+    ${so.playerName ? '' : '<p class="tiny muted">Não estás em campo: vês o desempate do banco.</p>'}
+    ${lastTxt}
+    ${body}
+  </div>`;
+}
+
+function mountPenalty(s, m) {
+  const so = m.shootout;
+  const svg = document.getElementById('goal-svg');
+  if (!svg || !so.pk) return;
+  const aim = document.getElementById('aim');
+  const sig = document.getElementById('aim-sigma');
+  sig.setAttribute('r', String(shotSigma(s, m, 'penalti') * PPM));
+  svg.addEventListener('pointermove', (e) => {
+    const p = svgPoint(svg, e);
+    aim.style.display = '';
+    aim.setAttribute('transform', `translate(${p.x},${p.y})`);
+  });
+  svg.addEventListener('pointerleave', () => { aim.style.display = 'none'; });
+  svg.addEventListener('click', (e) => {
+    if (!so.pk || so.pk.stage !== 'shoot') return;
+    const p = svgPoint(svg, e);
+    if (p.y > GROUND + 40) return;
+    const target = { x: (p.x - X0) / PPM, y: clamp((GROUND - p.y) / PPM, 0.05, 4) };
+    const r = resolvePenalty(s, m, target);
+    so.pk = { stage: 'result', shot: { target, actual: r.actual, gkPoint: r.gkPoint, result: r.result } };
+    if (r.result === 'golo') goalFlash(true, 'Penálti convertido!');
+    app.save(); app.render();
+  });
+}
+
+const preparePlayerKick = (so) => { if (!so.winner && isPlayerKick(so)) so.pk = { stage: 'shoot' }; };
 
 function oddsTxt(p) { return `~${Math.round(p * 100)}%`; }
 
@@ -378,6 +485,13 @@ export function mountMatch() {
   if (!s || !s.match) return;
   const m = s.match;
   if (s.phase === 'match') checkGoals(m);
+  if (m.etPending || m.etOver || m.shootout) {
+    stopTimer();
+    const pk = m.shootout && m.shootout.pk;
+    if (pk && pk.stage === 'shoot') mountPenalty(s, m);
+    else if (pk && pk.shot) animateShot(pk.shot);
+    return;
+  }
   if (s.phase === 'match' && !m.active && !timer) startTimer();
   const a = m.active;
   if (!a) return;
@@ -517,7 +631,7 @@ function tackleNow() {
   if (r.ok) text = q > 0.8 ? 'Carrinho perfeito! Bola limpa recuperada.' : 'Carrinho certeiro! Bola recuperada.';
   else if (inZone && !r.foul && !r.conceded) text = 'Bom tempo de entrada, mas o avançado ainda conseguiu fugir...';
   else if (r.foul) {
-    text = `Falta${r.card === 'vermelho' ? ' — CARTÃO VERMELHO! Estás expulso.' : r.card === 'amarelo' ? ' — cartão amarelo.' : '.'}`;
+    text = `Falta${r.card === 'vermelho' ? ` — CARTÃO VERMELHO (${m.stats.redReason})! Estás expulso e a equipa fica com 10.` : r.card === 'amarelo' ? ' — cartão amarelo.' : '.'}`;
     if (r.penalty) text += r.conceded ? ' Penálti... e golo do adversário.' : ' Penálti! Mas o guarda-redes defendeu!';
   } else text = r.conceded ? 'Falhaste o carrinho e o avançado marcou.' : 'Falhaste o carrinho, mas o remate saiu ao lado.';
   closeMoment(m, text, r.ok);
@@ -604,6 +718,42 @@ register({
     app.save(); app.render();
   },
   'm-tackle-now': () => tackleNow(),
+  'm-et': () => {
+    const s = app.state;
+    const m = s.match;
+    playExtraTime(s, m);
+    m.etPending = false;
+    if (tieLevel(s, m)) { startShootout(s, m); preparePlayerKick(m.shootout); } else m.etOver = true;
+    app.save(); app.render();
+  },
+  'm-end': () => { const m = app.state.match; m.etOver = false; endMatch(); },
+  'so-next': () => {
+    const m = app.state.match;
+    const so = m.shootout;
+    if (!so || so.winner && !so.pk) return;
+    if (so.pk) { so.pk = null; preparePlayerKick(so); app.save(); app.render(); return; }
+    const k = aiKick(app.state, m);
+    if (k && k.side === 'them' && !k.scored) playWhistle();
+    preparePlayerKick(so);
+    app.save(); app.render();
+  },
+  'so-auto': () => {
+    const m = app.state.match;
+    const so = m.shootout;
+    if (!so) return;
+    so.pk = null;
+    for (let i = 0; i < 40 && !so.winner && !isPlayerKick(so); i++) aiKick(app.state, m);
+    preparePlayerKick(so);
+    app.save(); app.render();
+  },
+  'so-finish': () => {
+    const s = app.state;
+    const m = s.match;
+    playWhistle();
+    finalizeMatch(s, m);
+    s.phase = 'postmatch';
+    app.save(); app.render();
+  },
   'm-continue': () => {
     const s = app.state;
     const m = s.match;

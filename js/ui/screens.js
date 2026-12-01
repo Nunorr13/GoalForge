@@ -33,6 +33,10 @@ import { courtQuestion, answerCourt, COURT_TO_WIN } from '../legal.js';
 import { loadPrefs, savePrefs } from './theme.js';
 import { previewVolume } from './fx.js';
 import { parseNamesFile, saveCustomNames, clearCustomNames, loadCustomNames, namesTemplate, applyCustomNames } from '../names.js';
+import { imgFor, awardKeyOf, imageCounts, importImageFiles, clearImages, imagesTemplate } from '../images.js';
+import { ACHIEVEMENTS } from '../achievements.js';
+import { BUILDS, BOOT_BOOSTS } from '../player.js';
+import { AVATAR_OPTIONS, NAMES as AV_NAMES } from '../avatar.js';
 
 const TABS = [
   ['semana', '📅 Semana'], ['jogador', '🧍 Jogador'], ['liga', '🏆 Competições'], ['contrato', '📝 Contrato'],
@@ -128,7 +132,7 @@ function weekTab(s) {
   const banners = [];
   if (s.window === 'inverno') banners.push(`<div class="banner"><span>❄️ <b>Janela de inverno aberta</b> — ${s.offers.length} proposta(s). Fecha na jornada ${s.windowEnd + 1}.</span><button class="btn sm" data-action="tab" data-tab="contrato">Ver propostas</button></div>`);
   if (p.injury) banners.push(`<div class="banner y"><span>🚑 Lesionado: <b>${h(p.injury.name)}</b> — ${p.injury.weeks} semana(s) de paragem. Só podes recuperar.</span></div>`);
-  if (p.suspended) banners.push(`<div class="banner y"><span>🟥 Estás castigado no próximo jogo.</span></div>`);
+  if (p.suspended) banners.push(`<div class="banner y"><span>🟥 Estás castigado ${p.suspended > 1 ? `nos próximos ${p.suspended} jogos` : 'no próximo jogo'}.</span></div>`);
   if (p.trialGames > 0) banners.push(`<div class="banner"><span>⭐ O treinador prometeu-te a titularidade nos próximos ${p.trialGames} jogo(s).</span></div>`);
   if (p.money < 0) banners.push(`<div class="banner y"><span>💸 Estás com saldo negativo. Vende bens ou corta despesas com staff.</span><button class="btn sm" data-action="tab" data-tab="bens">Bens</button></div>`);
   const unresolved = s.inbox.filter((m) => !m.resolved && m.kind === 'sponsor').length;
@@ -240,20 +244,71 @@ function keyTrainings(p) {
 
 // ---------- Jogador ----------
 
+// Carta do jogador (estilo cartas de futebol): overall, posição, seleção, clube, foto e atributos por baixo
+function cardTier(o) { return o >= 90 ? 'icon' : o >= 80 ? 'gold-rare' : o >= 75 ? 'gold' : o >= 65 ? 'silver' : 'bronze'; }
+function playerCard(s) {
+  const p = s.player;
+  const club = CLUBS[p.contract.clubId];
+  const nation = NATIONS.find((n) => n.id === p.nation);
+  const o = ovr(p);
+  const boost = p.bootBoost?.applied || {};
+  const stat = (k) => `<div class="fut-stat"><b>${Math.floor(p.attrs[k])}</b><span>${ATTRS[k].short}</span>${boost[k] ? '<i title="Bónus das chuteiras">👟</i>' : ''}</div>`;
+  return `<div class="fut-card ${cardTier(o)}">
+    <div class="fut-shine"></div>
+    <div class="fut-head">
+      <div class="fut-ovr">${o}</div>
+      <div class="fut-pos">${p.position}</div>
+      <div class="fut-flag" title="${h(nation.name)}">${imgFor('club', `nat_${p.nation}`) ? `<img src="${h(imgFor('club', `nat_${p.nation}`))}" alt="">` : nation.flag}</div>
+      <div class="fut-club" title="${h(club.name)}">${badge(club.id, 30)}</div>
+    </div>
+    <div class="fut-photo">${avatarSvg(p.avatar, { size: 150, shirt: club.c1, shirt2: club.c2 })}</div>
+    <div class="fut-name">${h(p.name)}</div>
+    <div class="fut-stats">${['vel', 'rem', 'pas', 'dri', 'def', 'fis', 'cab', 'res'].map(stat).join('')}</div>
+    <div class="fut-foot">${p.height || 180} cm · ${BUILDS[p.build || 'normal'].name} · Pé ${p.foot.toLowerCase()}</div>
+  </div>`;
+}
+
+function achievementsHtml(p) {
+  const got = p.achievements || {};
+  const n = ACHIEVEMENTS.filter((a) => got[a.id]).length;
+  return `<div class="card" style="margin-top:14px">
+    <h3>🏅 Conquistas <span class="tiny muted">${n}/${ACHIEVEMENTS.length}</span></h3>
+    <div class="ach-grid">${ACHIEVEMENTS.map((a) => `<div class="ach ${got[a.id] ? 'got' : ''}" title="${h(a.desc)}"><span class="ach-ic">${got[a.id] ? a.icon : '🔒'}</span><b>${h(a.name)}</b><span class="tiny muted">${h(a.desc)}${got[a.id] ? ` · ${seasonLabel(got[a.id].year)}` : ''}</span></div>`).join('')}</div>
+  </div>`;
+}
+
+// Mudar o visual: cabelo, barba, sobrancelhas e boca. Pele, olhos e tipo de cara ficam como na criação.
+const LOOK_LOCKED = ['skin', 'face', 'eyes', 'eyeColor'];
+function lookModalHtml(p) {
+  const club = CLUBS[p.contract.clubId];
+  const lbl = (k, v) => (k === 'hairColor' ? `<span class="swatch" style="background:${v}"></span>` : h((AV_NAMES[k] && AV_NAMES[k][v]) || v));
+  const rows = Object.entries(AVATAR_OPTIONS).filter(([k]) => !LOOK_LOCKED.includes(k)).map(([k, o]) => `<div class="opt-row"><span class="small muted">${h(o.label)}</span>
+    <button class="btn sm" data-action="look-cycle" data-key="${k}" data-dir="-1" aria-label="Anterior">‹</button><div class="val">${lbl(k, p.avatar[k])}</div>
+    <button class="btn sm" data-action="look-cycle" data-key="${k}" data-dir="1" aria-label="Seguinte">›</button></div>`).join('');
+  return `<h2>✂️ Mudar o visual</h2>
+    <div class="row" style="gap:16px;align-items:flex-start;flex-wrap:wrap">
+      <div class="avatar-stage">${avatarSvg(p.avatar, { size: 160, shirt: club.c1, shirt2: club.c2 })}</div>
+      <div class="col grow">${rows}<p class="tiny muted">O tom de pele, os olhos e o tipo de cara não podem ser alterados.</p></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" data-action="close-modal">Feito</button></div>`;
+}
+
 function playerTab(s) {
   const p = s.player;
   const club = CLUBS[p.contract.clubId];
   const w = POSITIONS[p.position].weights;
   const top = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
   const nation = NATIONS.find((n) => n.id === p.nation);
-  return `<div class="grid g2">
-    <div class="card row" style="align-items:flex-start;gap:18px">
-      <div class="avatar-stage">${avatarSvg(p.avatar, { size: 170, shirt: club.c1, shirt2: club.c2 })}</div>
+  return `<div class="grid g2 player-grid">
+    <div class="card row card-wrap" style="align-items:flex-start;gap:18px">
+      <div class="col" style="align-items:center;gap:8px">${playerCard(s)}<button class="btn sm" data-action="look-open">✂️ Mudar visual</button></div>
       <div class="col grow">
         <h2>${h(p.name)}</h2>
         <div class="row"><span class="ovr-badge">${ovr(p)}<small>OVERALL</small></span>
           <div class="col" style="gap:2px"><b>${POSITIONS[p.position].name}</b><span class="small muted">${nation.flag} ${h(nation.name)} · Pé ${p.foot.toLowerCase()}</span></div></div>
         <div class="kv">
+          <span>Altura / estrutura</span><b>${p.height || 180} cm · ${BUILDS[p.build || 'normal'].name}</b>
+          ${p.bootBoost ? `<span>Chuteiras</span><b>👟 ${Object.entries(p.bootBoost.applied).filter(([, v]) => v > 0).map(([k, v]) => `${ATTRS[k].short} +${v}`).join(' · ')}</b>` : ''}
           <span>Idade</span><b>${p.age}</b>
           <span>Potencial</span><b>${potentialLabel(p)}</b>
           <span>Fase da carreira</span><b title="${h(careerPhase(p.age).desc)}">${careerPhase(p.age).icon} ${careerPhase(p.age).name}</b>
@@ -269,7 +324,8 @@ function playerTab(s) {
       ${ATTR_KEYS.map((k) => `<div class="attr-row"><span class="${top.includes(k) ? 'key-attr' : ''}">${ATTRS[k].name}</span>${bar(p.attrs[k], 99, p.attrs[k] >= 80 ? '' : p.attrs[k] >= 60 ? 'b' : 'y')}<b>${Math.floor(p.attrs[k])}</b></div>`).join('')}
       <p class="tiny muted" style="margin-top:10px">O overall é a média ponderada dos atributos segundo a posição. Treinos e minutos em jogo fazem subir; a partir dos 30 anos começa o declínio físico.</p>
     </div>
-  </div>`;
+  </div>
+  ${achievementsHtml(p)}`;
 }
 
 // Presets de treino: até 3 planos guardados pelo jogador (ex.: finalização, geral, recuperação)
@@ -512,6 +568,9 @@ function trophySummary(p) {
 // ---------- Estante de troféus (8 por página, mais recentes primeiro) ----------
 const AWARD_ICON = Object.fromEntries(Object.values(AWARDS).map((a) => [a.name, a.icon]));
 function trophyIcon(t) {
+  // foto real (patch de imagens), se houver
+  const src = t.award ? imgFor('award', awardKeyOf(t.name)) : imgFor('trophy', t.compId);
+  if (src) return `<img class="trophy-img" src="${h(src)}" alt="">`;
   if (t.award) return AWARD_ICON[t.name] || '🏅';
   return { continental: '⭐', super: '🛡️', national: '🌍', cup: '🏆', league: '🥇' }[trophyKind(t)];
 }
@@ -610,7 +669,8 @@ function offseasonTab(s) {
   const sf = summerUserFixture(s);
   const sc = summerComp(s.world);
   const summerHtml = sf ? `<div class="banner"><span>🏳️ <b>${h(sc.name)}</b> — próximo jogo: ${h(sf.roundName)} vs ${badge(sf.h === sf.teamId ? sf.a : sf.h, 16)} ${h(clubName(sf.h === sf.teamId ? sf.a : sf.h))}</span><button class="btn primary" data-action="summer-play">⚽ Jogar</button></div>`
-    : sc && s.summerCalled ? `<div class="banner y"><span>🏳️ A tua seleção já terminou a participação no ${h(sc.name)}. O torneio acaba quando começares a nova época.</span></div>` : '';
+    : sc && sc.clubWorldCup && sc.teams.includes(p.contract?.clubId) ? `<div class="banner y"><span>🌐 O teu clube já terminou a participação no ${h(sc.name)}. O torneio acaba quando começares a nova época.</span></div>`
+    : sc && !sc.clubWorldCup && s.summerCalled ? `<div class="banner y"><span>🏳️ A tua seleção já terminou a participação no ${h(sc.name)}. O torneio acaba quando começares a nova época.</span></div>` : '';
   return `${summerHtml}<div class="card hl">
     <h2>☀️ Fim da época ${seasonLabel(s.world.year - 1)}</h2>
     ${r ? `<p>${badge(r.clubId, 20)} ${h(clubName(r.clubId))} terminou em <b>${r.position}.º lugar</b> na ${h(leagueById(r.leagueId).name)}.</p>
@@ -939,6 +999,14 @@ register({
         <button class="btn" data-action="names-template">📄 Descarregar modelo</button>
         ${loadCustomNames() ? '<button class="btn danger" data-action="names-reset">↩️ Repor nomes originais</button>' : ''}
       </div>
+      <h3 style="margin-top:14px">Imagens (logótipos, troféus e prémios)</h3>
+      <p class="tiny muted">O jogo não traz imagens reais. Podes carregar as tuas: uma pasta com <b>clubes/</b>, <b>trofeus/</b> e <b>premios/</b>, com o id como nome do ficheiro (ex.: <b>clubes/benfica.png</b>, <b>trofeus/eu1.png</b>, <b>premios/bola.png</b>). Vê <b>imagens/LEIA-ME.txt</b> e a lista de ids. ${(() => { const n = imageCounts(); return n.club + n.trophy + n.award ? `<span class="green">Carregados: ${n.club} logótipos, ${n.trophy} troféus, ${n.award} prémios.</span>` : 'Sem imagens carregadas.'; })()}</p>
+      <div class="opts">
+        <label class="btn">📁 Carregar pasta de imagens<input type="file" webkitdirectory directory multiple data-change="img-import" hidden></label>
+        <label class="btn">🖼️ Carregar ficheiros<input type="file" multiple accept="image/*,.json,application/json" data-change="img-import" hidden></label>
+        <button class="btn" data-action="img-template">📄 Lista de ids</button>
+        ${(() => { const n = imageCounts(); return n.club + n.trophy + n.award ? '<button class="btn danger" data-action="img-reset">↩️ Apagar imagens</button>' : ''; })()}
+      </div>
       <h3 style="margin-top:14px">Gravação</h3>
       <div class="opts">
       <button class="btn" data-action="export">💾 Exportar gravação (ficheiro)</button>
@@ -966,6 +1034,40 @@ register({
     clearCustomNames();
     sessionStorage.setItem('goalforge-names-msg', 'Nomes originais repostos.');
     location.reload();
+  },
+  'look-open': () => openModal(lookModalHtml(app.state.player)),
+  'look-cycle': (d) => {
+    const p = app.state.player;
+    if (LOOK_LOCKED.includes(d.key)) return;
+    const vals = AVATAR_OPTIONS[d.key].values;
+    const i = vals.indexOf(p.avatar[d.key]);
+    p.avatar[d.key] = vals[(i + Number(d.dir) + vals.length) % vals.length];
+    app.save(); app.render();
+    openModal(lookModalHtml(p));
+  },
+  'img-import': async (d, el) => {
+    const files = [...(el.files || [])];
+    if (!files.length) return;
+    toast('A carregar imagens...');
+    try {
+      const r = await importImageFiles(files);
+      if (!r.total) { toast(`Nenhuma imagem reconhecida${r.skipped ? ` (${r.skipped} ficheiros ignorados — verifica os nomes/ids)` : ''}.`, 4500); return; }
+      sessionStorage.setItem('goalforge-names-msg', `Imagens carregadas: ${r.club} logótipos, ${r.trophy} troféus, ${r.award} prémios${r.skipped ? ` (${r.skipped} ignorados)` : ''}.`);
+      location.reload();
+    } catch { toast('Não foi possível guardar as imagens neste browser.'); }
+  },
+  'img-reset': async () => {
+    await clearImages();
+    sessionStorage.setItem('goalforge-names-msg', 'Imagens apagadas.');
+    location.reload();
+  },
+  'img-template': () => {
+    const blob = new Blob([JSON.stringify(imagesTemplate(), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'goalforge-imagens-ids.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   },
   'names-template': () => {
     const blob = new Blob([JSON.stringify(namesTemplate(), null, 1)], { type: 'application/json' });

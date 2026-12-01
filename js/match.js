@@ -30,12 +30,12 @@ const biasOf = (pos) => DEF_BIAS[pos] || { mult: 0.6, boost: 2 };
 
 // Momentos extra por posição (ver createMatch). 'longe' = remate de fora da área (muito mais difícil).
 const EXTRA_MIX = {
-  PL: { longe: 38, remate: 12, cabeca: 14, desmarcacao: 10, drible: 12, passe: 6, defesa: 1 },
-  EXT: { longe: 22, cruzamento: 26, drible: 24, desmarcacao: 8, passe: 12, defesa: 3 },
-  MO: { passe: 40, longe: 20, drible: 20, desmarcacao: 5, defesa: 8 },
-  MC: { passe: 40, defesa: 30, longe: 14, drible: 10 },
-  LAT: { defesa: 52, corte: 20, cruzamento: 16, passe: 10 },
-  DC: { defesa: 52, corte: 38, cabeca: 5, passe: 4 },
+  PL: { longe: 38, remate: 14, cabeca: 14, desmarcacao: 12, drible: 12, passe: 2 },
+  EXT: { longe: 22, cruzamento: 28, drible: 26, desmarcacao: 8, passe: 8, defesa: 1 },
+  MO: { passe: 48, longe: 24, drible: 18, desmarcacao: 4, defesa: 4 },
+  MC: { passe: 55, defesa: 22, longe: 17, drible: 4 },
+  LAT: { defesa: 52, passe: 24, corte: 10, cruzamento: 12 },
+  DC: { defesa: 58, passe: 26, corte: 14, cabeca: 2 },
 };
 
 export function effectiveOvr(p) {
@@ -62,6 +62,7 @@ function decideLineup(state, natRating = null) {
   const p = state.player;
   if (p.injury) return { status: 'lesionado', minIn: null, minOut: null };
   if (p.suspended && natRating === null) return { status: 'castigado', minIn: null, minOut: null };
+  if (p.natSuspended && natRating !== null) return { status: 'castigado', minIn: null, minOut: null };
   const role = natRating !== null ? { bench: 0.6 } : ROLES[p.contract.role];
   const formMod = clamp(1 + (form(p) - 6.5) * 0.15, 0.7, 1.3);
   // na seleção, a titularidade depende do teu nível face ao da seleção
@@ -175,7 +176,7 @@ export function createMatch(state, fixture = null) {
   }
 
   return {
-    round: world.week, fx, compId: fx.compId, national, fixed, knockout: !!fx.knockout, roundName: fx.roundName,
+    lUs, lThem, round: world.week, fx, compId: fx.compId, national, fixed, knockout: !!fx.knockout, roundName: fx.roundName,
     clubId: teamId, oppId: fx.opp, home: fx.home,
     teamRating, oppRating, diff, lineup, minutes, moments, events,
     score: { us: 0, them: 0 }, feed: [], minute: 0, finished: false,
@@ -194,7 +195,7 @@ const shotAttr = (p, kind) => (kind === 'cabeca' ? p.attrs.cab * 0.8 + p.attrs.f
 export function shotSigma(state, match, kind) {
   const p = state.player;
   const attr = shotAttr(p, kind);
-  const kindMult = { remate: 1, perto: 0.8, longe: 1.7, cabeca: 1.3 }[kind];
+  const kindMult = { remate: 1, perto: 0.8, longe: 1.7, cabeca: 1.3, penalti: 0.62 }[kind];
   // pressão: quanto mais fraco fores face ao adversário, mais difícil é acertar
   const pressure = clamp(1 + (match.oppRating - effectiveOvr(p)) / 35, 0.85, 1.8);
   // jovens têm menos frieza (círculo maior); no auge não há penalização
@@ -331,7 +332,7 @@ export function resolveTackle(state, match, choice, q, inZone = true) {
     if (chance(0.5)) {
       out.foul = true;
       if (chance(0.6)) {
-        if (match.stats.yellow >= 1 || chance(0.08)) { out.card = 'vermelho'; match.stats.red = true; match.stats.redMinute = match.minute; match.stats.ratingDelta -= 1.2; }
+        if (match.stats.yellow >= 1 || chance(0.08)) { out.card = 'vermelho'; sendOff(match, match.stats.yellow >= 1); }
         else { out.card = 'amarelo'; match.stats.yellow++; match.stats.ratingDelta -= 0.2; }
       }
       if (chance(0.2)) {
@@ -414,6 +415,30 @@ export function resolveAerial(state, match, choice) {
   return out;
 }
 
+// Expulsão: o jogador sai do jogo (sem mais momentos) e a equipa joga com 10. O castigo (1-5 jogos) depende da gravidade.
+export const RED_KINDS = [
+  { ban: 1, w: 30, text: 'falta para travar uma ocasião clara de golo' },
+  { ban: 2, w: 32, text: 'entrada imprudente' },
+  { ban: 3, w: 22, text: 'entrada violenta' },
+  { ban: 4, w: 10, text: 'jogo violento com risco para o adversário' },
+  { ban: 5, w: 6, text: 'agressão a um adversário' },
+];
+export function sendOff(match, secondYellow = false) {
+  const s = match.stats;
+  if (s.red) return;
+  const kind = secondYellow ? { ban: 1, text: 'segundo amarelo' } : weightedPick(Object.fromEntries(RED_KINDS.map((k, i) => [i, k.w])));
+  const k = typeof kind === 'object' ? kind : RED_KINDS[+kind];
+  s.red = true; s.redMinute = match.minute; s.redBan = k.ban; s.redReason = k.text;
+  if (secondYellow) s.yellow = 2;
+  s.ratingDelta -= 1.2 + (k.ban - 1) * 0.1;
+  // com menos um em campo, o adversário cria mais perigo até ao fim
+  const left = Math.max(0, 90 - match.minute) / 90;
+  const extra = poisson((match.lThem || 1.2) * left * 0.45);
+  for (let i = 0; i < extra; i++) match.events.push({ minute: randInt(match.minute + 1, 90), kind: 'goal', team: 'them', scorer: null });
+  // golos da tua equipa depois da expulsão já não podem ter assistência tua
+  for (const e of match.events) if (!e.done && e.minute > match.minute) e.assistByPlayer = false;
+}
+
 export function addGoal(match, team, scorer, assistByPlayer = false, byPlayer = false) {
   match.score[team]++;
   (match.goalLog = match.goalLog || []).push({ team, scorer, assistByPlayer, byPlayer });
@@ -432,10 +457,155 @@ export function advanceTo(state, match, minute) {
     match.minute = e.minute;
     if (e.kind === 'goal') {
       if (e.assistByPlayer) match.stats.assists++;
-      addGoal(match, e.team, e.scorer, e.assistByPlayer);
+      addGoal(match, e.team, e.scorer || nameFor(state.world, e.team === 'us' ? match.clubId : match.oppId), e.assistByPlayer);
     }
   }
   match.minute = minute;
+}
+
+// ---------- Prolongamento e desempate por penáltis ----------
+
+// A eliminatória fica empatada se o jogo acabar agora? (jogo único ou 2.ª mão)
+export function tieLevel(state, match) {
+  const f = match.fx;
+  if (!f || f.kind !== 'ko' || f.leg === 1) return false;
+  const gh = match.home ? match.score.us : match.score.them;
+  const ga = match.home ? match.score.them : match.score.us;
+  if (f.leg === 2) {
+    const t = state.world.comps[f.compId]?.rounds?.[f.ri]?.ties?.[f.ti];
+    if (!t || !t.leg1) return false;
+    return t.leg1.gh + ga === t.leg1.ga + gh;
+  }
+  return gh === ga;
+}
+
+const onPitchAtEnd = (match) => match.lineup.minIn !== null && match.lineup.minOut >= 90 && !match.stats.red;
+
+// 30 minutos de prolongamento (simulados): poucos golos, cansaço extra
+export function playExtraTime(state, match) {
+  match.extraTime = true;
+  const playing = onPitchAtEnd(match);
+  if (playing) match.lineup.minOut = 120;
+  match.minute = 90;
+  match.feed.push({ minute: 90, text: '⏱️ Empate na eliminatória: vamos para prolongamento!', team: 'info' });
+  const red = match.stats.red;
+  const goals = [];
+  for (let i = poisson((match.lUs || 1.2) * 0.28 * (red ? 0.6 : 1)); i > 0; i--) goals.push({ minute: randInt(91, 120), team: 'us' });
+  for (let i = poisson((match.lThem || 1.2) * 0.28 * (red ? 1.4 : 1)); i > 0; i--) goals.push({ minute: randInt(91, 120), team: 'them' });
+  goals.sort((a, b) => a.minute - b.minute);
+  const p = state.player;
+  for (const g of goals) {
+    match.minute = g.minute;
+    if (g.team === 'us' && playing && chance(0.12 + (p.attrs.rem - 60) / 400)) {
+      match.stats.goals++; match.stats.shots++; match.stats.shotsOn++; match.stats.ratingDelta += 0.3;
+      addGoal(match, 'us', p.name, false, true);
+    } else {
+      const assist = g.team === 'us' && playing && chance(0.07);
+      if (assist) match.stats.assists++;
+      addGoal(match, g.team, nameFor(state.world, g.team === 'us' ? match.clubId : match.oppId), assist);
+    }
+  }
+  match.minute = 120;
+  match.feed.push({ minute: 120, text: '⏱️ Fim do prolongamento.', team: 'info' });
+}
+
+// Desempate: 5 penáltis para cada lado, alternados; depois morte súbita.
+export function startShootout(state, match) {
+  const p = state.player;
+  const names = (clubId, n, avoid = []) => {
+    const out = [];
+    for (let i = 0; i < 40 && out.length < n; i++) {
+      const nm = nameFor(state.world, clubId);
+      if (!out.includes(nm) && !avoid.includes(nm)) out.push(nm);
+    }
+    while (out.length < n) out.push(pick(TEAMMATE_NAMES));
+    return out;
+  };
+  const playing = onPitchAtEnd(match);
+  // os melhores rematadores batem o 1.º ou o 5.º (o mais decisivo)
+  const slot = playing ? (p.attrs.rem >= 78 ? pick([0, 4]) : p.attrs.rem >= 65 ? randInt(0, 4) : randInt(2, 4)) : -1;
+  const us = names(match.clubId, 10, [p.name]);
+  if (slot >= 0) us.splice(slot, 0, p.name);
+  else us.push(pick(TEAMMATE_NAMES));
+  match.shootout = { usFirst: chance(0.5), kicks: [], slot, playerName: slot >= 0 ? p.name : null, takers: { us, them: names(match.oppId, 11) }, winner: null, pk: null };
+  match.feed.push({ minute: 120, text: '🎯 Desempate por penáltis!', team: 'info', big: true });
+  return match.shootout;
+}
+
+export function shootoutScore(so) {
+  const sc = { us: 0, them: 0, usT: 0, themT: 0 };
+  for (const k of so.kicks) { if (k.side === 'us') { sc.usT++; if (k.scored) sc.us++; } else { sc.themT++; if (k.scored) sc.them++; } }
+  return sc;
+}
+
+export function nextKickSide(so) {
+  const first = so.usFirst ? 'us' : 'them';
+  return so.kicks.length % 2 === 0 ? first : (first === 'us' ? 'them' : 'us');
+}
+
+// Decide se o desempate já terminou (inclui o fim antecipado nos 5 primeiros)
+function checkShootout(so, match) {
+  const sc = shootoutScore(so);
+  let done = false;
+  if (sc.usT <= 5 && sc.themT <= 5) {
+    const usLeft = 5 - sc.usT, themLeft = 5 - sc.themT;
+    if (sc.us + usLeft < sc.them || sc.them + themLeft < sc.us) done = true;
+    else if (sc.usT === 5 && sc.themT === 5 && sc.us !== sc.them) done = true;
+  } else if (sc.usT === sc.themT && sc.us !== sc.them) done = true;
+  if (done) so.winner = sc.us > sc.them ? match.clubId : match.oppId;
+  return done;
+}
+
+// É a vez do jogador bater? (na morte súbita volta a bater depois de 11 penáltis)
+export const isPlayerKick = (so) => !so.winner && !!so.playerName && nextKickSide(so) === 'us' && so.takers.us[shootoutScore(so).usT % so.takers.us.length] === so.playerName;
+
+// Penálti batido por outro jogador (colega ou adversário)
+export function aiKick(state, match) {
+  const so = match.shootout;
+  if (so.winner) return null;
+  const side = nextKickSide(so);
+  const sc = shootoutScore(so);
+  const idx = side === 'us' ? sc.usT : sc.themT;
+  const list = so.takers[side];
+  const name = list[idx % list.length];
+  const rT = side === 'us' ? match.teamRating : match.oppRating, rG = side === 'us' ? match.oppRating : match.teamRating;
+  // a pressão aumenta na morte súbita
+  const pScore = clamp(0.76 + (rT - rG) / 150 - (idx >= 5 ? 0.04 : 0), 0.62, 0.88);
+  const scored = chance(pScore);
+  const how = scored ? pick(['ao canto', 'a meia altura', 'à Panenka', 'forte ao meio', 'rasteiro junto ao poste']) : weightedPick({ 'defendido pelo guarda-redes': 60, 'ao poste': 15, 'por cima': 15, 'ao lado': 10 });
+  const kick = { side, name, scored, how };
+  so.kicks.push(kick);
+  checkShootout(so, match);
+  return kick;
+}
+
+// O penálti do jogador: escolhe o sítio na baliza (como num remate, mas mais perto e sem defesas)
+export function resolvePenalty(state, match, target) {
+  const so = match.shootout;
+  const p = state.player;
+  const sigma = shotSigma(state, match, 'penalti');
+  const actual = { x: target.x + gauss() * sigma, y: target.y + gauss() * sigma * 0.7 };
+  if (actual.y < 0.08) actual.y = 0.08;
+  // o guarda-redes escolhe um lado antes do remate (às vezes fica ao meio)
+  const side = weightedPick({ esq: 42, centro: 16, dir: 42 });
+  const gkPoint = side === 'centro' ? { x: GOAL_W / 2, y: rand(0.5, 1.3) } : { x: side === 'esq' ? rand(1.0, 2.2) : rand(GOAL_W - 2.2, GOAL_W - 1.0), y: rand(0.3, 1.5) };
+  let result;
+  const postHit = (Math.abs(actual.x) < 0.07 || Math.abs(actual.x - GOAL_W) < 0.07) && actual.y < GOAL_H + 0.05;
+  const barHit = Math.abs(actual.y - GOAL_H) < 0.07 && actual.x > 0 && actual.x < GOAL_W;
+  if (postHit || barHit) result = postHit ? 'poste' : 'barra';
+  else if (actual.x < 0 || actual.x > GOAL_W) result = 'fora';
+  else if (actual.y > GOAL_H) result = 'porcima';
+  else {
+    const dist = Math.hypot(actual.x - gkPoint.x, (actual.y - gkPoint.y) * 1.2);
+    const gkF = clamp(0.5 + (match.oppRating - p.attrs.rem) / 100, 0.25, 0.8);
+    const saveP = dist < 0.9 ? 0.85 * gkF + 0.1 : dist < 1.5 ? 0.35 * gkF : 0.02;
+    result = chance(saveP) ? 'defesa' : 'golo';
+  }
+  const scored = result === 'golo';
+  so.kicks.push({ side: 'us', name: p.name, scored, how: { golo: 'golo', defesa: 'defendido pelo guarda-redes', fora: 'ao lado', porcima: 'por cima', poste: 'ao poste', barra: 'na barra' }[result], me: true });
+  match.stats.ratingDelta += scored ? 0.15 : -0.35;
+  checkShootout(so, match);
+  return { actual, gkPoint, result };
 }
 
 // ---------- Fim do jogo ----------
@@ -450,6 +620,7 @@ export function finalizeMatch(state, match) {
   const p = state.player;
   const world = state.world;
   advanceTo(state, match, 90);
+  if (match.extraTime) match.minute = 120;
   match.finished = true;
   const s = match.stats;
   const plays = match.lineup.minIn !== null;
@@ -465,10 +636,12 @@ export function finalizeMatch(state, match) {
     recordResult(league, match.fx.h, match.fx.a, gh, ga);
     league.results.push({ round: match.round, h: match.fx.h, a: match.fx.a, gh, ga });
   } else {
-    const tie = recordFixture(world, match.fx, gh, ga);
+    const so = match.shootout;
+    const tie = recordFixture(world, match.fx, gh, ga, so?.winner || null);
     if (tie && tie.pens) {
-      match.pens = { winner: tie.winner };
-      match.feed.push({ minute: 120, text: `🎯 Penáltis: ${tie.winner === match.clubId ? 'a tua equipa vence' : 'a tua equipa perde'} no desempate!`, team: tie.winner === match.clubId ? 'us' : 'them', big: true });
+      const sc = so ? shootoutScore(so) : null;
+      match.pens = { winner: tie.winner, score: sc ? `${sc.us}-${sc.them}` : null };
+      match.feed.push({ minute: 120, text: `🎯 Penáltis${sc ? ` (${sc.us}-${sc.them})` : ''}: ${tie.winner === match.clubId ? 'a tua equipa vence' : 'a tua equipa perde'} no desempate!`, team: tie.winner === match.clubId ? 'us' : 'them', big: true });
     }
     if (tie) match.qualified = tie.winner === match.clubId;
   }
@@ -507,6 +680,8 @@ export function finalizeMatch(state, match) {
   }
 
   if (match.national) {
+    if (match.lineup.status === 'castigado') p.natSuspended = Math.max(0, (p.natSuspended || 1) - 1);
+    if (s.red) p.natSuspended = s.redBan || 1;
     if (plays) {
       p.caps++; p.intGoals += s.goals;
       // estatísticas da seleção por época (os torneios de verão contam para a época que acabou)
@@ -524,7 +699,7 @@ export function finalizeMatch(state, match) {
   }
   if (p.trialGames > 0 && plays) p.trialGames--;
   if (match.lineup.status === 'castigado') p.suspended = Math.max(0, (p.suspended || 1) - 1);
-  if (s.red) p.suspended = 1;
+  if (s.red) p.suspended = Math.max(p.suspended || 0, s.redBan || 1);
 
   const ss = p.season;
   if (plays) {
